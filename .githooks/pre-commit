@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+echo "[pre-commit] gofmt check"
+if [ -d backend ]; then
+  bad=$(cd backend && gofmt -l . || true)
+  if [ -n "$bad" ]; then
+    echo "Arquivos Go não formatados:"; echo "$bad"; exit 1
+  fi
+fi
+echo "[pre-commit] ok (rode 'make test' antes de push)"
