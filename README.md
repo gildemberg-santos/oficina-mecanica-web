@@ -30,12 +30,12 @@ Documentos principais:
 - Go 1.24+
 - Node.js 22+
 - pnpm 10+
-- Docker + Docker Compose
+- Docker + Docker Compose (o MongoDB precisa rodar como replica set)
 
 ### Setup rápido
 
 ```bash
-cp .env.example .env
+cp .env.example .env   # preencha ADMIN_BOOTSTRAP_* para o primeiro acesso
 make setup
 make dev
 ```
@@ -64,6 +64,7 @@ make setup      # instala dependências
 make dev        # roda api + web
 make test       # testes
 make lint       # lint
+make test-e2e   # fluxo crítico no navegador
 make build      # build
 make up/down    # docker compose
 ```
@@ -79,7 +80,7 @@ design-system/ # tokens visuais
 
 ## Status
 
-Fundação/migração em andamento. A referência funcional é o app Android em `../oficina-mecanica`.
+Paridade com o app Android implementada, exceto a importação dos dados (fora do escopo). Implantação em produção pendente; veja o [backlog](docs/08-backlog.md).
 
 ## Licença
 
