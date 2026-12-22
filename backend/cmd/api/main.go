@@ -1,7 +1,9 @@
+// Command api sobe a API da oficina.
 package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,51 +14,62 @@ import (
 	"github.com/oficina-mecanica/web/internal/config"
 	"github.com/oficina-mecanica/web/internal/httpapi"
 	"github.com/oficina-mecanica/web/internal/repository"
+	"github.com/oficina-mecanica/web/internal/service"
 )
 
 func main() {
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
+	if err := run(); err != nil {
+		slog.Error("api stopped", "err", err)
+		os.Exit(1)
+	}
+}
 
+func run() error {
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Error("config error", "err", err)
-		os.Exit(1)
+		return err
 	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
-	ctx := context.Background()
 	db, closeDB, err := repository.Connect(ctx, cfg.MongoURI, cfg.MongoDB)
 	if err != nil {
-		logger.Error("mongo connect error", "err", err)
-		os.Exit(1)
+		return err
 	}
-	defer closeDB(context.Background())
+	defer func() { _ = closeDB(context.Background()) }()
 
-	router := httpapi.NewRouter(cfg, db, logger)
+	store := repository.NewStore(db)
+	// Os índices únicos sustentam regras de negócio: sem eles a API não sobe.
+	if err := store.EnsureIndexes(ctx); err != nil {
+		return err
+	}
+	svc := service.New(store)
+	if err := svc.BootstrapOwner(ctx, cfg.BootstrapName, cfg.BootstrapEmail, cfg.BootstrapPassword); err != nil {
+		return err
+	}
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           router,
+		Handler:           httpapi.NewRouter(cfg, svc, store),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
+		WriteTimeout:      35 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-
+	failed := make(chan error, 1)
 	go func() {
-		logger.Info("api listening", "port", cfg.Port, "env", cfg.AppEnv)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			logger.Error("server error", "err", err)
-			os.Exit(1)
+		slog.Info("api listening", "port", cfg.Port, "env", cfg.AppEnv)
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			failed <- err
 		}
 	}()
-
-	stop := make(chan os.Signal, 1)
-	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
-	<-stop
-
+	select {
+	case err := <-failed:
+		return err
+	case <-ctx.Done():
+	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	_ = srv.Shutdown(shutdownCtx)
-	logger.Info("server stopped")
+	return srv.Shutdown(shutdownCtx)
 }
