@@ -20,6 +20,18 @@ cabeçalho `X-CSRF-Token` com o valor do cookie `om_csrf`. Health: `/healthz`, `
 - `POST /auth/login` `{email, password}`
 - `GET /auth/me`, `POST /auth/logout`
 
+Login e `me` devolvem `{id, name, email, role, company}`; `company` é `null` no `platform_admin`.
+
+## Empresas (platform_admin)
+
+- `GET /companies`
+- `POST /companies` — `{name, document, phone, address, ownerName, ownerEmail, ownerPassword}`
+- `PUT /companies/{id}` — `{name, document, phone, address, active}`
+- `POST /companies/{id}/reset-password` — `{email, password}` (somente e-mail de um owner)
+
+As demais rotas abaixo exigem `owner` ou `operator` e enxergam apenas a própria empresa;
+registro de outra empresa responde 404.
+
 ## Cadastros
 
 `GET|POST /<recurso>`, `GET|PUT|DELETE /<recurso>/{id}`.

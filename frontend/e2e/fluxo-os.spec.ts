@@ -3,6 +3,15 @@ import { expect, test, type Page } from '@playwright/test'
 const email = process.env.E2E_EMAIL ?? 'e2e@example.com'
 const password = process.env.E2E_PASSWORD ?? 'senha-e2e-123'
 const run = String(Date.now())
+const ownerEmail = `dono-${run}@example.com`
+
+async function login(page: Page, user: string, heading: string) {
+  await page.goto('/login')
+  await page.getByLabel('E-mail').fill(user)
+  await page.getByLabel('Senha').fill(password)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+}
 
 async function add(page: Page, path: string, button: string, fields: Record<string, string>) {
   await page.goto(path)
@@ -18,11 +27,17 @@ async function add(page: Page, path: string, button: string, fields: Record<stri
 }
 
 test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) => {
-  await page.goto('/login')
-  await page.getByLabel('E-mail').fill(email)
-  await page.getByLabel('Senha').fill(password)
-  await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  // O administrador da plataforma cadastra a empresa; o dono dela faz o restante.
+  await login(page, email, 'Empresas')
+  await add(page, '/companies', 'Adicionar empresa', {
+    name: `Oficina ${run}`,
+    ownerName: 'Dono',
+    ownerEmail,
+    ownerPassword: password,
+  })
+  await page.getByRole('button', { name: 'Sair' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
+  await login(page, ownerEmail, 'Dashboard')
 
   const client = `Cliente ${run}`
   await add(page, '/clients', 'Adicionar cliente', { name: client })

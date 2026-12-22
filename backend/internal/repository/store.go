@@ -4,6 +4,8 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
+	"maps"
 	"regexp"
 	"time"
 
@@ -18,16 +20,64 @@ import (
 type Filter = bson.M
 
 // Collection oferece as operações comuns sobre documentos do tipo T.
-type Collection[T any] struct{ col *mongo.Collection }
+// Coleções de empresa (scoped) filtram e gravam sempre a empresa do contexto e
+// recusam a operação quando não há uma.
+type Collection[T any] struct {
+	col    *mongo.Collection
+	scoped bool
+}
+
+// company devolve a empresa da operação.
+func company(ctx context.Context) (string, error) {
+	id := domain.ActorFrom(ctx).CompanyID
+	if id == "" {
+		return "", domain.ErrForbidden
+	}
+	return id, nil
+}
+
+// scope acrescenta a empresa ao filtro, sem alterar o original.
+func scope(ctx context.Context, filter Filter) (Filter, error) {
+	id, err := company(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := Filter{}
+	maps.Copy(out, filter)
+	out["companyId"] = id
+	return out, nil
+}
+
+func (c Collection[T]) filter(ctx context.Context, filter Filter) (Filter, error) {
+	if !c.scoped {
+		return filter, nil
+	}
+	return scope(ctx, filter)
+}
 
 func (c Collection[T]) Insert(ctx context.Context, doc T) error {
+	if c.scoped {
+		id, err := company(ctx)
+		if err != nil {
+			return err
+		}
+		owned, ok := any(&doc).(interface{ SetCompanyID(string) })
+		if !ok {
+			return fmt.Errorf("%T não pertence a uma empresa", doc)
+		}
+		owned.SetCompanyID(id)
+	}
 	_, err := c.col.InsertOne(ctx, doc)
 	return translate(err)
 }
 
 func (c Collection[T]) FindOne(ctx context.Context, filter Filter) (T, error) {
 	var v T
-	err := c.col.FindOne(ctx, filter).Decode(&v)
+	filter, err := c.filter(ctx, filter)
+	if err != nil {
+		return v, err
+	}
+	err = c.col.FindOne(ctx, filter).Decode(&v)
 	return v, translate(err)
 }
 
@@ -37,7 +87,16 @@ func (c Collection[T]) Get(ctx context.Context, id string) (T, error) {
 
 // Find lista documentos; sort usa "campo" (crescente) ou "-campo" (decrescente).
 func (c Collection[T]) Find(ctx context.Context, filter Filter, sort string) ([]T, error) {
-	opts := options.Find().SetCollation(&options.Collation{Locale: "pt", Strength: 1})
+	filter, err := c.filter(ctx, filter)
+	if err != nil {
+		return nil, err
+	}
+	opts := options.Find()
+	// A ordenação em português só vale para textos; nas demais consultas ela
+	// impediria o uso dos índices.
+	if sort == "name" || sort == "description" || sort == "plate" {
+		opts.SetCollation(&options.Collation{Locale: "pt", Strength: 1})
+	}
 	if sort != "" {
 		dir := 1
 		if sort[0] == '-' {
@@ -57,11 +116,19 @@ func (c Collection[T]) Find(ctx context.Context, filter Filter, sort string) ([]
 }
 
 func (c Collection[T]) Count(ctx context.Context, filter Filter) (int64, error) {
+	filter, err := c.filter(ctx, filter)
+	if err != nil {
+		return 0, err
+	}
 	return c.col.CountDocuments(ctx, filter)
 }
 
 // Update aplica $set ao primeiro documento que casar com o filtro.
 func (c Collection[T]) Update(ctx context.Context, filter Filter, set Filter) error {
+	filter, err := c.filter(ctx, filter)
+	if err != nil {
+		return err
+	}
 	res, err := c.col.UpdateOne(ctx, filter, bson.M{"$set": set})
 	if err != nil {
 		return translate(err)
@@ -73,7 +140,11 @@ func (c Collection[T]) Update(ctx context.Context, filter Filter, set Filter) er
 }
 
 func (c Collection[T]) Delete(ctx context.Context, id string) error {
-	res, err := c.col.DeleteOne(ctx, Filter{"_id": id})
+	filter, err := c.filter(ctx, Filter{"_id": id})
+	if err != nil {
+		return err
+	}
+	res, err := c.col.DeleteOne(ctx, filter)
 	if err != nil {
 		return translate(err)
 	}
@@ -84,7 +155,11 @@ func (c Collection[T]) Delete(ctx context.Context, id string) error {
 }
 
 func (c Collection[T]) DeleteMany(ctx context.Context, filter Filter) error {
-	_, err := c.col.DeleteMany(ctx, filter)
+	filter, err := c.filter(ctx, filter)
+	if err != nil {
+		return err
+	}
+	_, err = c.col.DeleteMany(ctx, filter)
 	return translate(err)
 }
 
@@ -109,8 +184,13 @@ func Contains(text string) bson.M {
 type Store struct {
 	db *mongo.Database
 
+	// Globais: usadas na autenticação e na administração da plataforma.
+	Companies Collection[domain.Company]
 	Users     Collection[domain.User]
 	Sessions  Collection[domain.Session]
+
+	// Da empresa do contexto.
+	Members   Collection[domain.User]
 	Clients   Collection[domain.Client]
 	Vehicles  Collection[domain.Vehicle]
 	Products  Collection[domain.Product]
@@ -122,20 +202,30 @@ type Store struct {
 	Audit     Collection[domain.AuditLog]
 }
 
+func global[T any](db *mongo.Database, name string) Collection[T] {
+	return Collection[T]{col: db.Collection(name)}
+}
+
+func scoped[T any](db *mongo.Database, name string) Collection[T] {
+	return Collection[T]{col: db.Collection(name), scoped: true}
+}
+
 func NewStore(db *mongo.Database) *Store {
 	return &Store{
 		db:        db,
-		Users:     Collection[domain.User]{db.Collection("users")},
-		Sessions:  Collection[domain.Session]{db.Collection("sessions")},
-		Clients:   Collection[domain.Client]{db.Collection("clients")},
-		Vehicles:  Collection[domain.Vehicle]{db.Collection("vehicles")},
-		Products:  Collection[domain.Product]{db.Collection("products")},
-		Services:  Collection[domain.Service]{db.Collection("services")},
-		Orders:    Collection[domain.WorkOrder]{db.Collection("work_orders")},
-		Registers: Collection[domain.CashRegister]{db.Collection("cash_registers")},
-		Movements: Collection[domain.CashMovement]{db.Collection("cash_movements")},
-		Stock:     Collection[domain.StockMovement]{db.Collection("stock_movements")},
-		Audit:     Collection[domain.AuditLog]{db.Collection("audit_logs")},
+		Companies: global[domain.Company](db, "companies"),
+		Users:     global[domain.User](db, "users"),
+		Sessions:  global[domain.Session](db, "sessions"),
+		Members:   scoped[domain.User](db, "users"),
+		Clients:   scoped[domain.Client](db, "clients"),
+		Vehicles:  scoped[domain.Vehicle](db, "vehicles"),
+		Products:  scoped[domain.Product](db, "products"),
+		Services:  scoped[domain.Service](db, "services"),
+		Orders:    scoped[domain.WorkOrder](db, "work_orders"),
+		Registers: scoped[domain.CashRegister](db, "cash_registers"),
+		Movements: scoped[domain.CashMovement](db, "cash_movements"),
+		Stock:     scoped[domain.StockMovement](db, "stock_movements"),
+		Audit:     scoped[domain.AuditLog](db, "audit_logs"),
 	}
 }
 
@@ -168,15 +258,21 @@ func (s *Store) WithTx(ctx context.Context, fn func(context.Context) error) erro
 	return err
 }
 
-// NextNumber devolve o próximo número sequencial.
+// NextNumber devolve o próximo número sequencial da empresa.
 func (s *Store) NextNumber(ctx context.Context, name string) (int64, error) {
+	id, err := company(ctx)
+	if err != nil {
+		return 0, err
+	}
 	var doc struct {
 		Seq int64 `bson:"seq"`
 	}
-	err := s.db.Collection("counters").FindOneAndUpdate(ctx, bson.M{"_id": name}, bson.M{"$inc": bson.M{"seq": 1}},
+	err = s.db.Collection("counters").FindOneAndUpdate(ctx, bson.M{"_id": counterID(id, name)}, bson.M{"$inc": bson.M{"seq": 1}},
 		options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)).Decode(&doc)
 	return doc.Seq, err
 }
+
+func counterID(companyID, name string) string { return companyID + ":" + name }
 
 // LockRegister marca um caixa aberto dentro da transação, serializando as
 // operações concorrentes sobre ele. filter vazio trava o caixa aberto atual.
@@ -186,13 +282,21 @@ func (s *Store) LockRegister(ctx context.Context, filter Filter) (domain.CashReg
 		query[k] = v
 	}
 	var reg domain.CashRegister
-	err := s.Registers.col.FindOneAndUpdate(ctx, query, bson.M{"$inc": bson.M{"revision": 1}}).Decode(&reg)
+	query, err := scope(ctx, query)
+	if err != nil {
+		return reg, err
+	}
+	err = s.Registers.col.FindOneAndUpdate(ctx, query, bson.M{"$inc": bson.M{"revision": 1}}).Decode(&reg)
 	return reg, translate(err)
 }
 
 // AdjustStock soma delta ao estoque, mantendo 3 casas decimais.
 func (s *Store) AdjustStock(ctx context.Context, productID string, delta float64, at time.Time) error {
-	res, err := s.Products.col.UpdateOne(ctx, bson.M{"_id": productID}, mongo.Pipeline{
+	filter, err := scope(ctx, Filter{"_id": productID})
+	if err != nil {
+		return err
+	}
+	res, err := s.Products.col.UpdateOne(ctx, filter, mongo.Pipeline{
 		{{Key: "$set", Value: bson.M{
 			"stockQty":  bson.M{"$round": bson.A{bson.M{"$add": bson.A{"$stockQty", delta}}, 3}},
 			"updatedAt": at,
@@ -210,30 +314,40 @@ func (s *Store) AdjustStock(ctx context.Context, productID string, delta float64
 // EnsureIndexes cria os índices; os únicos garantem regras de negócio.
 func (s *Store) EnsureIndexes(ctx context.Context) error {
 	unique := func() *options.IndexOptionsBuilder { return options.Index().SetUnique(true) }
+	// keys monta o índice sempre prefixado pela empresa.
+	keys := func(fields ...string) bson.D {
+		d := bson.D{{Key: "companyId", Value: 1}}
+		for _, f := range fields {
+			d = append(d, bson.E{Key: f, Value: 1})
+		}
+		return d
+	}
 	indexes := map[*mongo.Collection][]mongo.IndexModel{
-		s.Users.col: {{Keys: bson.D{{Key: "email", Value: 1}}, Options: unique()}},
+		s.Users.col: {{Keys: bson.D{{Key: "email", Value: 1}}, Options: unique()}, {Keys: keys()}},
 		s.Sessions.col: {
 			{Keys: bson.D{{Key: "tokenHash", Value: 1}}, Options: unique()},
 			{Keys: bson.D{{Key: "userId", Value: 1}}},
 			{Keys: bson.D{{Key: "expiresAt", Value: 1}}, Options: options.Index().SetExpireAfterSeconds(0)},
 		},
-		s.Clients.col:  {{Keys: bson.D{{Key: "name", Value: 1}}}},
-		s.Vehicles.col: {{Keys: bson.D{{Key: "clientId", Value: 1}}}, {Keys: bson.D{{Key: "plate", Value: 1}}}},
+		s.Clients.col:  {{Keys: keys("name")}},
+		s.Vehicles.col: {{Keys: keys("clientId")}, {Keys: keys("plate")}},
+		s.Products.col: {{Keys: keys("description")}},
+		s.Services.col: {{Keys: keys("description")}},
 		s.Orders.col: {
-			{Keys: bson.D{{Key: "number", Value: 1}}, Options: unique()},
-			{Keys: bson.D{{Key: "clientId", Value: 1}}},
-			{Keys: bson.D{{Key: "status", Value: 1}, {Key: "createdAt", Value: -1}}},
+			{Keys: keys("number"), Options: unique()},
+			{Keys: keys("clientId")},
+			{Keys: keys("status", "createdAt")},
 		},
-		s.Registers.col: {{Keys: bson.D{{Key: "status", Value: 1}}, Options: unique().
-			SetName("single_open_register").SetPartialFilterExpression(bson.M{"status": domain.RegisterOpen})}},
+		s.Registers.col: {{Keys: keys(), Options: unique().
+			SetName("single_open_register_per_company").SetPartialFilterExpression(bson.M{"status": domain.RegisterOpen})}},
 		s.Movements.col: {
-			{Keys: bson.D{{Key: "cashRegisterId", Value: 1}}},
-			{Keys: bson.D{{Key: "createdAt", Value: 1}}},
+			{Keys: keys("cashRegisterId")},
+			{Keys: keys("createdAt")},
 			{Keys: bson.D{{Key: "workOrderId", Value: 1}}, Options: unique().
 				SetPartialFilterExpression(bson.M{"workOrderId": bson.M{"$exists": true}})},
 		},
-		s.Stock.col: {{Keys: bson.D{{Key: "productId", Value: 1}}}},
-		s.Audit.col: {{Keys: bson.D{{Key: "createdAt", Value: -1}}}},
+		s.Stock.col: {{Keys: keys("productId")}},
+		s.Audit.col: {{Keys: keys("createdAt")}},
 	}
 	for col, models := range indexes {
 		if _, err := col.Indexes().CreateMany(ctx, models); err != nil {

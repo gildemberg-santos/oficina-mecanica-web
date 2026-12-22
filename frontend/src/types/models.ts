@@ -1,4 +1,4 @@
-export type Role = 'owner' | 'operator'
+export type Role = 'platform_admin' | 'owner' | 'operator'
 export type WorkOrderStatus = 'aberto' | 'em_andamento' | 'aguardando_peca' | 'pronto' | 'entregue' | 'cancelado'
 export type WorkOrderType = 'orcamento' | 'servico'
 export type ItemType = 'produto' | 'servico'
@@ -11,6 +11,22 @@ export interface User {
   email: string
   role: Role
   active: boolean
+}
+export interface Company {
+  id: string
+  name: string
+  document: string
+  phone: string
+  address: string
+  active: boolean
+}
+/** Usuário autenticado; o administrador da plataforma não tem empresa. */
+export interface Account {
+  id: string
+  name: string
+  email: string
+  role: Role
+  company: Company | null
 }
 export interface Client {
   id: string

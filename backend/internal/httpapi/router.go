@@ -58,33 +58,42 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 		r.Group(func(r chi.Router) {
 			r.Use(requireAuth(svc, a.policy))
 			r.Get("/auth/me", func(w http.ResponseWriter, r *http.Request) {
-				writeData(w, http.StatusOK, domain.ActorFrom(r.Context()))
+				writeData(w, http.StatusOK, accountFrom(r.Context()))
 			})
 			r.Post("/auth/logout", a.logout)
-			a.catalogRoutes(r)
-			a.workOrderRoutes(r)
-			a.cashRoutes(r)
-			r.Get("/dashboard/summary", func(w http.ResponseWriter, r *http.Request) {
-				v, err := svc.Dashboard(r.Context())
-				respond(w, r, http.StatusOK, v, err)
-			})
+			// Administração da plataforma: empresas.
 			r.Group(func(r chi.Router) {
-				r.Use(requireOwner)
-				r.Get("/users", func(w http.ResponseWriter, r *http.Request) {
-					v, err := svc.ListUsers(r.Context())
+				r.Use(requireRole(domain.RoleAdmin))
+				a.companyRoutes(r)
+			})
+			// Dados da empresa do usuário.
+			r.Group(func(r chi.Router) {
+				r.Use(requireRole(domain.RoleOwner, domain.RoleOperator))
+				a.catalogRoutes(r)
+				a.workOrderRoutes(r)
+				a.cashRoutes(r)
+				r.Get("/dashboard/summary", func(w http.ResponseWriter, r *http.Request) {
+					v, err := svc.Dashboard(r.Context())
 					respond(w, r, http.StatusOK, v, err)
 				})
-				r.Post("/users", withBody(func(w http.ResponseWriter, r *http.Request, in service.UserInput) {
-					v, err := svc.CreateUser(r.Context(), in)
-					respond(w, r, http.StatusCreated, v, err)
-				}))
-				r.Put("/users/{id}", withBody(func(w http.ResponseWriter, r *http.Request, in service.UserInput) {
-					v, err := svc.UpdateUser(r.Context(), chi.URLParam(r, "id"), in)
-					respond(w, r, http.StatusOK, v, err)
-				}))
-				r.Get("/audit-logs", func(w http.ResponseWriter, r *http.Request) {
-					v, err := svc.AuditLogs(r.Context(), r.URL.Query().Get("entity"))
-					respond(w, r, http.StatusOK, v, err)
+				r.Group(func(r chi.Router) {
+					r.Use(requireOwner)
+					r.Get("/users", func(w http.ResponseWriter, r *http.Request) {
+						v, err := svc.ListUsers(r.Context())
+						respond(w, r, http.StatusOK, v, err)
+					})
+					r.Post("/users", withBody(func(w http.ResponseWriter, r *http.Request, in service.UserInput) {
+						v, err := svc.CreateUser(r.Context(), in)
+						respond(w, r, http.StatusCreated, v, err)
+					}))
+					r.Put("/users/{id}", withBody(func(w http.ResponseWriter, r *http.Request, in service.UserInput) {
+						v, err := svc.UpdateUser(r.Context(), chi.URLParam(r, "id"), in)
+						respond(w, r, http.StatusOK, v, err)
+					}))
+					r.Get("/audit-logs", func(w http.ResponseWriter, r *http.Request) {
+						v, err := svc.AuditLogs(r.Context(), r.URL.Query().Get("entity"))
+						respond(w, r, http.StatusOK, v, err)
+					})
 				})
 			})
 		})
@@ -125,8 +134,7 @@ func (a *api) login(w http.ResponseWriter, r *http.Request, in loginRequest) {
 	http.SetCookie(w, a.cookie(sessionCookie, res.Token, res.ExpiresAt, true))
 	// Legível pelo frontend, que o devolve no cabeçalho X-CSRF-Token.
 	http.SetCookie(w, a.cookie(csrfCookie, res.CSRF, res.ExpiresAt, false))
-	u := res.User
-	writeData(w, http.StatusOK, domain.Actor{ID: u.ID, Name: u.Name, Email: u.Email, Role: u.Role})
+	writeData(w, http.StatusOK, res.Account)
 }
 
 func (a *api) logout(w http.ResponseWriter, r *http.Request) {

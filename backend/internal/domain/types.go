@@ -8,6 +8,8 @@ import (
 )
 
 const (
+	// RoleAdmin administra a plataforma e não pertence a nenhuma empresa.
+	RoleAdmin    = "platform_admin"
 	RoleOwner    = "owner"
 	RoleOperator = "operator"
 
@@ -59,7 +61,27 @@ func CanTransition(from, to string) bool { return slices.Contains(transitions[fr
 // IsFinal informa se a OS não pode mais ser alterada.
 func IsFinal(status string) bool { return status == StatusDelivered || status == StatusCancelled }
 
+// Company é uma oficina; todos os dados operacionais pertencem a uma.
+type Company struct {
+	ID        string    `bson:"_id" json:"id"`
+	Name      string    `bson:"name" json:"name"`
+	Document  string    `bson:"document" json:"document"`
+	Phone     string    `bson:"phone" json:"phone"`
+	Address   string    `bson:"address" json:"address"`
+	Active    bool      `bson:"active" json:"active"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
+}
+
+// Owned marca documentos de uma empresa. O repositório preenche e filtra o campo.
+type Owned struct {
+	CompanyID string `bson:"companyId,omitempty" json:"-"`
+}
+
+func (o *Owned) SetCompanyID(id string) { o.CompanyID = id }
+
 type User struct {
+	Owned        `bson:",inline"`
 	ID           string     `bson:"_id" json:"id"`
 	Name         string     `bson:"name" json:"name"`
 	Email        string     `bson:"email" json:"email"`
@@ -82,6 +104,7 @@ type Session struct {
 }
 
 type Client struct {
+	Owned     `bson:",inline"`
 	ID        string    `bson:"_id" json:"id"`
 	Name      string    `bson:"name" json:"name"`
 	Document  string    `bson:"document" json:"document"`
@@ -94,6 +117,7 @@ type Client struct {
 }
 
 type Vehicle struct {
+	Owned     `bson:",inline"`
 	ID        string    `bson:"_id" json:"id"`
 	ClientID  string    `bson:"clientId" json:"clientId"`
 	Plate     string    `bson:"plate" json:"plate"`
@@ -107,6 +131,7 @@ type Vehicle struct {
 }
 
 type Product struct {
+	Owned          `bson:",inline"`
 	ID             string     `bson:"_id" json:"id"`
 	Code           string     `bson:"code" json:"code"`
 	Description    string     `bson:"description" json:"description"`
@@ -122,6 +147,7 @@ type Product struct {
 func (p Product) LowStock() bool { return p.MinStockQty > 0 && p.StockQty <= p.MinStockQty }
 
 type Service struct {
+	Owned       `bson:",inline"`
 	ID          string     `bson:"_id" json:"id"`
 	Description string     `bson:"description" json:"description"`
 	PriceCents  MoneyCents `bson:"priceCents" json:"priceCents"`
@@ -139,6 +165,7 @@ type WorkOrderItem struct {
 }
 
 type WorkOrder struct {
+	Owned      `bson:",inline"`
 	ID         string          `bson:"_id" json:"id"`
 	Number     int64           `bson:"number" json:"number"`
 	ClientID   string          `bson:"clientId" json:"clientId"`
@@ -158,6 +185,7 @@ type WorkOrder struct {
 }
 
 type CashRegister struct {
+	Owned               `bson:",inline"`
 	ID                  string     `bson:"_id" json:"id"`
 	Status              string     `bson:"status" json:"status"`
 	OpenedAt            time.Time  `bson:"openedAt" json:"openedAt"`
@@ -169,6 +197,7 @@ type CashRegister struct {
 }
 
 type CashMovement struct {
+	Owned          `bson:",inline"`
 	ID             string     `bson:"_id" json:"id"`
 	CashRegisterID string     `bson:"cashRegisterId" json:"cashRegisterId"`
 	Type           string     `bson:"type" json:"type"`
@@ -182,6 +211,7 @@ type CashMovement struct {
 }
 
 type StockMovement struct {
+	Owned       `bson:",inline"`
 	ID          string    `bson:"_id" json:"id"`
 	ProductID   string    `bson:"productId" json:"productId"`
 	Type        string    `bson:"type" json:"type"`
@@ -192,6 +222,7 @@ type StockMovement struct {
 }
 
 type AuditLog struct {
+	Owned     `bson:",inline"`
 	ID        string         `bson:"_id" json:"id"`
 	Entity    string         `bson:"entity" json:"entity"`
 	EntityID  string         `bson:"entityId" json:"entityId"`
@@ -208,6 +239,8 @@ type Actor struct {
 	Name  string `json:"name"`
 	Email string `json:"email"`
 	Role  string `json:"role"`
+	// CompanyID define os dados que a operação enxerga; vazio para o administrador.
+	CompanyID string `json:"-"`
 }
 
 type actorKey struct{}

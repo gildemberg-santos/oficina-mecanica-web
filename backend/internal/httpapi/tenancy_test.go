@@ -1,0 +1,117 @@
+package httpapi_test
+
+import (
+	"testing"
+)
+
+func TestCompaniesAreIsolated(t *testing.T) {
+	e := setup(t)
+	cl, v, p, sv := e.fixtures()
+	register := e.openCash()
+	movement := M{"type": "entrada", "category": "Outros", "description": "Aporte", "amountCents": 500, "paymentMethod": "pix"}
+	m := e.do("POST", "/cash-registers/"+register+"/movements", movement, 201)["id"].(string)
+	order := e.order(cl, product(p, 1))
+	delivered := e.order(cl, product(p, 1))
+	e.toReady(delivered)
+	e.do("PATCH", "/work-orders/"+delivered+"/status", M{"status": "entregue"}, 200)
+	user := e.do("GET", "/auth/me", nil, 200)["id"].(string)
+
+	e.admin.company("Oficina B", "b@example.com")
+	b := login(t, e.url, "b@example.com")
+	b.t = t
+
+	for _, path := range []string{"/clients", "/vehicles", "/products", "/services", "/work-orders", "/cash-registers",
+		"/cash-registers/pending-work-orders", "/products/" + p + "/stock-movements"} {
+		if n := len(b.list(path)); n != 0 {
+			t.Errorf("%s: %d registros de outra empresa", path, n)
+		}
+	}
+	if b.raw("GET", "/cash-registers/current", nil, 200) != nil {
+		t.Error("caixa de outra empresa visível")
+	}
+	dash := b.do("GET", "/dashboard/summary", nil, 200)
+	for key, value := range dash {
+		if key != "today" && value != 0.0 {
+			t.Errorf("dashboard %s = %v", key, value)
+		}
+	}
+	// Só a própria empresa aparece em usuários e auditoria.
+	if users := b.list("/users"); len(users) != 1 || users[0].(M)["email"] != "b@example.com" {
+		t.Errorf("users = %v", users)
+	}
+	if n := len(b.list("/audit-logs")); n != 1 {
+		t.Errorf("audit = %d", n)
+	}
+
+	for _, path := range []string{"/clients/" + cl, "/vehicles/" + v, "/products/" + p, "/services/" + sv,
+		"/work-orders/" + order, "/cash-registers/" + register} {
+		b.do("GET", path, nil, 404)
+	}
+	b.do("PUT", "/clients/"+cl, M{"name": "Invasor"}, 404)
+	b.do("PUT", "/products/"+p, M{"description": "Invasor", "salePriceCents": 1}, 404)
+	b.do("PUT", "/services/"+sv, M{"description": "Invasor"}, 404)
+	b.do("PATCH", "/work-orders/"+order+"/status", M{"status": "cancelado"}, 404)
+	b.do("DELETE", "/work-orders/"+order, nil, 404)
+	b.do("DELETE", "/clients/"+cl, nil, 404)
+	b.do("DELETE", "/vehicles/"+v, nil, 404)
+	b.do("DELETE", "/products/"+p, nil, 404)
+	b.do("DELETE", "/services/"+sv, nil, 404)
+	b.do("PUT", "/users/"+user, M{"name": "Invasor", "role": "operator", "active": false}, 404)
+	b.do("POST", "/products/"+p+"/stock-movements", M{"type": "saida", "quantity": 1}, 404)
+	b.do("POST", "/cash-registers/"+register+"/close", nil, 404)
+	b.do("POST", "/cash-registers/"+register+"/movements", movement, 404)
+	b.do("PUT", "/cash-movements/"+m, movement, 404)
+	b.do("DELETE", "/cash-movements/"+m, nil, 404)
+	b.do("DELETE", "/cash-registers/"+register+"?confirm=EXCLUIR", nil, 404)
+
+	// Referências a cadastros alheios são recusadas; numeração e caixa são por empresa.
+	own := b.do("POST", "/clients", M{"name": "Bia"}, 201)["id"].(string)
+	b.do("POST", "/vehicles", M{"clientId": cl, "model": "Uno"}, 400)
+	b.do("POST", "/work-orders", M{"clientId": cl, "items": []M{product(p, 1)}}, 400)
+	b.do("POST", "/work-orders", M{"clientId": own, "items": []M{product(p, 1)}}, 400)
+	b.do("POST", "/work-orders", M{"clientId": own, "vehicleId": v, "items": []M{product(p, 1)}}, 400)
+	ownService := b.do("POST", "/services", M{"description": "Revisão", "priceCents": 10}, 201)["id"].(string)
+	created := b.do("POST", "/work-orders", M{"clientId": own, "items": []M{{"type": "servico", "refId": ownService, "quantity": 1}}}, 201)
+	if created["number"] != 1.0 {
+		t.Errorf("number = %v", created["number"])
+	}
+	other := b.openCash()
+	b.do("POST", "/cash-registers/"+other+"/work-orders", M{"workOrderIds": []string{delivered}}, 409)
+
+	// Nada mudou na primeira empresa.
+	if e.do("GET", "/clients/"+cl, nil, 200)["name"] != "Ana" || e.do("GET", "/products/"+p, nil, 200)["stockQty"] != 9.0 || e.balance() != 1600 {
+		t.Error("dados da primeira empresa foram alterados")
+	}
+}
+
+func TestPlatformAdministration(t *testing.T) {
+	e := setup(t)
+	// Cada lado só acessa o que é seu.
+	for _, path := range []string{"/clients", "/work-orders", "/dashboard/summary", "/users", "/audit-logs"} {
+		e.admin.do("GET", path, nil, 403)
+	}
+	e.do("GET", "/companies", nil, 403)
+	e.do("POST", "/companies", M{"name": "X"}, 403)
+
+	newCompany := M{"name": "B", "ownerName": "Dono", "ownerEmail": ownerEmail, "ownerPassword": testPass}
+	e.admin.do("POST", "/companies", newCompany, 409) // e-mail já usado
+	if n := len(e.admin.list("/companies")); n != 1 {
+		t.Fatalf("empresa órfã criada: %d", n)
+	}
+	id := e.admin.company("Oficina B", "b@example.com")
+	b := login(t, e.url, "b@example.com")
+	if b.do("GET", "/auth/me", nil, 200)["company"].(M)["name"] != "Oficina B" {
+		t.Error("empresa ausente na sessão")
+	}
+
+	// Desativar derruba sessões e bloqueia o login, só dessa empresa.
+	e.admin.do("PUT", "/companies/"+id, M{"name": "Oficina B", "active": false}, 200)
+	b.do("GET", "/auth/me", nil, 401)
+	newClient(t, e.url).do("POST", "/auth/login", M{"email": "b@example.com", "password": testPass}, 401)
+	e.do("GET", "/auth/me", nil, 200)
+
+	e.admin.do("PUT", "/companies/"+id, M{"name": "Oficina B", "active": true}, 200)
+	e.admin.do("POST", "/companies/"+id+"/reset-password", M{"email": ownerEmail, "password": "nova-senha-123"}, 400)
+	e.admin.do("POST", "/companies/"+id+"/reset-password", M{"email": "b@example.com", "password": "nova-senha-123"}, 204)
+	newClient(t, e.url).do("POST", "/auth/login", M{"email": "b@example.com", "password": "nova-senha-123"}, 200)
+}

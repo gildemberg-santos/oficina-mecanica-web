@@ -14,8 +14,7 @@ useUiStore().initTheme()
 setUnauthorizedHandler(() => {
   const auth = useAuthStore()
   if (!auth.user) return
-  auth.clear()
-  void router.push('/login')
+  window.location.assign('/login')
 })
 
 app.use(router).mount('#app')

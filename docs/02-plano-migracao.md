@@ -7,9 +7,10 @@
 | 3. Paridade de telas | Concluída |
 | 4. Segurança, auditoria e documentação | Concluída |
 | 5. Importação dos dados do app | Fora do escopo por decisão |
-| 6. Implantação em produção | Pendente |
+| 6. Várias empresas | Concluída |
+| 7. Implantação em produção | Pendente |
 
-Sem importação, a oficina começa com a base vazia: cadastre clientes, veículos, peças (com o
+Sem importação, cada oficina começa com a base vazia: cadastre clientes, veículos, peças (com o
 estoque atual) e serviços, e abra o caixa com o saldo do dia. OS antigas continuam no app.
 
 Antes de produção: HTTPS, `APP_ENV=production`, MongoDB com autenticação e backup, e remover as

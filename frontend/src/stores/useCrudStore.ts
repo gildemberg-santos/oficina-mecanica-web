@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import { crudApi, productsApi, usersApi } from '@/services/endpoints'
-import type { Client, Product, ServiceItem, User, Vehicle } from '@/types/models'
+import { companiesApi, crudApi, productsApi, usersApi } from '@/services/endpoints'
+import type { Client, Company, Product, ServiceItem, User, Vehicle } from '@/types/models'
 
 type Api<T> = ReturnType<typeof crudApi<T>>
 
@@ -45,3 +45,4 @@ export const useVehicleStore = defineCrudStore<Vehicle>('vehicles', crudApi<Vehi
 export const useProductStore = defineCrudStore<Product>('products', productsApi)
 export const useServiceStore = defineCrudStore<ServiceItem>('services', crudApi<ServiceItem>('/services'))
 export const useUserStore = defineCrudStore<User>('users', usersApi)
+export const useCompanyStore = defineCrudStore<Company>('companies', companiesApi)

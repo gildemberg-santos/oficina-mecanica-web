@@ -43,6 +43,9 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Personalização do dashboard no aparelho | No navegador (`localStorage`) | Preferência de interface |
 | Impressão por HTML próprio | Impressão do navegador na tela da OS | Mesmo conteúdo |
 
+| Uma oficina por aparelho | Várias empresas isoladas; regras valem por empresa | Atender outras oficinas |
+| Cabeçalho "Oficina Mecânica" na impressão | Nome e dados da empresa | Cada oficina imprime o seu |
+
 A movimentação manual de estoque existia no store do app, sem tela; na web tem tela.
 
 ## Fora do escopo

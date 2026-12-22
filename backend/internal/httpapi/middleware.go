@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"context"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -37,7 +39,7 @@ func requireAuth(svc *service.Service, policy service.SessionPolicy) func(http.H
 				writeDomainError(w, r, domain.ErrUnauthorized)
 				return
 			}
-			u, session, err := svc.Authenticate(r.Context(), c.Value, policy)
+			account, session, err := svc.Authenticate(r.Context(), c.Value, policy)
 			if err != nil {
 				writeDomainError(w, r, err)
 				return
@@ -46,21 +48,32 @@ func requireAuth(svc *service.Service, policy service.SessionPolicy) func(http.H
 				writeError(w, http.StatusForbidden, "CSRF_INVALID", "Token de segurança inválido. Entre novamente.")
 				return
 			}
-			actor := domain.Actor{ID: u.ID, Name: u.Name, Email: u.Email, Role: u.Role}
-			next.ServeHTTP(w, r.WithContext(domain.WithActor(r.Context(), actor)))
+			ctx := context.WithValue(domain.WithActor(r.Context(), account.Actor), accountKey{}, account)
+			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 }
 
-func requireOwner(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if domain.ActorFrom(r.Context()).Role != domain.RoleOwner {
-			writeDomainError(w, r, domain.ErrForbidden)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+type accountKey struct{}
+
+func accountFrom(ctx context.Context) service.Account {
+	a, _ := ctx.Value(accountKey{}).(service.Account)
+	return a
 }
+
+func requireRole(roles ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !slices.Contains(roles, domain.ActorFrom(r.Context()).Role) {
+				writeDomainError(w, r, domain.ErrForbidden)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+var requireOwner = requireRole(domain.RoleOwner)
 
 // limiter conta falhas por chave em janelas fixas. Vale para uma instância da API.
 type limiter struct {
