@@ -1,0 +1,134 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import FormModal from '@/components/FormModal.vue'
+import type { Field } from '@/components/fields'
+import { useAction } from '@/composables/useAction'
+import { userSchema } from '@/features/schemas'
+import { useAuthStore } from '@/stores/auth'
+import { useUserStore } from '@/stores/useCrudStore'
+import { useDashboardStore } from '@/stores/useDashboardStore'
+import { useUiStore } from '@/stores/useUiStore'
+import type { User } from '@/types/models'
+import { formatDate } from '@/utils/format'
+
+const auth = useAuthStore()
+const ui = useUiStore()
+const users = useUserStore()
+const dashboard = useDashboardStore()
+const { run } = useAction()
+const editing = ref<{ user: User | null } | null>(null)
+
+const roles = [
+  { value: 'operator', label: 'Operador' },
+  { value: 'owner', label: 'Owner' },
+]
+const fields = (user: User | null): Field[] => [
+  { key: 'name', label: 'Nome', required: true },
+  ...(user ? [] : [{ key: 'email', label: 'E-mail', type: 'email' as const, required: true }]),
+  { key: 'password', label: user ? 'Nova senha (opcional)' : 'Senha', type: 'password', required: !user },
+  { key: 'role', label: 'Perfil', type: 'select', options: roles },
+  ...(user ? [{ key: 'active', label: 'Ativo', type: 'checkbox' as const }] : []),
+]
+const initial = (user: User | null) => ({
+  name: user?.name ?? '',
+  email: user?.email ?? '',
+  password: '',
+  role: user?.role ?? 'operator',
+  active: user?.active ?? true,
+})
+async function save(value: unknown) {
+  const user = editing.value!.user
+  const { email, ...rest } = value as ReturnType<typeof initial>
+  await users.save(user?.id ?? null, user ? rest : { ...rest, email })
+}
+
+onMounted(() => {
+  if (!auth.isOwner) return
+  void users.fetch({})
+  void run(dashboard.loadAudit)
+})
+</script>
+
+<template>
+  <div class="max-w-4xl space-y-4">
+    <h2 class="text-2xl font-bold">Configurações</h2>
+    <div class="card text-sm">
+      <p>
+        <strong>{{ auth.user?.name }}</strong> ({{ auth.user?.email }})
+      </p>
+      <label class="mt-2 flex items-center gap-2">
+        <input type="checkbox" :checked="ui.dark" @change="ui.setDark(!ui.dark)" /> Modo escuro
+      </label>
+    </div>
+
+    <template v-if="auth.isOwner">
+      <div class="card">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="font-semibold">Usuários</h3>
+          <button type="button" class="btn btn-primary" @click="editing = { user: null }">Adicionar usuário</button>
+        </div>
+        <p v-if="users.error" class="link-danger">{{ users.error }}</p>
+        <div class="overflow-x-auto">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>E-mail</th>
+                <th>Perfil</th>
+                <th>Situação</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="u in users.items" :key="u.id">
+                <td>{{ u.name }}</td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.role }}</td>
+                <td>{{ u.active ? 'Ativo' : 'Inativo' }}</td>
+                <td><button type="button" class="link" @click="editing = { user: u }">Editar</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <details class="card">
+        <summary class="cursor-pointer font-semibold">Auditoria (últimos registros)</summary>
+        <div class="mt-3 max-h-96 overflow-auto">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Quando</th>
+                <th>Quem</th>
+                <th>O quê</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="a in dashboard.audit" :key="a.id">
+                <td>{{ formatDate(a.createdAt) }}</td>
+                <td>{{ users.items.find((u) => u.id === a.actorId)?.name ?? '-' }}</td>
+                <td>{{ a.entity }}</td>
+                <td>{{ a.action }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </template>
+
+    <FormModal
+      v-if="editing"
+      :title="editing.user ? 'Editar usuário' : 'Adicionar usuário'"
+      :fields="fields(editing.user)"
+      :schema="
+        editing.user
+          ? userSchema.omit({ email: true })
+          : userSchema.refine((v) => v.password, { message: 'Informe a senha', path: ['password'] })
+      "
+      :initial="initial(editing.user)"
+      :submit="save"
+      @close="editing = null"
+    />
+  </div>
+</template>

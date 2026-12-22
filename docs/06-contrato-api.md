@@ -1,0 +1,62 @@
+# Contrato da API
+
+Base `/api/v1`. Respostas `{"data": ...}`; erros `{"error": {"code", "message"}}`. Exclusões e
+logout respondem 204. Escritas exigem `Content-Type: application/json` (quando há corpo) e o
+cabeçalho `X-CSRF-Token` com o valor do cookie `om_csrf`. Health: `/healthz`, `/readyz`.
+
+## Erros
+
+| HTTP | code |
+|---|---|
+| 400 | `VALIDATION_ERROR` |
+| 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` |
+| 403 | `FORBIDDEN`, `CSRF_INVALID` |
+| 404 | `NOT_FOUND` |
+| 409 | `CONFLICT`, `CASH_REGISTER_CLOSED`, `CASH_REGISTER_OPEN` |
+| 429 | `RATE_LIMITED` |
+
+## Autenticação
+
+- `POST /auth/login` `{email, password}`
+- `GET /auth/me`, `POST /auth/logout`
+
+## Cadastros
+
+`GET|POST /<recurso>`, `GET|PUT|DELETE /<recurso>/{id}`.
+
+| Recurso | Corpo | Filtros |
+|---|---|---|
+| `clients` | name, document, phone, whatsapp, email, address | q, withWorkOrders |
+| `vehicles` | clientId, plate, model, brand, year, color, mileage | clientId, q, inShop |
+| `products` | code, description, stockQty, minStockQty, costCents, salePriceCents | q, lowStock |
+| `services` | description, priceCents | q |
+
+`GET|POST /products/{id}/stock-movements` — `{type: entrada|saida, quantity, reason}`.
+
+## Ordens de serviço
+
+- `GET /work-orders` — status, clientName, plate, from, to (AAAA-MM-DD; fechamento quando
+  `status=entregue`, abertura nos demais), stale
+- `POST /work-orders`, `PUT /work-orders/{id}` —
+  `{clientId, vehicleId, type, mileage, notes, items:[{type, refId, quantity, unitPriceCents?}]}`.
+  Cria sempre como `aberto`. OS finalizada não é editável.
+- `GET /work-orders/{id}`
+- `PATCH /work-orders/{id}/status` — `{status, paymentMethod?}`
+- `DELETE /work-orders/{id}` (owner)
+
+## Caixa
+
+- `GET /cash-registers` (fechados), `GET /cash-registers/current` (`null` se fechado), `GET /cash-registers/{id}`
+  — detalhe: `{register, movements, summary:{entriesCents, exitsCents, balanceCents}}`
+- `POST /cash-registers/open` `{openingBalanceCents}`, `POST /cash-registers/{id}/close`
+- `DELETE /cash-registers/{id}?confirm=EXCLUIR` (owner)
+- `POST /cash-registers/{id}/movements` — `{type, category, description, amountCents, paymentMethod}`
+- `PUT|DELETE /cash-movements/{id}` (owner, caixa aberto)
+- `GET /cash-registers/pending-work-orders`
+- `POST /cash-registers/{id}/work-orders` — `{workOrderIds, paymentMethod}`
+
+## Dashboard e administração
+
+- `GET /dashboard/summary`
+- `GET|POST /users`, `PUT /users/{id}` — `{name, email, password, role, active}` (owner; e-mail não muda)
+- `GET /audit-logs?entity=` — últimos 500 (owner)

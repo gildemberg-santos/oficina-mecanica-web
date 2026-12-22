@@ -1,0 +1,75 @@
+// Package service contém as regras de negócio e os casos de uso.
+package service
+
+import (
+	"context"
+	"log/slog"
+	"strings"
+	"time"
+	_ "time/tzdata"
+
+	"github.com/oficina-mecanica/web/internal/domain"
+	"github.com/oficina-mecanica/web/internal/platform/ids"
+	"github.com/oficina-mecanica/web/internal/repository"
+)
+
+// Location é o fuso da operação.
+var Location = mustLocation("America/Fortaleza")
+
+func mustLocation(name string) *time.Location {
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		panic(err)
+	}
+	return loc
+}
+
+// Service agrupa os casos de uso.
+type Service struct {
+	store *repository.Store
+	now   func() time.Time
+}
+
+func New(store *repository.Store) *Service {
+	// MongoDB guarda milissegundos; truncar mantém respostas e leituras iguais.
+	return &Service{store: store, now: func() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }}
+}
+
+func (s *Service) newID() string { return ids.New() }
+
+func (s *Service) auditEntry(ctx context.Context, entity, id, action string, before, after map[string]any) domain.AuditLog {
+	return domain.AuditLog{
+		ID: s.newID(), Entity: entity, EntityID: id, Action: action, ActorID: domain.ActorFrom(ctx).ID,
+		Before: before, After: after, CreatedAt: s.now(),
+	}
+}
+
+// audit registra uma trilha fora de transação. Falhas não desfazem a operação.
+func (s *Service) audit(ctx context.Context, entity, id, action string, before, after map[string]any) {
+	if err := s.store.Audit.Insert(ctx, s.auditEntry(ctx, entity, id, action, before, after)); err != nil {
+		slog.ErrorContext(ctx, "audit failed", "entity", entity, "entityId", id, "action", action, "err", err)
+	}
+}
+
+func (s *Service) AuditLogs(ctx context.Context, entity string) ([]domain.AuditLog, error) {
+	filter := repository.Filter{}
+	if entity != "" {
+		filter["entity"] = entity
+	}
+	logs, err := s.store.Audit.Find(ctx, filter, "-createdAt")
+	if len(logs) > 500 {
+		logs = logs[:500]
+	}
+	return logs, err
+}
+
+// clean apara espaços e limita o tamanho de textos livres.
+func clean(max int, fields ...*string) error {
+	for _, f := range fields {
+		*f = strings.TrimSpace(*f)
+		if len([]rune(*f)) > max {
+			return domain.Invalid("Texto acima do limite de %d caracteres", max)
+		}
+	}
+	return nil
+}

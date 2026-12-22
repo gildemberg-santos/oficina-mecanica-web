@@ -1,0 +1,78 @@
+import { z } from 'zod'
+import { parseMoney, parseQuantity } from '@/utils/format'
+
+// Os formulários trabalham com texto; os schemas convertem para o contrato da API.
+// A validação autoritativa é sempre a do servidor.
+const text = z.string().trim()
+const money = text.transform((v, ctx) => {
+  const cents = parseMoney(v || '0')
+  if (cents === null) {
+    ctx.addIssue({ code: 'custom', message: 'Valor inválido' })
+    return z.NEVER
+  }
+  return cents
+})
+const quantity = text.transform((v, ctx) => {
+  const n = parseQuantity(v || '0')
+  if (n === null) {
+    ctx.addIssue({ code: 'custom', message: 'Quantidade inválida' })
+    return z.NEVER
+  }
+  return n
+})
+const integer = text.regex(/^\d*$/, 'Informe um número inteiro').transform(Number)
+
+export const clientSchema = z.object({
+  name: text.min(1, 'Nome é obrigatório'),
+  document: text,
+  phone: text,
+  whatsapp: text,
+  email: z.union([z.literal(''), text.email('E-mail inválido')]),
+  address: text,
+})
+
+export const vehicleSchema = z
+  .object({
+    clientId: text.min(1, 'Selecione o cliente'),
+    plate: text,
+    brand: text,
+    model: text,
+    year: integer,
+    color: text,
+    mileage: integer,
+  })
+  .refine((v) => v.plate || v.model, { message: 'Preencha ao menos a placa ou o modelo', path: ['plate'] })
+
+export const productSchema = z.object({
+  code: text,
+  description: text.min(1, 'Descrição é obrigatória'),
+  stockQty: quantity,
+  minStockQty: quantity,
+  costCents: money,
+  salePriceCents: money.refine((v) => v > 0, 'Preço de venda inválido'),
+})
+
+export const serviceSchema = z.object({ description: text.min(1, 'Descrição é obrigatória'), priceCents: money })
+
+export const movementSchema = z.object({
+  type: z.enum(['entrada', 'saida']),
+  category: text.min(1, 'Escolha a categoria'),
+  description: text.min(1, 'Descrição é obrigatória'),
+  amountCents: money.refine((v) => v > 0, 'Valor inválido'),
+  paymentMethod: z.enum(['dinheiro', 'credito', 'debito', 'pix', 'boleto']),
+})
+
+export const userSchema = z.object({
+  name: text.min(1, 'Nome é obrigatório'),
+  email: text.email('E-mail inválido'),
+  password: z.string().refine((v) => v === '' || v.length >= 8, 'A senha deve ter ao menos 8 caracteres'),
+  role: z.enum(['owner', 'operator']),
+  active: z.boolean(),
+})
+
+/** Primeira mensagem de erro por campo. */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const issue of error.issues) out[String(issue.path[0])] ??= issue.message
+  return out
+}

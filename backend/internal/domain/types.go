@@ -1,128 +1,222 @@
+// Package domain contém entidades, enums e regras puras.
 package domain
 
-import "time"
-
-type MoneyCents int64
-
-type Role string
-
-const (
-	RoleOwner    Role = "owner"
-	RoleOperator Role = "operator"
+import (
+	"context"
+	"slices"
+	"time"
 )
 
-type WorkOrderStatus string
-
 const (
-	WorkOrderStatusOpen       WorkOrderStatus = "aberto"
-	WorkOrderStatusInProgress WorkOrderStatus = "em_andamento"
-	WorkOrderStatusWaiting    WorkOrderStatus = "aguardando_peca"
-	WorkOrderStatusReady      WorkOrderStatus = "pronto"
-	WorkOrderStatusDelivered  WorkOrderStatus = "entregue"
-	WorkOrderStatusCancelled  WorkOrderStatus = "cancelado"
+	RoleOwner    = "owner"
+	RoleOperator = "operator"
+
+	StatusOpen       = "aberto"
+	StatusInProgress = "em_andamento"
+	StatusWaiting    = "aguardando_peca"
+	StatusReady      = "pronto"
+	StatusDelivered  = "entregue"
+	StatusCancelled  = "cancelado"
+
+	TypeBudget  = "orcamento"
+	TypeService = "servico"
+
+	ItemProduct = "produto"
+	ItemService = "servico"
+
+	MovementIn  = "entrada"
+	MovementOut = "saida"
+
+	PaymentCash = "dinheiro"
+
+	RegisterOpen   = "open"
+	RegisterClosed = "closed"
+
+	StockIn     = "entrada"
+	StockOut    = "saida"
+	StockAdjust = "ajuste"
+
+	CategoryServiceSale = "Venda de Serviço"
 )
 
-type WorkOrderType string
+var (
+	Statuses        = []string{StatusOpen, StatusInProgress, StatusWaiting, StatusReady, StatusDelivered, StatusCancelled}
+	PaymentMethods  = []string{PaymentCash, "credito", "debito", "pix", "boleto"}
+	CashCategories  = []string{CategoryServiceSale, "Venda de Peça", "Pagamento OS", "Despesa Operacional", "Compra de Peças", "Retirada", "Outros"}
+	PendingStatuses = []string{StatusOpen, StatusInProgress, StatusWaiting}
 
-const (
-	WorkOrderTypeBudget  WorkOrderType = "orcamento"
-	WorkOrderTypeService WorkOrderType = "servico"
+	transitions = map[string][]string{
+		StatusOpen:       {StatusInProgress, StatusCancelled},
+		StatusInProgress: {StatusWaiting, StatusReady, StatusCancelled},
+		StatusWaiting:    {StatusInProgress, StatusReady, StatusCancelled},
+		StatusReady:      {StatusDelivered, StatusCancelled},
+	}
 )
 
-type WorkOrderItemType string
+// CanTransition informa se a OS pode passar de from para to.
+func CanTransition(from, to string) bool { return slices.Contains(transitions[from], to) }
 
-const (
-	WorkOrderItemProduct WorkOrderItemType = "product"
-	WorkOrderItemService WorkOrderItemType = "service"
-)
+// IsFinal informa se a OS não pode mais ser alterada.
+func IsFinal(status string) bool { return status == StatusDelivered || status == StatusCancelled }
 
-type CashMovementType string
+type User struct {
+	ID           string     `bson:"_id" json:"id"`
+	Name         string     `bson:"name" json:"name"`
+	Email        string     `bson:"email" json:"email"`
+	PasswordHash string     `bson:"passwordHash" json:"-"`
+	Role         string     `bson:"role" json:"role"`
+	Active       bool       `bson:"active" json:"active"`
+	CreatedAt    time.Time  `bson:"createdAt" json:"createdAt"`
+	UpdatedAt    time.Time  `bson:"updatedAt" json:"updatedAt"`
+	LastLoginAt  *time.Time `bson:"lastLoginAt,omitempty" json:"lastLoginAt,omitempty"`
+}
 
-const (
-	CashMovementIn  CashMovementType = "entrada"
-	CashMovementOut CashMovementType = "saida"
-)
-
-type PaymentMethod string
-
-const (
-	PaymentCash   PaymentMethod = "dinheiro"
-	PaymentCredit PaymentMethod = "credito"
-	PaymentDebit  PaymentMethod = "debito"
-	PaymentPix    PaymentMethod = "pix"
-	PaymentBoleto PaymentMethod = "boleto"
-)
+type Session struct {
+	ID            string    `bson:"_id"`
+	UserID        string    `bson:"userId"`
+	TokenHash     string    `bson:"tokenHash"`
+	CSRFHash      string    `bson:"csrfHash"`
+	CreatedAt     time.Time `bson:"createdAt"`
+	ExpiresAt     time.Time `bson:"expiresAt"`
+	IdleExpiresAt time.Time `bson:"idleExpiresAt"`
+}
 
 type Client struct {
-	ID        string    `json:"id" bson:"_id,omitempty"`
-	Name      string    `json:"name" bson:"name"`
-	Document  string    `json:"document" bson:"document"`
-	Phone     string    `json:"phone" bson:"phone"`
-	WhatsApp  string    `json:"whatsapp" bson:"whatsapp"`
-	Email     string    `json:"email" bson:"email"`
-	Address   string    `json:"address" bson:"address"`
-	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`
+	ID        string    `bson:"_id" json:"id"`
+	Name      string    `bson:"name" json:"name"`
+	Document  string    `bson:"document" json:"document"`
+	Phone     string    `bson:"phone" json:"phone"`
+	WhatsApp  string    `bson:"whatsapp" json:"whatsapp"`
+	Email     string    `bson:"email" json:"email"`
+	Address   string    `bson:"address" json:"address"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
 }
 
 type Vehicle struct {
-	ID        string    `json:"id" bson:"_id,omitempty"`
-	ClientID  string    `json:"clientId" bson:"clientId"`
-	Plate     string    `json:"plate" bson:"plate"`
-	Model     string    `json:"model" bson:"model"`
-	Brand     string    `json:"brand" bson:"brand"`
-	Year      int       `json:"year" bson:"year"`
-	Color     string    `json:"color" bson:"color"`
-	Mileage   int       `json:"mileage" bson:"mileage"`
-	CreatedAt time.Time `json:"createdAt" bson:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt" bson:"updatedAt"`
+	ID        string    `bson:"_id" json:"id"`
+	ClientID  string    `bson:"clientId" json:"clientId"`
+	Plate     string    `bson:"plate" json:"plate"`
+	Model     string    `bson:"model" json:"model"`
+	Brand     string    `bson:"brand" json:"brand"`
+	Year      int       `bson:"year" json:"year"`
+	Color     string    `bson:"color" json:"color"`
+	Mileage   int       `bson:"mileage" json:"mileage"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
 }
 
 type Product struct {
-	ID             string     `json:"id" bson:"_id,omitempty"`
-	Code           string     `json:"code" bson:"code"`
-	Description    string     `json:"description" bson:"description"`
-	StockQty       float64    `json:"stockQty" bson:"stockQty"`
-	MinStockQty    float64    `json:"minStockQty" bson:"minStockQty"`
-	CostCents      MoneyCents `json:"costCents" bson:"costCents"`
-	SalePriceCents MoneyCents `json:"salePriceCents" bson:"salePriceCents"`
-	Active         bool       `json:"active" bson:"active"`
-	CreatedAt      time.Time  `json:"createdAt" bson:"createdAt"`
-	UpdatedAt      time.Time  `json:"updatedAt" bson:"updatedAt"`
+	ID             string     `bson:"_id" json:"id"`
+	Code           string     `bson:"code" json:"code"`
+	Description    string     `bson:"description" json:"description"`
+	StockQty       float64    `bson:"stockQty" json:"stockQty"`
+	MinStockQty    float64    `bson:"minStockQty" json:"minStockQty"`
+	CostCents      MoneyCents `bson:"costCents" json:"costCents"`
+	SalePriceCents MoneyCents `bson:"salePriceCents" json:"salePriceCents"`
+	CreatedAt      time.Time  `bson:"createdAt" json:"createdAt"`
+	UpdatedAt      time.Time  `bson:"updatedAt" json:"updatedAt"`
 }
 
+// LowStock segue a regra: estoque <= mínimo, apenas quando há mínimo definido.
+func (p Product) LowStock() bool { return p.MinStockQty > 0 && p.StockQty <= p.MinStockQty }
+
 type Service struct {
-	ID          string     `json:"id" bson:"_id,omitempty"`
-	Description string     `json:"description" bson:"description"`
-	PriceCents  MoneyCents `json:"priceCents" bson:"priceCents"`
-	Active      bool       `json:"active" bson:"active"`
-	CreatedAt   time.Time  `json:"createdAt" bson:"createdAt"`
-	UpdatedAt   time.Time  `json:"updatedAt" bson:"updatedAt"`
+	ID          string     `bson:"_id" json:"id"`
+	Description string     `bson:"description" json:"description"`
+	PriceCents  MoneyCents `bson:"priceCents" json:"priceCents"`
+	CreatedAt   time.Time  `bson:"createdAt" json:"createdAt"`
+	UpdatedAt   time.Time  `bson:"updatedAt" json:"updatedAt"`
 }
 
 type WorkOrderItem struct {
-	Type           WorkOrderItemType `json:"type" bson:"type"`
-	RefID          string            `json:"refId" bson:"refId"`
-	Description    string            `json:"description" bson:"description"`
-	Quantity       float64           `json:"quantity" bson:"quantity"`
-	UnitPriceCents MoneyCents        `json:"unitPriceCents" bson:"unitPriceCents"`
-	TotalCents     MoneyCents        `json:"totalCents" bson:"totalCents"`
+	Type           string     `bson:"type" json:"type"`
+	RefID          string     `bson:"refId" json:"refId"`
+	Description    string     `bson:"description" json:"description"`
+	Quantity       float64    `bson:"quantity" json:"quantity"`
+	UnitPriceCents MoneyCents `bson:"unitPriceCents" json:"unitPriceCents"`
+	TotalCents     MoneyCents `bson:"totalCents" json:"totalCents"`
 }
 
 type WorkOrder struct {
-	ID         string          `json:"id" bson:"_id,omitempty"`
-	Number     int64           `json:"number" bson:"number"`
-	ClientID   string          `json:"clientId" bson:"clientId"`
-	VehicleID  *string         `json:"vehicleId,omitempty" bson:"vehicleId,omitempty"`
-	Status     WorkOrderStatus `json:"status" bson:"status"`
-	Type       WorkOrderType   `json:"type" bson:"type"`
-	OpenedAt   time.Time       `json:"openedAt" bson:"openedAt"`
-	ClosedAt   *time.Time      `json:"closedAt,omitempty" bson:"closedAt,omitempty"`
-	Mileage    int             `json:"mileage" bson:"mileage"`
-	Notes      string          `json:"notes" bson:"notes"`
-	Items      []WorkOrderItem `json:"items" bson:"items"`
-	TotalCents MoneyCents      `json:"totalCents" bson:"totalCents"`
-	CreatedBy  string          `json:"createdBy" bson:"createdBy"`
-	CreatedAt  time.Time       `json:"createdAt" bson:"createdAt"`
-	UpdatedAt  time.Time       `json:"updatedAt" bson:"updatedAt"`
+	ID         string          `bson:"_id" json:"id"`
+	Number     int64           `bson:"number" json:"number"`
+	ClientID   string          `bson:"clientId" json:"clientId"`
+	VehicleID  string          `bson:"vehicleId" json:"vehicleId"`
+	Status     string          `bson:"status" json:"status"`
+	Type       string          `bson:"type" json:"type"`
+	OpenedAt   time.Time       `bson:"openedAt" json:"openedAt"`
+	ClosedAt   *time.Time      `bson:"closedAt" json:"closedAt"`
+	Mileage    int             `bson:"mileage" json:"mileage"`
+	Notes      string          `bson:"notes" json:"notes"`
+	Items      []WorkOrderItem `bson:"items" json:"items"`
+	TotalCents MoneyCents      `bson:"totalCents" json:"totalCents"`
+	CreatedBy  string          `bson:"createdBy" json:"createdBy"`
+	CreatedAt  time.Time       `bson:"createdAt" json:"createdAt"`
+	UpdatedAt  time.Time       `bson:"updatedAt" json:"updatedAt"`
+	DeletedAt  *time.Time      `bson:"deletedAt" json:"-"`
+}
+
+type CashRegister struct {
+	ID                  string     `bson:"_id" json:"id"`
+	Status              string     `bson:"status" json:"status"`
+	OpenedAt            time.Time  `bson:"openedAt" json:"openedAt"`
+	ClosedAt            *time.Time `bson:"closedAt" json:"closedAt"`
+	OpeningBalanceCents MoneyCents `bson:"openingBalanceCents" json:"openingBalanceCents"`
+	ClosingBalanceCents MoneyCents `bson:"closingBalanceCents" json:"closingBalanceCents"`
+	OpenedBy            string     `bson:"openedBy" json:"openedBy"`
+	ClosedBy            string     `bson:"closedBy" json:"closedBy"`
+}
+
+type CashMovement struct {
+	ID             string     `bson:"_id" json:"id"`
+	CashRegisterID string     `bson:"cashRegisterId" json:"cashRegisterId"`
+	Type           string     `bson:"type" json:"type"`
+	Category       string     `bson:"category" json:"category"`
+	Description    string     `bson:"description" json:"description"`
+	AmountCents    MoneyCents `bson:"amountCents" json:"amountCents"`
+	PaymentMethod  string     `bson:"paymentMethod" json:"paymentMethod"`
+	// WorkOrderID só existe em lançamentos gerados a partir de uma OS (índice único).
+	WorkOrderID string    `bson:"workOrderId,omitempty" json:"workOrderId,omitempty"`
+	CreatedAt   time.Time `bson:"createdAt" json:"createdAt"`
+}
+
+type StockMovement struct {
+	ID          string    `bson:"_id" json:"id"`
+	ProductID   string    `bson:"productId" json:"productId"`
+	Type        string    `bson:"type" json:"type"`
+	Quantity    float64   `bson:"quantity" json:"quantity"`
+	Reason      string    `bson:"reason" json:"reason"`
+	WorkOrderID string    `bson:"workOrderId,omitempty" json:"workOrderId,omitempty"`
+	CreatedAt   time.Time `bson:"createdAt" json:"createdAt"`
+}
+
+type AuditLog struct {
+	ID        string         `bson:"_id" json:"id"`
+	Entity    string         `bson:"entity" json:"entity"`
+	EntityID  string         `bson:"entityId" json:"entityId"`
+	Action    string         `bson:"action" json:"action"`
+	ActorID   string         `bson:"actorId" json:"actorId"`
+	Before    map[string]any `bson:"before,omitempty" json:"before,omitempty"`
+	After     map[string]any `bson:"after,omitempty" json:"after,omitempty"`
+	CreatedAt time.Time      `bson:"createdAt" json:"createdAt"`
+}
+
+// Actor é o usuário que executa a operação.
+type Actor struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
+	Role  string `json:"role"`
+}
+
+type actorKey struct{}
+
+func WithActor(ctx context.Context, a Actor) context.Context {
+	return context.WithValue(ctx, actorKey{}, a)
+}
+
+func ActorFrom(ctx context.Context) Actor {
+	a, _ := ctx.Value(actorKey{}).(Actor)
+	return a
 }

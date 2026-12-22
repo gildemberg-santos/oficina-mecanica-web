@@ -1,13 +1,78 @@
+@import '../../../design-system/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: light;
-}
 body {
-  margin: 0;
-  font-family: Inter, system-ui, -apple-system, sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+@layer components {
+  .card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    padding: var(--space-4);
+  }
+  .input {
+    @apply w-full rounded border px-3 py-2 text-sm;
+    border-color: var(--color-border);
+    background: var(--color-surface);
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1 rounded border px-4 py-2 text-sm font-medium disabled:opacity-50;
+    border-color: var(--color-border);
+    background: var(--color-surface);
+  }
+  .btn-primary {
+    @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .btn-danger {
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+  }
+  .link {
+    @apply text-sm text-brand-500 hover:underline;
+  }
+  .link-danger {
+    @apply text-sm hover:underline;
+    color: var(--color-danger);
+  }
+  .muted {
+    color: var(--color-muted);
+  }
+  .table {
+    @apply min-w-full text-sm;
+  }
+  .table th {
+    @apply p-3 text-left font-semibold;
+    background: var(--color-surface-2);
+  }
+  .table td {
+    @apply p-3;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  :root,
+  :root.dark {
+    --color-bg: #fff;
+    --color-surface: #fff;
+    --color-surface-2: #f1f5f9;
+    --color-border: #ccc;
+    --color-text: #000;
+    --color-muted: #444;
+  }
 }

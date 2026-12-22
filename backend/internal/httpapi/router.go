@@ -1,184 +1,142 @@
+// Package httpapi expõe a API REST.
 package httpapi
 
 import (
 	"context"
-	"log/slog"
+	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/oficina-mecanica/web/internal/config"
-	"github.com/oficina-mecanica/web/internal/repository"
+	"github.com/oficina-mecanica/web/internal/domain"
 	"github.com/oficina-mecanica/web/internal/service"
-	"go.mongodb.org/mongo-driver/v2/mongo"
 )
 
-func NewRouter(cfg config.Config, db *mongo.Database, logger *slog.Logger) http.Handler {
+// Pinger verifica a disponibilidade do banco.
+type Pinger interface{ Ping(context.Context) error }
+
+type api struct {
+	cfg    config.Config
+	svc    *service.Service
+	policy service.SessionPolicy
+	logins *limiter
+}
+
+func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler {
+	a := &api{cfg: cfg, svc: svc, policy: service.SessionPolicy{TTL: cfg.SessionTTL, Idle: cfg.SessionIdle},
+		logins: newLimiter(5, 5*time.Minute)}
+
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
-	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(30 * time.Second))
+	r.Use(middleware.RequestID, middleware.Recoverer, middleware.Timeout(30*time.Second), securityHeaders)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{cfg.CORSAllowedOrigin},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+		AllowedHeaders:   []string{"Accept", "Content-Type", csrfHeader},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
 
-	// Repos
-	userRepo := repository.NewUserRepository(db)
-	clientRepo := repository.NewClientRepository(db)
-	vehicleRepo := repository.NewVehicleRepository(db)
-	productRepo := repository.NewProductRepository(db)
-	serviceRepo := repository.NewServiceRepository(db)
-	woRepo := repository.NewWorkOrderRepository(db)
-	cashRepo := repository.NewCashRepository(db)
-	stockRepo := repository.NewStockRepository(db)
-	auditRepo := repository.NewAuditRepository(db)
-
-	// Indexes (best-effort)
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		_ = userRepo.EnsureIndexes(ctx)
-		_ = clientRepo.EnsureIndexes(ctx)
-	}()
-
-	// Services
-	authSvc := service.NewAuthService(userRepo)
-	_ = authSvc.BootstrapOwner(context.Background())
-	woSvc := service.NewWorkOrderService(woRepo, cashRepo, productRepo, stockRepo, auditRepo)
-
-	// Handlers
-	authH := NewAuthHandler(authSvc)
-	clientH := NewClientHandler(clientRepo)
-	vehicleH := NewVehicleHandler(vehicleRepo)
-	productH := NewProductHandler(productRepo)
-	serviceH := NewServiceHandler(serviceRepo)
-	woH := NewWorkOrderHandler(woRepo, woSvc)
-	cashH := NewCashHandler(cashRepo)
-	dashH := NewDashboardHandler(db)
-
-	// audit hook simple
-	_ = auditRepo
-
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]any{"status": "ok"})
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
-		if err := db.Client().Ping(ctx, nil); err != nil {
-			writeJSON(w, 503, map[string]any{"status": "error"})
+		if err := db.Ping(ctx); err != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "error"})
 			return
 		}
-		writeJSON(w, 200, map[string]any{"status": "ready"})
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
 	})
 
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Get("/", func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, 200, map[string]any{"name": "oficina-mecanica-api", "version": "v1"})
-		})
-
-		// Auth
-		r.Post("/auth/login", authH.Login)
-		r.Post("/auth/logout", authH.Logout)
+		r.Post("/auth/login", withBody(a.login))
 		r.Group(func(r chi.Router) {
-			r.Use(RequireAuth(authSvc))
-			r.Get("/auth/me", authH.Me)
-
-			// Users (owner) - minimal
-			r.With(RequireRole("owner")).Get("/users", func(w http.ResponseWriter, r *http.Request) {
-				users, err := authSvc.ListUsers(r.Context())
-				if err != nil {
-					writeDomainError(w, err)
-					return
-				}
-				out := make([]map[string]any, 0, len(users))
-				for _, u := range users {
-					out = append(out, sanitizeUser(u))
-				}
-				writeJSON(w, 200, map[string]any{"data": out})
+			r.Use(requireAuth(svc, a.policy))
+			r.Get("/auth/me", func(w http.ResponseWriter, r *http.Request) {
+				writeData(w, http.StatusOK, domain.ActorFrom(r.Context()))
 			})
-			r.With(RequireRole("owner")).Post("/users", func(w http.ResponseWriter, r *http.Request) {
-				var body struct{ Name, Email, Password, Role string }
-				if err := decodeJSON(r, &body); err != nil {
-					writeError(w, 400, "INVALID_JSON", "JSON inválido", nil)
-					return
-				}
-				u, err := authSvc.CreateUser(r.Context(), body.Name, body.Email, body.Password, body.Role)
-				if err != nil {
-					writeDomainError(w, err)
-					return
-				}
-				writeJSON(w, 201, map[string]any{"data": sanitizeUser(u)})
+			r.Post("/auth/logout", a.logout)
+			a.catalogRoutes(r)
+			a.workOrderRoutes(r)
+			a.cashRoutes(r)
+			r.Get("/dashboard/summary", func(w http.ResponseWriter, r *http.Request) {
+				v, err := svc.Dashboard(r.Context())
+				respond(w, r, http.StatusOK, v, err)
 			})
-
-			// Clients
-			r.Get("/clients", clientH.List)
-			r.Post("/clients", clientH.Create)
-			r.Get("/clients/{id}", clientH.Get)
-			r.Put("/clients/{id}", clientH.Update)
-			r.Delete("/clients/{id}", clientH.Delete)
-
-			// Vehicles
-			r.Get("/vehicles", vehicleH.List)
-			r.Post("/vehicles", vehicleH.Create)
-			r.Get("/vehicles/{id}", vehicleH.Get)
-			r.Put("/vehicles/{id}", vehicleH.Update)
-			r.Delete("/vehicles/{id}", vehicleH.Delete)
-
-			// Products
-			r.Get("/products", productH.List)
-			r.Post("/products", productH.Create)
-			r.Get("/products/{id}", productH.Get)
-			r.Put("/products/{id}", productH.Update)
-			r.Delete("/products/{id}", productH.Delete)
-
-			// Services
-			r.Get("/services", serviceH.List)
-			r.Post("/services", serviceH.Create)
-			r.Get("/services/{id}", serviceH.Get)
-			r.Put("/services/{id}", serviceH.Update)
-			r.Delete("/services/{id}", serviceH.Delete)
-
-			// Work Orders
-			r.Get("/work-orders", woH.List)
-			r.Post("/work-orders", woH.Create)
-			r.Get("/work-orders/{id}", woH.Get)
-			r.Put("/work-orders/{id}", woH.Update)
-			r.Patch("/work-orders/{id}/status", woH.ChangeStatus)
-			r.Delete("/work-orders/{id}", woH.Delete)
-
-			// Dashboard
-			r.Get("/dashboard/summary", dashH.Summary)
-
-			// Audit
-			r.With(RequireRole("owner")).Get("/audit-logs", func(w http.ResponseWriter, r *http.Request) {
-				items, err := auditRepo.List(r.Context(), r.URL.Query().Get("entity"))
-				if err != nil {
-					writeDomainError(w, err)
-					return
-				}
-				writeJSON(w, 200, map[string]any{"data": items})
+			r.Group(func(r chi.Router) {
+				r.Use(requireOwner)
+				r.Get("/users", func(w http.ResponseWriter, r *http.Request) {
+					v, err := svc.ListUsers(r.Context())
+					respond(w, r, http.StatusOK, v, err)
+				})
+				r.Post("/users", withBody(func(w http.ResponseWriter, r *http.Request, in service.UserInput) {
+					v, err := svc.CreateUser(r.Context(), in)
+					respond(w, r, http.StatusCreated, v, err)
+				}))
+				r.Put("/users/{id}", withBody(func(w http.ResponseWriter, r *http.Request, in service.UserInput) {
+					v, err := svc.UpdateUser(r.Context(), chi.URLParam(r, "id"), in)
+					respond(w, r, http.StatusOK, v, err)
+				}))
+				r.Get("/audit-logs", func(w http.ResponseWriter, r *http.Request) {
+					v, err := svc.AuditLogs(r.Context(), r.URL.Query().Get("entity"))
+					respond(w, r, http.StatusOK, v, err)
+				})
 			})
-
-			// Cash
-			r.Get("/cash-registers/current", cashH.Current)
-			r.Post("/cash-registers/open", cashH.Open)
-			r.Get("/cash-registers", cashH.List)
-			r.Post("/cash-registers/{id}/close", cashH.Close)
-			r.Get("/cash-registers/{id}/movements", cashH.ListMovements)
-			r.Post("/cash-registers/{id}/movements", cashH.AddMovement)
-			r.Put("/cash-movements/{movementId}", cashH.UpdateMovement)
-			r.Delete("/cash-movements/{movementId}", cashH.DeleteMovement)
 		})
 	})
-
-	_ = logger
 	return r
+}
+
+type loginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+func (a *api) cookie(name, value string, expires time.Time, httpOnly bool) *http.Cookie {
+	c := &http.Cookie{Name: name, Value: value, Path: "/", Domain: a.cfg.CookieDomain, Expires: expires,
+		HttpOnly: httpOnly, Secure: a.cfg.CookieSecure, SameSite: http.SameSiteLaxMode}
+	if value == "" {
+		c.MaxAge = -1
+	}
+	return c
+}
+
+func (a *api) login(w http.ResponseWriter, r *http.Request, in loginRequest) {
+	key := clientIP(r, a.cfg.TrustProxy) + "|" + strings.ToLower(strings.TrimSpace(in.Email))
+	if a.logins.blocked(key) {
+		writeError(w, http.StatusTooManyRequests, "RATE_LIMITED", "Muitas tentativas. Aguarde alguns minutos.")
+		return
+	}
+	res, err := a.svc.Login(r.Context(), in.Email, in.Password, a.policy)
+	if errors.Is(err, domain.ErrUnauthorized) {
+		a.logins.fail(key)
+		writeError(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "E-mail ou senha inválidos")
+		return
+	}
+	if err != nil {
+		writeDomainError(w, r, err)
+		return
+	}
+	http.SetCookie(w, a.cookie(sessionCookie, res.Token, res.ExpiresAt, true))
+	// Legível pelo frontend, que o devolve no cabeçalho X-CSRF-Token.
+	http.SetCookie(w, a.cookie(csrfCookie, res.CSRF, res.ExpiresAt, false))
+	u := res.User
+	writeData(w, http.StatusOK, domain.Actor{ID: u.ID, Name: u.Name, Email: u.Email, Role: u.Role})
+}
+
+func (a *api) logout(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie(sessionCookie); err == nil {
+		if err := a.svc.Logout(r.Context(), c.Value); err != nil {
+			writeDomainError(w, r, err)
+			return
+		}
+	}
+	http.SetCookie(w, a.cookie(sessionCookie, "", time.Time{}, true))
+	http.SetCookie(w, a.cookie(csrfCookie, "", time.Time{}, false))
+	w.WriteHeader(http.StatusNoContent)
 }

@@ -1,0 +1,69 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const email = process.env.E2E_EMAIL ?? 'e2e@example.com'
+const password = process.env.E2E_PASSWORD ?? 'senha-e2e-123'
+const run = String(Date.now())
+
+async function add(page: Page, path: string, button: string, fields: Record<string, string>) {
+  await page.goto(path)
+  await page.getByRole('button', { name: button }).click()
+  const dialog = page.getByRole('dialog')
+  for (const [name, value] of Object.entries(fields)) {
+    const field = dialog.locator(`[name="${name}"]`)
+    if ((await field.evaluate((e) => e.tagName)) === 'SELECT') await field.selectOption({ label: value })
+    else await field.fill(value)
+  }
+  await dialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByLabel('E-mail').fill(email)
+  await page.getByLabel('Senha').fill(password)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+
+  const client = `Cliente ${run}`
+  await add(page, '/clients', 'Adicionar cliente', { name: client })
+  await add(page, '/vehicles', 'Adicionar veículo', { clientId: client, plate: 'abc1d23', model: 'Gol' })
+  await add(page, '/products', 'Adicionar peça', {
+    description: `Filtro ${run}`,
+    salePriceCents: '35,00',
+    stockQty: '10',
+  })
+
+  await page.goto('/cash')
+  await page
+    .getByRole('button', { name: 'Abrir caixa' })
+    .or(page.getByRole('button', { name: 'Novo movimento' }))
+    .waitFor()
+  if (await page.getByRole('button', { name: 'Fechar caixa' }).isVisible()) {
+    await page.getByRole('button', { name: 'Fechar caixa' }).click()
+    await page.getByRole('button', { name: 'Confirmar' }).click()
+  }
+  await page.locator('[name="opening"]').fill('100,00')
+  await page.getByRole('button', { name: 'Abrir caixa' }).click()
+  await expect(page.getByTestId('balance')).toContainText('100,00')
+
+  await page.goto('/work-orders/new')
+  await page.locator('[name="clientId"]').selectOption({ label: client })
+  await page.locator('[name="vehicleId"]').selectOption({ index: 1 })
+  await page.locator('[name="product"]').selectOption({ label: `Filtro ${run} (R$\u00a035,00)` })
+  await page.getByRole('button', { name: 'Salvar OS' }).click()
+
+  for (const action of ['Iniciar serviço', 'Finalizar serviço', 'Entregar veículo']) {
+    await page.getByRole('button', { name: action }).click()
+  }
+  await expect(page.getByRole('article').getByText('Entregue', { exact: true })).toBeVisible()
+
+  await page.goto('/cash')
+  await expect(page.getByTestId('balance')).toContainText('135,00')
+  await page.goto('/products')
+  await expect(page.getByRole('row', { name: new RegExp(`Filtro ${run}`) })).toContainText('9')
+
+  await page.goto('/cash')
+  await page.getByRole('button', { name: 'Fechar caixa' }).click()
+  await page.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeVisible()
+})
