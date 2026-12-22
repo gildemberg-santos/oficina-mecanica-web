@@ -63,6 +63,12 @@ func (s *Service) AuditLogs(ctx context.Context, entity string) ([]domain.AuditL
 	return logs, err
 }
 
+// Migrate converte um banco anterior às empresas e informa se havia dados.
+func (s *Service) Migrate(ctx context.Context) (bool, error) {
+	now := s.now()
+	return s.store.MigrateToCompanies(ctx, domain.Company{ID: s.newID(), Name: "Minha Oficina", Active: true, CreatedAt: now, UpdatedAt: now})
+}
+
 // clean apara espaços e limita o tamanho de textos livres.
 func clean(max int, fields ...*string) error {
 	for _, f := range fields {

@@ -21,6 +21,8 @@ func main() {
 	}
 }
 
+const ownerEmail = "dono@exemplo.com"
+
 // allowed impede o seed fora de bancos de desenvolvimento ou teste.
 func allowed(cfg config.Config) bool {
 	return cfg.AppEnv != "production" && (strings.HasSuffix(cfg.MongoDB, "_dev") || strings.HasSuffix(cfg.MongoDB, "_test"))
@@ -44,12 +46,21 @@ func run(ctx context.Context) error {
 		return err
 	}
 	svc := service.New(store)
-	if err := svc.BootstrapOwner(ctx, cfg.BootstrapName, cfg.BootstrapEmail, cfg.BootstrapPassword); err != nil {
+	if err := svc.BootstrapAdmin(ctx, cfg.BootstrapName, cfg.BootstrapEmail, cfg.BootstrapPassword); err != nil {
 		return err
 	}
-	if n, err := store.Clients.Count(ctx, repository.Filter{}); err != nil || n > 0 {
+	if n, err := store.Companies.Count(ctx, repository.Filter{}); err != nil || n > 0 {
 		return err
 	}
+	// Empresa fictícia; o dono usa a mesma senha inicial do administrador.
+	company, err := svc.CreateCompany(ctx, service.NewCompanyInput{
+		CompanyInput: service.CompanyInput{Name: "Oficina Exemplo"},
+		OwnerName:    "Dono Exemplo", OwnerEmail: ownerEmail, OwnerPassword: cfg.BootstrapPassword,
+	})
+	if err != nil {
+		return err
+	}
+	ctx = domain.WithActor(ctx, domain.Actor{CompanyID: company.ID})
 	client, err := svc.SaveClient(ctx, "", domain.Client{Name: "Cliente Exemplo", Phone: "(00) 90000-0000"})
 	if err != nil {
 		return err

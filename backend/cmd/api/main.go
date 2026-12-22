@@ -40,12 +40,18 @@ func run() error {
 	defer func() { _ = closeDB(context.Background()) }()
 
 	store := repository.NewStore(db)
+	svc := service.New(store)
+	// Antes dos índices: bancos de instalação única ganham uma empresa.
+	if migrated, err := svc.Migrate(ctx); err != nil {
+		return err
+	} else if migrated {
+		slog.Info("existing data moved to the default company")
+	}
 	// Os índices únicos sustentam regras de negócio: sem eles a API não sobe.
 	if err := store.EnsureIndexes(ctx); err != nil {
 		return err
 	}
-	svc := service.New(store)
-	if err := svc.BootstrapOwner(ctx, cfg.BootstrapName, cfg.BootstrapEmail, cfg.BootstrapPassword); err != nil {
+	if err := svc.BootstrapAdmin(ctx, cfg.BootstrapName, cfg.BootstrapEmail, cfg.BootstrapPassword); err != nil {
 		return err
 	}
 

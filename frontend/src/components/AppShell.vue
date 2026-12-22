@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const route = useRoute()
-const router = useRouter()
 const menuOpen = ref(false)
-const links = [
+const shopLinks = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/work-orders', label: 'Ordens de Serviço' },
   { to: '/clients', label: 'Clientes' },
@@ -17,6 +16,15 @@ const links = [
   { to: '/cash', label: 'Caixa' },
   { to: '/settings', label: 'Configurações' },
 ]
+const links = computed(() =>
+  auth.isAdmin
+    ? [
+        { to: '/companies', label: 'Empresas' },
+        { to: '/settings', label: 'Configurações' },
+      ]
+    : shopLinks,
+)
+const brand = computed(() => auth.user?.company?.name ?? 'Oficina Mecânica')
 watch(
   () => route.fullPath,
   () => (menuOpen.value = false),
@@ -24,7 +32,7 @@ watch(
 
 async function logout() {
   await auth.logout()
-  await router.push('/login')
+  window.location.assign('/login')
 }
 </script>
 
@@ -34,11 +42,11 @@ async function logout() {
       class="no-print flex items-center justify-between border-b p-3 md:hidden"
       style="border-color: var(--color-border)"
     >
-      <span class="font-bold">Oficina Mecânica</span>
+      <span class="font-bold">{{ brand }}</span>
       <button type="button" class="btn" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">Menu</button>
     </header>
     <aside class="card no-print !rounded-none md:block md:w-60 md:shrink-0" :class="menuOpen ? 'block' : 'hidden'">
-      <h1 class="mb-4 hidden text-lg font-bold text-brand-500 md:block">Oficina Mecânica</h1>
+      <h1 class="mb-4 hidden text-lg font-bold text-brand-500 md:block">{{ brand }}</h1>
       <nav class="space-y-1">
         <RouterLink
           v-for="link in links"

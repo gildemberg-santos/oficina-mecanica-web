@@ -13,12 +13,19 @@ navegador → nginx (SPA + proxy /api) → API Go (Chi) → MongoDB (replica set
 - `repository`: coleções tipadas, índices, transações.
 - `httpapi`: DTOs de entrada, autenticação, CSRF e tradução de erros.
 
+## Multiempresa
+
+A sessão define a empresa; o repositório aplica o filtro ([ADR 0003](adr/0003-multiempresa.md)).
+Usuários de empresa desativada perdem as sessões e não entram. Ao sair, o frontend recarrega a
+página para descartar os dados em memória.
+
 ## Consistência
 
 - Entrega de OS, operações de caixa e ajustes de estoque usam transações
   ([ADR 0001](adr/0001-transacoes-replica-set.md)).
 - Operações concorrentes sobre o caixa travam o documento do caixa dentro da transação.
-- Índices únicos garantem: um caixa aberto, um lançamento por OS, número de OS e e-mail únicos.
+- Índices únicos garantem: um caixa aberto e número de OS único por empresa, um lançamento por OS e
+  e-mail único.
   A API não sobe se os índices falharem.
 
 ## Dinheiro e quantidade

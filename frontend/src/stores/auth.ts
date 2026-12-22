@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/services/endpoints'
-import type { User } from '@/types/models'
+import type { Account } from '@/types/models'
 
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<User | null>(null)
+  const user = ref<Account | null>(null)
   const ready = ref(false)
   const isOwner = computed(() => user.value?.role === 'owner')
+  const isAdmin = computed(() => user.value?.role === 'platform_admin')
+  const home = computed(() => (isAdmin.value ? '/companies' : '/dashboard'))
 
   async function load() {
     try {
@@ -27,6 +29,5 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = null
     }
   }
-  const clear = () => (user.value = null)
-  return { user, ready, isOwner, load, login, logout, clear }
+  return { user, ready, isOwner, isAdmin, home, load, login, logout }
 })

@@ -10,7 +10,8 @@ const router = createRouter({
       component: () => import('@/components/AppShell.vue'),
       meta: { auth: true },
       children: [
-        { path: '', redirect: '/dashboard' },
+        { path: '', redirect: () => useAuthStore().home },
+        { path: 'companies', component: () => import('@/views/CompaniesView.vue'), meta: { admin: true } },
         { path: 'dashboard', component: () => import('@/views/DashboardView.vue') },
         { path: 'work-orders', component: () => import('@/views/WorkOrderListView.vue') },
         { path: 'work-orders/new', component: () => import('@/views/WorkOrderFormView.vue') },
@@ -21,7 +22,7 @@ const router = createRouter({
         { path: 'products', component: () => import('@/views/ProductsView.vue') },
         { path: 'services', component: () => import('@/views/ServicesView.vue') },
         { path: 'cash', component: () => import('@/views/CashView.vue') },
-        { path: 'settings', component: () => import('@/views/SettingsView.vue') },
+        { path: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { any: true } },
       ],
     },
     { path: '/:pathMatch(.*)*', component: () => import('@/views/NotFoundView.vue') },
@@ -32,7 +33,9 @@ router.beforeEach(async (to) => {
   const auth = useAuthStore()
   if (!auth.ready) await auth.load()
   if (to.meta.auth && !auth.user) return '/login'
-  if (to.name === 'login' && auth.user) return '/dashboard'
+  if (to.name === 'login' && auth.user) return auth.home
+  // O administrador da plataforma só vê empresas; os demais, só a própria oficina.
+  if (auth.user && to.meta.auth && to.path !== '/' && !to.meta.any && !!to.meta.admin !== auth.isAdmin) return auth.home
   return true
 })
 

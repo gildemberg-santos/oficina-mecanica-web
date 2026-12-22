@@ -56,6 +56,7 @@ onMounted(() => {
       <p>
         <strong>{{ auth.user?.name }}</strong> ({{ auth.user?.email }})
       </p>
+      <p v-if="auth.user?.company" class="muted">{{ auth.user.company.name }}</p>
       <label class="mt-2 flex items-center gap-2">
         <input type="checkbox" :checked="ui.dark" @change="ui.setDark(!ui.dark)" /> Modo escuro
       </label>

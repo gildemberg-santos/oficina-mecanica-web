@@ -70,6 +70,22 @@ export const userSchema = z.object({
   active: z.boolean(),
 })
 
+const newPassword = z.string().min(8, 'A senha deve ter ao menos 8 caracteres')
+const companyFields = {
+  name: text.min(1, 'Nome da empresa é obrigatório'),
+  document: text,
+  phone: text,
+  address: text,
+}
+export const newCompanySchema = z.object({
+  ...companyFields,
+  ownerName: text.min(1, 'Nome do responsável é obrigatório'),
+  ownerEmail: text.email('E-mail inválido'),
+  ownerPassword: newPassword,
+})
+export const companySchema = z.object({ ...companyFields, active: z.boolean() })
+export const resetPasswordSchema = z.object({ email: text.email('E-mail inválido'), password: newPassword })
+
 /** Primeira mensagem de erro por campo. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {}

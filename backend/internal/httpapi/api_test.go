@@ -49,6 +49,7 @@ func TestMain(m *testing.M) {
 
 const (
 	ownerEmail = "owner@example.com"
+	adminEmail = "admin@example.com"
 	testPass   = "senha-de-teste"
 )
 
@@ -61,6 +62,7 @@ type client struct {
 
 type env struct {
 	*client
+	admin *client
 	store *repository.Store
 	url   string
 }
@@ -78,13 +80,21 @@ func setup(t *testing.T) env {
 		t.Fatal(err)
 	}
 	svc := service.New(store)
-	if err := svc.BootstrapOwner(ctx, "Owner", ownerEmail, testPass); err != nil {
+	if err := svc.BootstrapAdmin(ctx, "Admin", adminEmail, testPass); err != nil {
 		t.Fatal(err)
 	}
 	cfg := config.Config{SessionTTL: time.Hour, SessionIdle: time.Hour, CORSAllowedOrigin: "http://localhost"}
 	srv := httptest.NewServer(httpapi.NewRouter(cfg, svc, store))
 	t.Cleanup(srv.Close)
-	return env{client: login(t, srv.URL, ownerEmail), store: store, url: srv.URL}
+	admin := login(t, srv.URL, adminEmail)
+	admin.company("Oficina A", ownerEmail)
+	return env{client: login(t, srv.URL, ownerEmail), admin: admin, store: store, url: srv.URL}
+}
+
+// company cria uma empresa (como administrador) e devolve o id.
+func (c *client) company(name, owner string) string {
+	c.t.Helper()
+	return c.do("POST", "/companies", M{"name": name, "ownerName": "Dono", "ownerEmail": owner, "ownerPassword": testPass}, 201)["id"].(string)
 }
 
 func newClient(t *testing.T, url string) *client {

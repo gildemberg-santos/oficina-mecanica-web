@@ -1,4 +1,6 @@
 import type {
+  Account,
+  Company,
   AuditLog,
   CashDetail,
   CashRegister,
@@ -14,9 +16,9 @@ import type {
 import { api, query } from './http'
 
 export const authApi = {
-  login: (email: string, password: string) => api<User>('/auth/login', 'POST', { email, password }),
+  login: (email: string, password: string) => api<Account>('/auth/login', 'POST', { email, password }),
   logout: () => api<void>('/auth/logout', 'POST'),
-  me: () => api<User>('/auth/me'),
+  me: () => api<Account>('/auth/me'),
 }
 
 export function crudApi<T>(path: string) {
@@ -63,3 +65,7 @@ export const cashApi = {
 export const dashboardApi = { summary: () => api<Dashboard>('/dashboard/summary') }
 export const usersApi = crudApi<User>('/users')
 export const auditApi = { list: () => api<AuditLog[]>('/audit-logs') }
+export const companiesApi = {
+  ...crudApi<Company>('/companies'),
+  resetPassword: (id: string, body: unknown) => api<void>(`/companies/${id}/reset-password`, 'POST', body),
+}

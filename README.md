@@ -80,7 +80,7 @@ design-system/ # tokens visuais
 
 ## Status
 
-Paridade com o app Android implementada, exceto a importação dos dados (fora do escopo). Implantação em produção pendente; veja o [backlog](docs/08-backlog.md).
+Atende várias empresas com dados isolados ([primeiro acesso](docs/11-guia-desenvolvimento.md)). Paridade com o app Android implementada, exceto a importação dos dados (fora do escopo). Implantação em produção pendente; veja o [backlog](docs/08-backlog.md).
 
 ## Licença
 

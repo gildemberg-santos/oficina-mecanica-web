@@ -15,7 +15,7 @@ async function submit() {
   loading.value = true
   try {
     await auth.login(email.value, password.value)
-    await router.push('/dashboard')
+    await router.push(auth.home)
   } catch (e) {
     error.value = (e as Error).message
   } finally {

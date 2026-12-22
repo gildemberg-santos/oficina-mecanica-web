@@ -43,7 +43,17 @@ const print = () => window.print()
   <article v-else class="max-w-3xl space-y-4">
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="muted hidden text-sm print:block">Oficina Mecânica · Ordem de Serviço</p>
+        <div class="muted hidden text-sm print:block">
+          <p class="font-semibold">{{ auth.user?.company?.name }}</p>
+          <p>
+            {{
+              [auth.user?.company?.document, auth.user?.company?.phone, auth.user?.company?.address]
+                .filter(Boolean)
+                .join(' · ')
+            }}
+          </p>
+          <p>Ordem de Serviço</p>
+        </div>
         <h2 class="text-2xl font-bold">OS #{{ order.number }}</h2>
         <p class="muted text-sm">{{ TYPE_LABEL[order.type] }}</p>
       </div>

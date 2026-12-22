@@ -11,6 +11,20 @@ make seed              # dados fictícios (bancos _dev/_test)
 
 `make up` sobe tudo em contêineres (web em :8081).
 
+## Primeiro acesso
+
+1. Entre com o usuário de `ADMIN_BOOTSTRAP_*` (administrador da plataforma).
+2. Em **Empresas**, cadastre a oficina e o responsável.
+3. Saia e entre com o e-mail do responsável.
+
+`make seed` cria a "Oficina Exemplo" (`dono@exemplo.com`, mesma senha do bootstrap).
+
+## Atualizando um banco anterior às empresas
+
+Faça backup. Ao subir, a API move os dados para a empresa "Minha Oficina" (renomeie na tela de
+empresas). Os usuários continuam valendo. Para ter o administrador, defina `ADMIN_BOOTSTRAP_*`
+com um e-mail **diferente** dos já cadastrados.
+
 ## Verificações
 
 ```bash

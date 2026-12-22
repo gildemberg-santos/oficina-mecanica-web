@@ -76,8 +76,10 @@ Estas regras foram extraídas do app Android atual e devem ser preservadas na mi
 13. **Dinheiro é inteiro em centavos** (`int64`). Proibido `float`/`float64` para valores monetários no backend e no contrato. O frontend formata para exibição.
 14. **Fuso da operação:** `America/Fortaleza`. Persistência em UTC; exibição no fuso local.
 15. **Auditoria**: mutações administrativas/operacionais relevantes registram trilha (quem, quando, o quê, antes/depois) sem PII sensível desnecessária.
-16. **Autenticação e autorização**: o app Android era sem login (local). A versão web **deve** ter autenticação (sessão/cookie HttpOnly) e perfis (`owner`, `operator`) para proteger dados e operações.
+16. **Autenticação e autorização**: o app Android era sem login (local). A versão web **deve** ter autenticação (sessão/cookie HttpOnly) e perfis (`platform_admin`, `owner`, `operator`) para proteger dados e operações.
 17. **Dados pessoais são minimizados**. Nome, telefone, CPF/CNPJ, endereço e placa existem para operação da oficina; não vão para logs nem mensagens de erro.
+
+18. **Multiempresa:** todo dado operacional pertence a uma empresa e só é visível a ela. Coleção nova usa `scoped` no repositório (nunca `global`), e o teste de isolamento é atualizado. As regras 1 a 17 valem por empresa (ex.: um caixa aberto por empresa). O `platform_admin` cadastra empresas e não acessa os dados delas. Ver `docs/adr/0003-multiempresa.md`.
 
 ---
 

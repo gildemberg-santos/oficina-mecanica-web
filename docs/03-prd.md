@@ -6,11 +6,12 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 
 ## Perfis
 
-| Operação | owner | operator |
-|---|---|---|
-| Cadastros, OS, abrir/fechar caixa, lançar movimento | ✔ | ✔ |
-| Excluir OS, excluir caixa, editar/excluir movimento | ✔ | — |
-| Usuários e auditoria | ✔ | — |
+| Operação | platform_admin | owner | operator |
+|---|---|---|---|
+| Cadastrar, desativar empresas e redefinir senha de owner | ✔ | — | — |
+| Cadastros, OS, abrir/fechar caixa, lançar movimento | — | ✔ | ✔ |
+| Excluir OS, excluir caixa, editar/excluir movimento | — | ✔ | — |
+| Usuários e auditoria da empresa | — | ✔ | — |
 
 ## Requisitos
 
@@ -19,7 +20,8 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 - Entrega de OS atômica e aplicada uma única vez.
 - Uso em desktop e celular, em português, com modo escuro.
 - Auditoria das mutações sem dados pessoais.
+- Várias empresas, sem acesso aos dados umas das outras. Cada login pertence a uma só.
 
 ## Fora do escopo
 
-Importação dos dados do app; acompanhamento público de OS; emissão fiscal.
+Importação dos dados do app; autocadastro de empresas; cobrança por empresa; acompanhamento público de OS; emissão fiscal.
