@@ -1,9 +1,11 @@
-/* Tokens iniciais - Oficina Mecânica Web. Fonte de verdade visual. */
+/* Tokens - Oficina Mecânica Web. Fonte de verdade visual. */
 :root {
   --color-brand-500: #2563eb;
   --color-brand-700: #1e40af;
   --color-bg: #f8fafc;
   --color-surface: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-border: #e2e8f0;
   --color-text: #0f172a;
   --color-muted: #64748b;
   --color-danger: #dc2626;
@@ -12,4 +14,17 @@
   --radius-md: 8px;
   --space-4: 16px;
   --font-sans: Inter, system-ui, -apple-system, sans-serif;
+}
+
+:root.dark {
+  --color-bg: #0b1120;
+  --color-surface: #111827;
+  --color-surface-2: #1f2937;
+  --color-border: #334155;
+  --color-text: #e5e7eb;
+  --color-muted: #94a3b8;
+  --color-danger: #f87171;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  color-scheme: dark;
 }

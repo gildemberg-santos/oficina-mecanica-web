@@ -1,27 +1,133 @@
+export type Role = 'owner' | 'operator'
+export type WorkOrderStatus = 'aberto' | 'em_andamento' | 'aguardando_peca' | 'pronto' | 'entregue' | 'cancelado'
+export type WorkOrderType = 'orcamento' | 'servico'
+export type ItemType = 'produto' | 'servico'
+export type MovementType = 'entrada' | 'saida'
+export type PaymentMethod = 'dinheiro' | 'credito' | 'debito' | 'pix' | 'boleto'
+
+export interface User {
+  id: string
+  name: string
+  email: string
+  role: Role
+  active: boolean
+}
 export interface Client {
-  id: string; name: string; document: string; phone: string; whatsapp: string; email: string; address: string; createdAt?: string;
+  id: string
+  name: string
+  document: string
+  phone: string
+  whatsapp: string
+  email: string
+  address: string
 }
 export interface Vehicle {
-  id: string; clientId: string; plate: string; model: string; brand: string; year: number; color: string; mileage: number;
+  id: string
+  clientId: string
+  plate: string
+  model: string
+  brand: string
+  year: number
+  color: string
+  mileage: number
 }
 export interface Product {
-  id: string; code: string; description: string; stockQty: number; minStockQty: number; costCents: number; salePriceCents: number; active: boolean;
+  id: string
+  code: string
+  description: string
+  stockQty: number
+  minStockQty: number
+  costCents: number
+  salePriceCents: number
 }
 export interface ServiceItem {
-  id: string; description: string; priceCents: number; active: boolean;
+  id: string
+  description: string
+  priceCents: number
 }
 export interface WorkOrderItem {
-  type: 'product'|'service'; refId: string; description: string; quantity: number; unitPriceCents: number; totalCents: number;
+  type: ItemType
+  refId: string
+  description: string
+  quantity: number
+  unitPriceCents: number
+  totalCents: number
 }
-export type WorkOrderStatus = 'aberto'|'em_andamento'|'aguardando_peca'|'pronto'|'entregue'|'cancelado';
 export interface WorkOrder {
-  id: string; number: number; clientId: string; vehicleId?: string|null; status: WorkOrderStatus; type: 'orcamento'|'servico';
-  openedAt: string; closedAt?: string|null; mileage: number; notes: string; items: WorkOrderItem[]; totalCents: number;
+  id: string
+  number: number
+  clientId: string
+  clientName: string
+  vehicleId: string
+  vehiclePlate: string
+  vehicleName: string
+  status: WorkOrderStatus
+  type: WorkOrderType
+  openedAt: string
+  closedAt: string | null
+  mileage: number
+  notes: string
+  items: WorkOrderItem[]
+  totalCents: number
+}
+export interface WorkOrderInput {
+  clientId: string
+  vehicleId: string
+  type: WorkOrderType
+  mileage: number
+  notes: string
+  items: Pick<WorkOrderItem, 'type' | 'refId' | 'quantity' | 'unitPriceCents'>[]
 }
 export interface CashRegister {
-  id: string; openedAt: string; closedAt?: string|null; openingBalanceCents: number; closingBalanceCents: number; status: 'open'|'closed';
+  id: string
+  status: 'open' | 'closed'
+  openedAt: string
+  closedAt: string | null
+  openingBalanceCents: number
+  closingBalanceCents: number
 }
 export interface CashMovement {
-  id: string; cashRegisterId: string; type: 'entrada'|'saida'; category: string; description: string; amountCents: number; paymentMethod: string; workOrderId?: string|null; createdAt: string;
+  id: string
+  cashRegisterId: string
+  type: MovementType
+  category: string
+  description: string
+  amountCents: number
+  paymentMethod: PaymentMethod
+  createdAt: string
 }
-export interface User { id: string; name: string; email: string; role: 'owner'|'operator'; active: boolean; }
+export type MovementInput = Pick<CashMovement, 'type' | 'category' | 'description' | 'amountCents' | 'paymentMethod'>
+export interface CashDetail {
+  register: CashRegister
+  movements: CashMovement[]
+  summary: { entriesCents: number; exitsCents: number; balanceCents: number }
+}
+export interface Dashboard {
+  today: string
+  openWorkOrders: number
+  inProgressWorkOrders: number
+  waitingPartsWorkOrders: number
+  readyWorkOrders: number
+  deliveredTodayWorkOrders: number
+  cancelledWorkOrders: number
+  staleWorkOrders: number
+  revenueDayCents: number
+  revenueWeekCents: number
+  revenueMonthCents: number
+  expensesMonthCents: number
+  averageTicketCents: number
+  cashBalanceCents: number
+  clientsToday: number
+  totalClients: number
+  totalVehicles: number
+  totalProducts: number
+  lowStockProducts: number
+}
+export interface AuditLog {
+  id: string
+  entity: string
+  entityId: string
+  action: string
+  actorId: string
+  createdAt: string
+}

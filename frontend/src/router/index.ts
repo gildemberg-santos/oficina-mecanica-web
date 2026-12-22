@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-
-
+import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -8,30 +7,33 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     {
       path: '/',
-      component: () => import('@/components/layout/AppLayout.vue'),
+      component: () => import('@/components/AppShell.vue'),
       meta: { auth: true },
       children: [
         { path: '', redirect: '/dashboard' },
-        { path: 'dashboard', name: 'dashboard', component: () => import('@/views/dashboard/DashboardView.vue') },
-        { path: 'work-orders', name: 'work-orders', component: () => import('@/views/work-orders/WorkOrderListView.vue') },
-        { path: 'clients', name: 'clients', component: () => import('@/views/clients/ClientListView.vue') },
-        { path: 'vehicles', name: 'vehicles', component: () => import('@/views/vehicles/VehicleListView.vue') },
-        { path: 'products', name: 'products', component: () => import('@/views/products/ProductListView.vue') },
-        { path: 'services', name: 'services', component: () => import('@/views/services/ServiceListView.vue') },
-        { path: 'cash', name: 'cash', component: () => import('@/views/cash/CashView.vue') },
-        { path: 'settings', name: 'settings', component: () => import('@/views/settings/SettingsView.vue') },
+        { path: 'dashboard', component: () => import('@/views/DashboardView.vue') },
+        { path: 'work-orders', component: () => import('@/views/WorkOrderListView.vue') },
+        { path: 'work-orders/new', component: () => import('@/views/WorkOrderFormView.vue') },
+        { path: 'work-orders/:id', component: () => import('@/views/WorkOrderDetailView.vue') },
+        { path: 'work-orders/:id/edit', component: () => import('@/views/WorkOrderFormView.vue') },
+        { path: 'clients', component: () => import('@/views/ClientsView.vue') },
+        { path: 'vehicles', component: () => import('@/views/VehiclesView.vue') },
+        { path: 'products', component: () => import('@/views/ProductsView.vue') },
+        { path: 'services', component: () => import('@/views/ServicesView.vue') },
+        { path: 'cash', component: () => import('@/views/CashView.vue') },
+        { path: 'settings', component: () => import('@/views/SettingsView.vue') },
       ],
     },
-    { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
+    { path: '/:pathMatch(.*)*', component: () => import('@/views/NotFoundView.vue') },
   ],
 })
 
 router.beforeEach(async (to) => {
-  const { useAuthStore } = await import('@/stores/auth')
   const auth = useAuthStore()
   if (!auth.ready) await auth.load()
-  if (to.meta.auth && !auth.user) return { name: 'login' }
-  if (to.name === 'login' && auth.user) return { name: 'dashboard' }
+  if (to.meta.auth && !auth.user) return '/login'
+  if (to.name === 'login' && auth.user) return '/dashboard'
+  return true
 })
 
 export default router
