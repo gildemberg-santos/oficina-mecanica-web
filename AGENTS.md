@@ -111,7 +111,8 @@ Estas regras foram extraídas do app Android atual e devem ser preservadas na mi
 
 ## 5. Estrutura do repositório
 
-Monorepo. Backend e frontend têm builds e deploys independentes.
+Monorepo. Backend e frontend têm builds independentes; em produção, uma imagem única serve os dois
+(`docs/adr/0006-conteiner-unico.md`).
 
 ```text
 oficina-mecanica-web/
@@ -119,6 +120,9 @@ oficina-mecanica-web/
 ├── README.md
 ├── Makefile
 ├── compose.yaml
+├── Dockerfile                # imagem única de produção
+├── render.yaml
+├── deploy/                   # nginx e inicialização da imagem única
 ├── .env.example
 ├── backend/
 │   ├── cmd/api/              # composição, configuração e shutdown
@@ -149,7 +153,6 @@ oficina-mecanica-web/
 │   │   └── styles/
 │   ├── e2e/
 │   ├── Dockerfile
-│   ├── nginx.conf
 │   ├── package.json
 │   ├── pnpm-lock.yaml
 │   ├── vite.config.ts
@@ -178,6 +181,7 @@ O `Makefile` é o contrato de entrada. Se um alvo não existir, crie-o junto com
 | `make test-api` | `go test -race ./...` |
 | `make test-web` | Vitest |
 | `make test-e2e` | Playwright |
+| `make test-image` | Compila e testa a imagem única de produção |
 | `make lint` | Lint backend + frontend |
 | `make fmt` | Formata Go e frontend |
 | `make build` | Build de produção |

@@ -1,13 +1,11 @@
 # yaml-language-server: $schema=https://render.com/schema/render.yaml.json
-# Blueprint do Render. Passo a passo em docs/11-guia-desenvolvimento.md.
-# Se o Render atribuir outro endereço *.onrender.com, corrija CORS_ALLOWED_ORIGIN e o rewrite de /api/*.
+# Blueprint do Render: site e API em um contêiner. Passo a passo em docs/11-guia-desenvolvimento.md.
 services:
   - type: web
-    name: oficina-mecanica-api
+    name: oficina-mecanica
     runtime: docker
     plan: free
     region: virginia
-    rootDir: backend
     healthCheckPath: /healthz
     autoDeployTrigger: checksPass
     envVars:
@@ -17,17 +15,10 @@ services:
         sync: false # segredo: preencha no painel
       - key: MONGO_DB
         value: oficina_mecanica
-      - key: CORS_ALLOWED_ORIGIN
-        value: https://oficina-mecanica-web.onrender.com
-      - key: AUTH_COOKIE_SECURE
-        value: "true"
       - key: AUTH_SESSION_TTL_HOURS
         value: "12"
       - key: AUTH_SESSION_IDLE_MINUTES
         value: "60"
-      # Não há proxy próprio definindo X-Real-IP; com true, o cliente poderia forjar o IP.
-      - key: TRUST_PROXY
-        value: "false"
       # Só para o primeiro acesso; apague no painel depois do login.
       - key: ADMIN_BOOTSTRAP_NAME
         sync: false
@@ -35,36 +26,3 @@ services:
         sync: false
       - key: ADMIN_BOOTSTRAP_PASSWORD
         sync: false
-
-  # Sem rootDir: o CSS importa design-system/, na raiz do repositório.
-  - type: web
-    name: oficina-mecanica-web
-    runtime: static
-    buildCommand: npx -y pnpm@10 --dir frontend install --frozen-lockfile && npx -y pnpm@10 --dir frontend build
-    staticPublishPath: frontend/dist
-    autoDeployTrigger: checksPass
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
-    # A API passa pelo domínio do frontend para o cookie de sessão ser do mesmo site.
-    routes:
-      - type: rewrite
-        source: /api/*
-        destination: https://oficina-mecanica-api.onrender.com/api/*
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    # Mesmos cabeçalhos de frontend/nginx.conf.
-    headers:
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: no-referrer

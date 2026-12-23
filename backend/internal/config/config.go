@@ -2,17 +2,23 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
+const production = "production"
+
 type Config struct {
-	AppEnv            string
-	Port              string
-	MongoURI          string
-	MongoDB           string
+	AppEnv   string
+	Port     string
+	MongoURI string
+	MongoDB  string
+	// CORSAllowedOrigin vazio desliga o CORS: site e API na mesma origem.
 	CORSAllowedOrigin string
 	SessionTTL        time.Duration
 	SessionIdle       time.Duration
@@ -25,32 +31,86 @@ type Config struct {
 	BootstrapPassword string
 }
 
+// Load recusa configuração inválida: é melhor não subir do que subir errado.
 func Load() (Config, error) {
 	cfg := Config{
 		AppEnv:            getenv("APP_ENV", "development"),
 		Port:              getenv("PORT", "8080"),
-		MongoURI:          getenv("MONGO_URI", "mongodb://localhost:27017/?directConnection=true"),
-		MongoDB:           getenv("MONGO_DB", "oficina_mecanica_dev"),
-		CORSAllowedOrigin: getenv("CORS_ALLOWED_ORIGIN", "http://localhost:5173"),
+		MongoURI:          os.Getenv("MONGO_URI"),
+		MongoDB:           os.Getenv("MONGO_DB"),
+		CORSAllowedOrigin: os.Getenv("CORS_ALLOWED_ORIGIN"),
 		CookieDomain:      os.Getenv("AUTH_COOKIE_DOMAIN"),
-		TrustProxy:        os.Getenv("TRUST_PROXY") == "true",
 		BootstrapName:     os.Getenv("ADMIN_BOOTSTRAP_NAME"),
 		BootstrapEmail:    os.Getenv("ADMIN_BOOTSTRAP_EMAIL"),
 		BootstrapPassword: os.Getenv("ADMIN_BOOTSTRAP_PASSWORD"),
 	}
-	cfg.CookieSecure = getenv("AUTH_COOKIE_SECURE", strconv.FormatBool(cfg.AppEnv == "production")) == "true"
-
-	ttl, err := positiveInt("AUTH_SESSION_TTL_HOURS", 12)
-	if err != nil {
-		return Config{}, err
+	isProduction := cfg.AppEnv == production
+	if !isProduction {
+		// Em produção não há padrão, para nunca usar por engano o banco de desenvolvimento.
+		cfg.MongoURI = getenv("MONGO_URI", "mongodb://localhost:27017/?directConnection=true")
+		cfg.MongoDB = getenv("MONGO_DB", "oficina_mecanica_dev")
+		cfg.CORSAllowedOrigin = getenv("CORS_ALLOWED_ORIGIN", "http://localhost:5173")
 	}
-	idle, err := positiveInt("AUTH_SESSION_IDLE_MINUTES", 60)
-	if err != nil {
+
+	var errs [5]error
+	var ttl, idle int
+	cfg.CookieSecure, errs[0] = boolean("AUTH_COOKIE_SECURE", isProduction)
+	cfg.TrustProxy, errs[1] = boolean("TRUST_PROXY", false)
+	ttl, errs[2] = positiveInt("AUTH_SESSION_TTL_HOURS", 12)
+	idle, errs[3] = positiveInt("AUTH_SESSION_IDLE_MINUTES", 60)
+	errs[4] = cfg.validate()
+	if err := errors.Join(errs[:]...); err != nil {
 		return Config{}, err
 	}
 	cfg.SessionTTL = time.Duration(ttl) * time.Hour
 	cfg.SessionIdle = time.Duration(idle) * time.Minute
 	return cfg, nil
+}
+
+// validate não repete valores nas mensagens: eles podem conter segredos.
+func (c Config) validate() error {
+	var errs []error
+	check := func(ok bool, message string) {
+		if !ok {
+			errs = append(errs, errors.New(message))
+		}
+	}
+	isProduction := c.AppEnv == production
+	check(isProduction || c.AppEnv == "development" || c.AppEnv == "test", "APP_ENV deve ser development, test ou production")
+	port, err := strconv.Atoi(c.Port)
+	check(err == nil && port > 0 && port <= 65535, "PORT deve ser uma porta válida")
+	check(strings.HasPrefix(c.MongoURI, "mongodb://") || strings.HasPrefix(c.MongoURI, "mongodb+srv://"),
+		"MONGO_URI é obrigatória e deve começar com mongodb:// ou mongodb+srv:// (sem aspas)")
+	check(c.MongoDB != "", "MONGO_DB é obrigatória em produção")
+	check(c.CORSAllowedOrigin == "" || validOrigin(c.CORSAllowedOrigin, isProduction),
+		"CORS_ALLOWED_ORIGIN deve ser só a origem, em minúsculas e sem barra no final (https em produção); deixe vazia se site e API têm o mesmo endereço")
+	filled := 0
+	for _, v := range []string{c.BootstrapName, c.BootstrapEmail, c.BootstrapPassword} {
+		if v != "" {
+			filled++
+		}
+	}
+	check(filled == 0 || filled == 3, "ADMIN_BOOTSTRAP_NAME, ADMIN_BOOTSTRAP_EMAIL e ADMIN_BOOTSTRAP_PASSWORD devem ser definidas juntas")
+	return errors.Join(errs...)
+}
+
+// validOrigin exige a forma exata que o navegador envia no cabeçalho Origin.
+func validOrigin(raw string, httpsOnly bool) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || raw != strings.ToLower(u.Scheme+"://"+u.Host) {
+		return false
+	}
+	return u.Scheme == "https" || (u.Scheme == "http" && !httpsOnly)
+}
+
+func boolean(key string, fallback bool) (bool, error) {
+	switch getenv(key, strconv.FormatBool(fallback)) {
+	case "true":
+		return true, nil
+	case "false":
+		return false, nil
+	}
+	return false, fmt.Errorf("%s deve ser true ou false", key)
 }
 
 func positiveInt(key string, fallback int) (int, error) {

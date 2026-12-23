@@ -21,13 +21,13 @@ Documentos principais:
 - [Arquitetura](docs/04-arquitetura.md)
 - [Modelo de dados](docs/05-modelo-de-dados.md)
 - [Contrato da API](docs/06-contrato-api.md)
-- [Guia de desenvolvimento](docs/11-guia-desenvolvimento.md)
+- [Guia de desenvolvimento e deploy](docs/11-guia-desenvolvimento.md)
 
 ## Como rodar (desenvolvimento)
 
 ### Pré-requisitos
 
-- Go 1.24+
+- Go 1.27+
 - Node.js 22+
 - pnpm 10+
 - Docker + Docker Compose (o MongoDB precisa rodar como replica set)
@@ -74,6 +74,7 @@ make up/down    # docker compose
 ```text
 backend/   # API Go (Chi, MongoDB)
 frontend/  # SPA Vue 3
+deploy/    # nginx e inicialização da imagem única
 docs/      # documentação técnica e funcional
 design-system/ # tokens visuais
 ```
