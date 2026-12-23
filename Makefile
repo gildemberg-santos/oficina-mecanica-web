@@ -1,4 +1,4 @@
-.PHONY: help setup db dev dev-api dev-web test test-api test-web test-e2e lint fmt fmt-check check-docs build up down logs ps seed
+.PHONY: help setup db dev dev-api dev-web test test-api test-web test-e2e test-image lint fmt fmt-check check-docs build up down logs ps seed
 
 SHELL := /bin/bash
 API_DIR := backend
@@ -35,6 +35,9 @@ test-web: ## Testes do frontend
 
 test-e2e: ## Fluxo crítico ponta a ponta (usa Docker)
 	./scripts/e2e.sh
+
+test-image: ## Compila e testa a imagem única de produção (usa Docker)
+	./scripts/test-image.sh
 
 lint: check-docs ## Lint, typecheck e documentação
 	cd $(API_DIR) && go vet ./...

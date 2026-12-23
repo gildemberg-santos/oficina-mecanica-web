@@ -32,13 +32,16 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.Recoverer, middleware.Timeout(30*time.Second), securityHeaders)
-	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{cfg.CORSAllowedOrigin},
-		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Content-Type", csrfHeader},
-		AllowCredentials: true,
-		MaxAge:           300,
-	}))
+	// Sem origem configurada não há CORS: a biblioteca liberaria todas.
+	if cfg.CORSAllowedOrigin != "" {
+		r.Use(cors.Handler(cors.Options{
+			AllowedOrigins:   []string{cfg.CORSAllowedOrigin},
+			AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+			AllowedHeaders:   []string{"Accept", "Content-Type", csrfHeader},
+			AllowCredentials: true,
+			MaxAge:           300,
+		}))
+	}
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

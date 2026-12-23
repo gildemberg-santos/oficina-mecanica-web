@@ -2,6 +2,7 @@
 !design-system
 !frontend
 !backend
+!deploy
 backend/bin
 backend/tmp
 frontend/node_modules

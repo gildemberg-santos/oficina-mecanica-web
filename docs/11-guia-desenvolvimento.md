@@ -1,6 +1,6 @@
 # Guia de desenvolvimento
 
-Pré-requisitos: Go 1.24+, Node 22+, pnpm 10+, Docker.
+Pré-requisitos: Go 1.27+, Node 22+, pnpm 10+, Docker.
 
 ```bash
 cp .env.example .env   # preencha ADMIN_BOOTSTRAP_*
@@ -36,16 +36,17 @@ Para usar um MongoDB já no ar nos testes da API, defina `MONGO_TEST_URI` (repli
 
 ## Deploy no Render
 
-O `render.yaml` cria a API (Docker) e o frontend (site estático), com o MongoDB no Atlas.
+O `render.yaml` cria um serviço só: o `Dockerfile` da raiz gera a imagem com o site e a API, e o
+MongoDB fica no Atlas.
 
-1. No Render, **New > Blueprint** e escolha o repositório.
+1. No Render, **New > Blueprint** e escolha o repositório. À mão: **Web Service**, Docker, **Root
+   Directory** vazio e health check em `/healthz`.
 2. Preencha `MONGO_URI` (Atlas) e `ADMIN_BOOTSTRAP_*`. Segredos ficam só no painel.
-3. No Atlas, libere em **Network Access** os IPs de **Connect > Outbound** da API.
-4. Confira os endereços criados. Se diferirem dos nomes no `render.yaml`, corrija
-   `CORS_ALLOWED_ORIGIN` e o rewrite de `/api/*`.
-   Criando a API à mão (**Web Service**, Docker), deixe **Root Directory** vazio: o `Dockerfile` da
-   raiz gera a mesma imagem de `backend/Dockerfile`. O frontend é um **Static Site**, sem Docker.
-5. `/readyz` da API deve responder `ready`. Depois do primeiro login, apague `ADMIN_BOOTSTRAP_*`.
+3. No Atlas, libere em **Network Access** os IPs de **Connect > Outbound** do serviço.
+4. `/readyz` deve responder `ready`. Depois do primeiro login, apague `ADMIN_BOOTSTRAP_*`.
+
+Não defina `PORT` (o Render define) nem `CORS_ALLOWED_ORIGIN` (site e API têm o mesmo endereço). Se a
+API não subir, o log diz qual variável está errada. `make test-image` testa a imagem localmente.
 
 ## Atenção
 

@@ -4,6 +4,9 @@
 navegador → nginx (SPA + proxy /api) → API Go (Chi) → MongoDB (replica set)
 ```
 
+Em produção, nginx e API rodam em um contêiner só ([ADR 0006](adr/0006-conteiner-unico.md)). No Compose
+são dois, com o mesmo `deploy/nginx.conf.template`.
+
 ## Backend
 
 `httpapi → service → repository → MongoDB`, com `domain` compartilhado.
@@ -41,6 +44,7 @@ inteiros (quantidade em milésimos), arredondando meio centavo para cima.
 - Login: 5 falhas em 5 minutos por IP + e-mail (contador em memória, por instância).
 - Corpo limitado a 1 MiB, campos desconhecidos recusados, busca com texto escapado.
 - Cabeçalhos de segurança na API e no nginx.
+- A API não sobe com configuração inválida; em produção, `MONGO_URI` e `MONGO_DB` não têm padrão.
 - Logs sem URL, corpo ou dados pessoais.
 
 ## Frontend

@@ -1,0 +1,42 @@
+# Usado pela imagem única (Dockerfile) e pela imagem web do Compose (frontend/Dockerfile).
+# O entrypoint oficial do nginx substitui PORT e API_UPSTREAM.
+server {
+  listen ${PORT};
+  server_name _;
+  server_tokens off;
+  root /usr/share/nginx/html;
+  index index.html;
+  client_max_body_size 1m;
+  # As buscas levam nome de cliente e placa na URL, que não podem ir para o log.
+  access_log off;
+  error_log /dev/stderr crit;
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  location /api/ {
+    proxy_pass http://${API_UPSTREAM};
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+
+  location = /healthz { proxy_pass http://${API_UPSTREAM}; }
+  location = /readyz  { proxy_pass http://${API_UPSTREAM}; }
+
+  # O build põe hash no nome: arquivo ausente é 404, nunca o index.html.
+  location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    add_header X-Content-Type-Options nosniff always;
+    try_files $uri =404;
+  }
+
+  location / {
+    add_header Cache-Control no-cache always;
+    add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    try_files $uri $uri/ /index.html;
+  }
+}
