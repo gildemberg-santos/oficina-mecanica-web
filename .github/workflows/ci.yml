@@ -70,3 +70,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env && docker compose build
+      - run: docker build -t api-root .
+      - run: diff backend/Dockerfile <(sed -e 1,2d -e "s#COPY backend/go.mod backend/go.sum#COPY go.mod go.sum#" -e "s#COPY backend \.#COPY . .#" Dockerfile)
