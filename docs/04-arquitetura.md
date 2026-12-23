@@ -39,7 +39,8 @@ inteiros (quantidade em milésimos), arredondando meio centavo para cima.
 
 ## Segurança
 
-- Senha com argon2id; sessão em cookie `HttpOnly`, token guardado só como hash.
+- Senha com argon2id e mínimo de 12 caracteres; sessão em cookie `HttpOnly`, token guardado só como hash.
+- Com `AUTH_COOKIE_SECURE` e sem `AUTH_COOKIE_DOMAIN`, o cookie de sessão é `__Host-om_session`.
 - CSRF: cookie `om_csrf` devolvido no cabeçalho `X-CSRF-Token` e conferido com a sessão.
 - Login: 5 falhas em 5 minutos por IP + e-mail (contador em memória, por instância).
 - Corpo limitado a 1 MiB, campos desconhecidos recusados, busca com texto escapado.

@@ -4,7 +4,7 @@
 
 - Regras críticas de OS, caixa e estoque com testes de integração.
 - Telas com paridade ao app, menu no celular e modo escuro.
-- Autenticação, perfis, CSRF, limite de login e auditoria.
+- Autenticação, troca da própria senha, perfis, CSRF, limite de login e auditoria.
 - Várias empresas com dados isolados e migração do banco anterior.
 - Estoque só por movimentação, custo da peça na OS, conferência da gaveta e resultado sem aportes e
   retiradas.
@@ -17,7 +17,6 @@
 - Implantação em produção (HTTPS, autenticação no MongoDB, backup).
 - Paginação das listagens.
 - Limite de login compartilhado, caso haja mais de uma instância da API.
-- Troca da própria senha por `operator` e `platform_admin`.
 - Validação de CPF/CNPJ, aviso de placa repetida e transferência de veículo entre clientes.
 - Limites para o `operator` alterar preços e cancelar OS.
 - Autocadastro, cobrança e exportação de dados por empresa.

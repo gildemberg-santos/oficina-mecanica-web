@@ -19,6 +19,10 @@ cabeçalho `X-CSRF-Token` com o valor do cookie `om_csrf`. Health: `/healthz`, `
 
 - `POST /auth/login` `{email, password}`
 - `GET /auth/me`, `POST /auth/logout`
+- `POST /auth/password` — `{currentPassword, newPassword}`, qualquer perfil. 204; encerra as outras sessões
+  do usuário. Senha atual errada responde 400 e, após 5 erros em 5 minutos, 429
+
+Senha nova tem no mínimo 12 caracteres, em qualquer rota.
 
 Login e `me` devolvem `{id, name, email, role, company}`; `company` é `null` no `platform_admin`.
 

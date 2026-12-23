@@ -51,7 +51,7 @@ asset=$(grep -o '/assets/[^"]*\.js' "$tmp/index.html" | head -1)
 get -D - -o /dev/null "$base$asset" | grep -qi 'immutable' || fail "cache dos arquivos do build"
 get -D "$tmp/login" -o /dev/null -H 'Content-Type: application/json' \
   -d '{"email":"teste@example.com","password":"senha-de-teste"}' "$base/api/v1/auth/login"
-grep -qi '^set-cookie: om_session=.*secure' "$tmp/login" || fail "login com cookie Secure"
+grep -qi '^set-cookie: __Host-om_session=.*secure' "$tmp/login" || fail "login com cookie __Host- Secure"
 status '/api/v1/clients?q=nome-de-cliente' >/dev/null
 ! docker logs "$id-app" 2>&1 | grep -q nome-de-cliente || fail "a busca não pode ir para o log"
 [ "$(docker exec "$id-app" id -u)" != 0 ] || fail "o contêiner não deve rodar como root"

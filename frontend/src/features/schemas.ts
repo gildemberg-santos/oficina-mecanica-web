@@ -78,15 +78,16 @@ export const closeCashSchema = z.object({
   countedCashCents: text.min(1, 'Informe o valor contado').pipe(money),
 })
 
+const newPassword = z.string().min(12, 'A senha deve ter ao menos 12 caracteres')
+
 export const userSchema = z.object({
   name: text.min(1, 'Nome é obrigatório'),
   email: text.email('E-mail inválido'),
-  password: z.string().refine((v) => v === '' || v.length >= 8, 'A senha deve ter ao menos 8 caracteres'),
+  password: z.literal('').or(newPassword),
   role: z.enum(['owner', 'operator']),
   active: z.boolean(),
 })
 
-const newPassword = z.string().min(8, 'A senha deve ter ao menos 8 caracteres')
 const companyFields = {
   name: text.min(1, 'Nome da empresa é obrigatório'),
   document: text,
@@ -101,6 +102,11 @@ export const newCompanySchema = z.object({
 })
 export const companySchema = z.object({ ...companyFields, active: z.boolean() })
 export const resetPasswordSchema = z.object({ email: text.email('E-mail inválido'), password: newPassword })
+
+export const changePasswordSchema = z
+  .object({ currentPassword: z.string().min(1, 'Informe a senha atual'), newPassword, confirmation: z.string() })
+  .refine((v) => v.newPassword === v.confirmation, { message: 'As senhas não conferem', path: ['confirmation'] })
+  .transform(({ currentPassword, newPassword }) => ({ currentPassword, newPassword }))
 
 /** Primeira mensagem de erro por campo. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {

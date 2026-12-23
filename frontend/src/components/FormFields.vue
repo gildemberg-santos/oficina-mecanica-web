@@ -22,6 +22,7 @@ const model = defineModel<Record<string, any>>({ required: true })
         :name="f.key"
         :type="f.type ?? 'text'"
         :inputmode="f.inputmode"
+        :autocomplete="f.autocomplete"
         :aria-invalid="!!errors[f.key]"
       />
       <span v-if="errors[f.key]" class="link-danger">{{ errors[f.key] }}</span>
