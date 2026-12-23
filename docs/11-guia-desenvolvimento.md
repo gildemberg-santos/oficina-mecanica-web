@@ -34,6 +34,17 @@ make test-e2e              # requer: pnpm exec playwright install chromium
 
 Para usar um MongoDB já no ar nos testes da API, defina `MONGO_TEST_URI` (replica set).
 
+## Deploy no Render
+
+O `render.yaml` cria a API (Docker) e o frontend (site estático), com o MongoDB no Atlas.
+
+1. No Render, **New > Blueprint** e escolha o repositório.
+2. Preencha `MONGO_URI` (Atlas) e `ADMIN_BOOTSTRAP_*`. Segredos ficam só no painel.
+3. No Atlas, libere em **Network Access** os IPs de **Connect > Outbound** da API.
+4. Confira os endereços criados. Se diferirem dos nomes no `render.yaml`, corrija
+   `CORS_ALLOWED_ORIGIN` e o rewrite de `/api/*`.
+5. `/readyz` da API deve responder `ready`. Depois do primeiro login, apague `ADMIN_BOOTSTRAP_*`.
+
 ## Atenção
 
 Bancos criados pela versão anterior da API (IDs como ObjectID) não são compatíveis: apague o
