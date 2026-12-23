@@ -25,7 +25,6 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 - Saldo do caixa = inicial + entradas − saídas. Um caixa aberto por vez.
 - Categorias: Venda de Serviço, Venda de Peça, Pagamento OS, Despesa Operacional, Compra de Peças, Retirada, Aporte (só na web), Outros.
 - Estoque baixo: `estoque <= mínimo` e `mínimo > 0`.
-- OS do tipo orçamento tem o mesmo ciclo da OS de serviço.
 
 ## Desvios em relação ao app
 
@@ -41,6 +40,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Datas calculadas em UTC | `America/Fortaleza` | Fuso da operação |
 | "Abertas há +7 dias" abre a lista de abertas | Abre o filtro dos 7+ dias | Mostrar o que o cartão conta |
 | Estoque editável no cadastro da peça | Definido na criação; depois só por movimentação | Editar a peça não desfaz baixa feita ao mesmo tempo |
+| Orçamento com o mesmo ciclo da OS de serviço | Precisa de aprovação do cliente ([ADR 0004](adr/0004-orcamento-com-aprovacao.md)) | Não executar nem cobrar sem autorização |
 | Item da OS sem custo | Custo da peça copiado no lançamento e atualizado na entrega | Permitir calcular o lucro |
 | Fechamento sem conferência | Pede o dinheiro contado e registra a diferença; o saldo final não muda | Conferir a gaveta, que não inclui Pix, cartão e boleto |
 | Toda entrada é faturamento e toda saída é despesa | Aporte e Retirada ficam fora do resultado | Dinheiro do dono não é receita nem despesa |

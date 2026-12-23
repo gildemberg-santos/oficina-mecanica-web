@@ -81,6 +81,8 @@ Estas regras foram extraídas do app Android atual e devem ser preservadas na mi
 
 18. **Multiempresa:** todo dado operacional pertence a uma empresa e só é visível a ela. Coleção nova usa `scoped` no repositório (nunca `global`), e o teste de isolamento é atualizado. As regras 1 a 17 valem por empresa (ex.: um caixa aberto por empresa). O `platform_admin` cadastra empresas e não acessa os dados delas. Ver `docs/adr/0003-multiempresa.md`.
 
+19. **Orçamento:** OS do tipo `orcamento` fica em `aberto` até a resposta do cliente. Aprovar (tudo ou por item) a transforma em `servico`, com o mesmo número; recusar a encerra como `cancelado`. Sem aprovação não há execução, caixa nem estoque. Ver `docs/adr/0004-orcamento-com-aprovacao.md`.
+
 ---
 
 ## 4. Stack decidida

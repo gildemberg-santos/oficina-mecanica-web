@@ -21,12 +21,14 @@ type ItemInput struct {
 }
 
 type WorkOrderInput struct {
-	ClientID  string      `json:"clientId"`
-	VehicleID string      `json:"vehicleId"`
-	Type      string      `json:"type"`
-	Mileage   int         `json:"mileage"`
-	Notes     string      `json:"notes"`
-	Items     []ItemInput `json:"items"`
+	ClientID  string `json:"clientId"`
+	VehicleID string `json:"vehicleId"`
+	Type      string `json:"type"`
+	Mileage   int    `json:"mileage"`
+	// ValidUntil vale só para orçamento; vazio usa a validade padrão.
+	ValidUntil string      `json:"validUntil"`
+	Notes      string      `json:"notes"`
+	Items      []ItemInput `json:"items"`
 }
 
 // WorkOrderView é a OS com os dados de exibição do cliente e do veículo.
@@ -35,10 +37,13 @@ type WorkOrderView struct {
 	ClientName   string `json:"clientName"`
 	VehiclePlate string `json:"vehiclePlate"`
 	VehicleName  string `json:"vehicleName"`
+	// Expired indica orçamento pendente com a validade vencida.
+	Expired bool `json:"expired"`
 }
 
 type WorkOrderFilter struct {
 	Status     string
+	Type       string
 	ClientName string
 	Plate      string
 	From, To   string // AAAA-MM-DD no fuso da operação
@@ -58,6 +63,9 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]Work
 	created := repository.Filter{}
 	if f.Status != "" {
 		filter["status"] = f.Status
+	}
+	if f.Type != "" {
+		filter["type"] = f.Type
 	}
 	// "Entregues hoje" filtra pelo fechamento; os demais, pela abertura.
 	dateField := "createdAt"
@@ -141,7 +149,7 @@ func (s *Service) views(ctx context.Context, orders []domain.WorkOrder) ([]WorkO
 	for _, o := range orders {
 		v := byID[o.VehicleID]
 		out = append(out, WorkOrderView{WorkOrder: o, ClientName: names[o.ClientID], VehiclePlate: v.Plate,
-			VehicleName: strings.TrimSpace(v.Brand + " " + v.Model)})
+			VehicleName: strings.TrimSpace(v.Brand + " " + v.Model), Expired: s.expired(o)})
 	}
 	return out, nil
 }
@@ -252,6 +260,11 @@ func (s *Service) CreateWorkOrder(ctx context.Context, in WorkOrderInput) (WorkO
 	if err != nil {
 		return WorkOrderView{}, err
 	}
+	if o.Type == domain.TypeBudget {
+		if o.ValidUntil, err = s.budgetValidity(in.ValidUntil); err != nil {
+			return WorkOrderView{}, err
+		}
+	}
 	now := s.now()
 	o.ID, o.Status, o.CreatedBy = s.newID(), domain.StatusOpen, domain.ActorFrom(ctx).ID
 	o.OpenedAt, o.CreatedAt, o.UpdatedAt = now, now, now
@@ -278,13 +291,27 @@ func (s *Service) UpdateWorkOrder(ctx context.Context, id string, in WorkOrderIn
 		if err != nil {
 			return err
 		}
-		if err := s.store.Orders.Update(tx, repository.Filter{"_id": id}, repository.Filter{
+		o.Number, o.Status = current.Number, current.Status
+		if current.Type != o.Type {
+			if current.Type == domain.TypeBudget {
+				return domain.Conflict("Orçamento só vira OS de serviço com a aprovação")
+			}
+			if current.Status != domain.StatusOpen || current.Decision != nil {
+				return domain.Conflict("Esta OS não pode mais virar orçamento")
+			}
+		}
+		set := repository.Filter{
 			"clientId": o.ClientID, "vehicleId": o.VehicleID, "type": o.Type, "mileage": o.Mileage, "notes": o.Notes,
 			"items": o.Items, "totalCents": o.TotalCents, "updatedAt": s.now(),
-		}); err != nil {
+		}
+		if o.PendingBudget() {
+			if set["validUntil"], err = s.budgetValidity(in.ValidUntil); err != nil {
+				return err
+			}
+		}
+		if err := s.store.Orders.Update(tx, repository.Filter{"_id": id}, set); err != nil {
 			return err
 		}
-		o.Number, o.Status = current.Number, current.Status
 		return s.store.Audit.Insert(tx, s.auditEntry(tx, "work_order", id, "update", orderSnapshot(current), orderSnapshot(o)))
 	})
 	if err != nil {
@@ -311,6 +338,9 @@ func (s *Service) ChangeStatus(ctx context.Context, id, status, paymentMethod st
 		}
 		if !domain.CanTransition(o.Status, status) {
 			return domain.Conflict("Transição de status não permitida")
+		}
+		if o.PendingBudget() && status != domain.StatusCancelled {
+			return domain.Conflict("Aprove o orçamento antes de iniciar o serviço")
 		}
 		now := s.now()
 		set := repository.Filter{"status": status, "updatedAt": now}

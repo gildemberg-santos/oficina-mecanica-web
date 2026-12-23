@@ -14,7 +14,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `vehicles` | clientId, plate (sem hífen), brand, model, year, color, mileage | clientId; plate |
 | `products` | code, description, stockQty, minStockQty, costCents, salePriceCents | — |
 | `services` | description, priceCents | — |
-| `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, closedAt, deletedAt | (companyId, number) único; clientId; status |
+| `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], closedAt, deletedAt | (companyId, number) único; clientId; status |
 | `cash_registers` | status, openingBalanceCents, closingBalanceCents, expectedCashCents, countedCashCents, differenceCents, openedAt, closedAt | um `status=open` por empresa |
 | `cash_movements` | cashRegisterId, type, category, amountCents, paymentMethod, workOrderId | cashRegisterId; createdAt; workOrderId único |
 | `stock_movements` | productId, type (`entrada`, `saida`; `ajuste` só em registros antigos), quantity, reason | productId |
@@ -25,5 +25,9 @@ Item da OS: `type` (`produto`/`servico`), `refId`, `description`, `quantity`, `u
 `totalCents`, `costCents`. Descrição, preço e custo são copiados do cadastro no lançamento; na
 entrega o custo é atualizado para o vigente. `costCents` é unitário e não existe em serviços nem em
 OS entregues antes do campo.
+
+`validUntil` é uma data sem hora (`AAAA-MM-DD`) no fuso da operação, só de orçamentos.
+`decision`: `result` (`aprovado`, `aprovado_parcial`, `recusado`), `at`, `by`, `note`,
+`quotedTotalCents`. Itens recusados saem de `items` para `refusedItems` e não entram no total.
 
 Os campos de conferência do caixa não existem em caixas abertos nem nos fechados antes deles.

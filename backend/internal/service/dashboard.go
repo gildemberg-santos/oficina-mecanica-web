@@ -11,6 +11,7 @@ import (
 type Dashboard struct {
 	Today                    string            `json:"today"`
 	OpenWorkOrders           int64             `json:"openWorkOrders"`
+	PendingBudgets           int64             `json:"pendingBudgets"`
 	InProgressWorkOrders     int64             `json:"inProgressWorkOrders"`
 	WaitingPartsWorkOrders   int64             `json:"waitingPartsWorkOrders"`
 	ReadyWorkOrders          int64             `json:"readyWorkOrders"`
@@ -52,7 +53,11 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		delivered := o.Status == domain.StatusDelivered && o.ClosedAt != nil
 		switch o.Status {
 		case domain.StatusOpen:
-			d.OpenWorkOrders++
+			if o.PendingBudget() {
+				d.PendingBudgets++
+			} else {
+				d.OpenWorkOrders++
+			}
 		case domain.StatusInProgress:
 			d.InProgressWorkOrders++
 		case domain.StatusWaiting:

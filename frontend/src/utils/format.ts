@@ -30,6 +30,9 @@ export const formatQuantity = (n: number) => n.toLocaleString('pt-BR', { maximum
 
 export const formatDate = (iso?: string | null) => (iso ? dateTime.format(new Date(iso)) : '-')
 
+/** Data sem hora: "2026-12-31" -> "31/12/2026". */
+export const formatDay = (day: string) => day.split('-').reverse().join('/')
+
 export const todayISO = (now = new Date()) => now.toLocaleDateString('en-CA', { timeZone: TIME_ZONE })
 
 export function formatPlate(plate: string): string {

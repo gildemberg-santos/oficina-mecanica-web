@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { centsToInput, formatDate, formatPlate, parseMoney, parseQuantity, todayISO } from './format'
+import { formatDay, centsToInput, formatDate, formatPlate, parseMoney, parseQuantity, todayISO } from './format'
 
 describe('parseMoney', () => {
   it.each([
@@ -28,4 +28,8 @@ describe('formatação', () => {
     expect(formatDate('2026-06-01T01:00:00Z')).toContain('31/05/2026')
     expect(formatDate(null)).toBe('-')
   })
+})
+
+it('formata data sem hora sem mudar o dia', () => {
+  expect(formatDay('2026-12-31')).toBe('31/12/2026')
 })

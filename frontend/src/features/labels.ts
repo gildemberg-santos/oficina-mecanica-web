@@ -1,4 +1,4 @@
-import type { ItemType, PaymentMethod, WorkOrderStatus, WorkOrderType } from '@/types/models'
+import type { BudgetDecision, ItemType, PaymentMethod, WorkOrder, WorkOrderStatus, WorkOrderType } from '@/types/models'
 
 export const STATUS_LABEL: Record<WorkOrderStatus, string> = {
   aberto: 'Aberto',
@@ -9,6 +9,11 @@ export const STATUS_LABEL: Record<WorkOrderStatus, string> = {
   cancelado: 'Cancelado',
 }
 export const TYPE_LABEL: Record<WorkOrderType, string> = { servico: 'Serviço', orcamento: 'Orçamento' }
+export const DECISION_LABEL: Record<BudgetDecision['result'], string> = {
+  aprovado: 'Aprovado',
+  aprovado_parcial: 'Aprovado em parte',
+  recusado: 'Recusado',
+}
 export const ITEM_LABEL: Record<ItemType, string> = { produto: 'Peça', servico: 'Serviço' }
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   dinheiro: 'Dinheiro',
@@ -36,5 +41,9 @@ export const STATUS_ACTIONS: { from: WorkOrderStatus[]; to: WorkOrderStatus; lab
   { from: ['em_andamento', 'aguardando_peca'], to: 'pronto', label: 'Finalizar serviço' },
   { from: ['pronto'], to: 'entregue', label: 'Entregar veículo' },
 ]
+
+/** Orçamento à espera da resposta do cliente. */
+export const isPendingBudget = (o: Pick<WorkOrder, 'type' | 'status'>) =>
+  o.type === 'orcamento' && o.status === 'aberto'
 
 export const isFinal = (status: WorkOrderStatus) => status === 'entregue' || status === 'cancelado'

@@ -71,6 +71,12 @@ export interface WorkOrderItem {
   /** Custo unitário da peça; ausente em serviços e em OS antigas. */
   costCents?: number
 }
+export interface BudgetDecision {
+  result: 'aprovado' | 'aprovado_parcial' | 'recusado'
+  at: string
+  note: string
+  quotedTotalCents: number
+}
 export interface WorkOrder {
   id: string
   number: number
@@ -87,6 +93,19 @@ export interface WorkOrder {
   notes: string
   items: WorkOrderItem[]
   totalCents: number
+  updatedAt: string
+  /** Último dia de validade do orçamento (AAAA-MM-DD). */
+  validUntil?: string
+  /** Orçamento pendente com a validade vencida. */
+  expired: boolean
+  decision?: BudgetDecision
+  refusedItems?: WorkOrderItem[]
+}
+/** Itens aceitos, pela posição na OS; updatedAt é a versão avaliada pelo cliente. */
+export interface ApprovalInput {
+  approvedItems: number[]
+  updatedAt: string
+  note: string
 }
 export interface WorkOrderInput {
   clientId: string
@@ -94,6 +113,7 @@ export interface WorkOrderInput {
   type: WorkOrderType
   mileage: number
   notes: string
+  validUntil: string
   items: Pick<WorkOrderItem, 'type' | 'refId' | 'quantity' | 'unitPriceCents'>[]
 }
 export interface CashRegister {
@@ -139,6 +159,7 @@ export interface CashDetail {
 export interface Dashboard {
   today: string
   openWorkOrders: number
+  pendingBudgets: number
   inProgressWorkOrders: number
   waitingPartsWorkOrders: number
   readyWorkOrders: number

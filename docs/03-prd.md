@@ -18,6 +18,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 - Regras do [mapeamento funcional](01-mapeamento-funcional.md), calculadas no servidor.
 - Dinheiro em centavos inteiros.
 - Entrega de OS atômica e aplicada uma única vez.
+- Orçamento com validade e aprovação total ou por item, convertido em OS.
 - Uso em desktop e celular, em português, com modo escuro.
 - Auditoria das mutações sem dados pessoais.
 - Várias empresas, sem acesso aos dados umas das outras. Cada login pertence a uma só.

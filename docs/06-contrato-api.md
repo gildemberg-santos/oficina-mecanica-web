@@ -49,14 +49,20 @@ registro de outra empresa responde 404.
 
 ## Ordens de serviço
 
-- `GET /work-orders` — status, clientName, plate, from, to (AAAA-MM-DD; fechamento quando
+- `GET /work-orders` — status, type, clientName, plate, from, to (AAAA-MM-DD; fechamento quando
   `status=entregue`, abertura nos demais), stale
 - `POST /work-orders`, `PUT /work-orders/{id}` —
-  `{clientId, vehicleId, type, mileage, notes, items:[{type, refId, quantity, unitPriceCents?}]}`.
+  `{clientId, vehicleId, type, mileage, notes, validUntil?, items:[{type, refId, quantity, unitPriceCents?}]}`.
   Cria sempre como `aberto`. OS finalizada não é editável.
 - `GET /work-orders/{id}` — itens de peça trazem `costCents` (custo unitário), definido pelo servidor
 - `PATCH /work-orders/{id}/status` — `{status, paymentMethod?}`
+- `POST /work-orders/{id}/approve` — `{approvedItems:[posição], updatedAt, note?}`. Vira OS de serviço com
+  os itens aceitos. 409 se vencido, já respondido ou alterado depois de `updatedAt`.
+- `POST /work-orders/{id}/refuse` — `{note?}`. Encerra como `cancelado`.
 - `DELETE /work-orders/{id}` (owner)
+
+`validUntil` (AAAA-MM-DD) vale para orçamento; sem ele, 10 dias. A resposta traz `expired`, `decision` e
+`refusedItems`. Orçamento pendente só aceita o status `cancelado`, e a edição não muda seu tipo.
 
 ## Caixa
 
@@ -74,6 +80,7 @@ registro de outra empresa responde 404.
 
 ## Dashboard e administração
 
-- `GET /dashboard/summary` — faturamento e despesas ignoram as categorias Aporte e Retirada
+- `GET /dashboard/summary` — faturamento e despesas ignoram as categorias Aporte e Retirada;
+  `pendingBudgets` conta os orçamentos pendentes, que não entram em `openWorkOrders`
 - `GET|POST /users`, `PUT /users/{id}` — `{name, email, password, role, active}` (owner; e-mail não muda)
 - `GET /audit-logs?entity=` — últimos 500 (owner)

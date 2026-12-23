@@ -1,14 +1,23 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BudgetApproval from '@/components/BudgetApproval.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { useAction } from '@/composables/useAction'
-import { isFinal, ITEM_LABEL, PAYMENT_LABEL, STATUS_ACTIONS, TYPE_LABEL } from '@/features/labels'
+import {
+  DECISION_LABEL,
+  isFinal,
+  isPendingBudget,
+  ITEM_LABEL,
+  PAYMENT_LABEL,
+  STATUS_ACTIONS,
+  TYPE_LABEL,
+} from '@/features/labels'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/useUiStore'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
 import type { PaymentMethod, WorkOrderStatus } from '@/types/models'
-import { formatDate, formatMoney, formatPlate, formatQuantity } from '@/utils/format'
+import { formatDate, formatDay, formatMoney, formatPlate, formatQuantity } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,11 +28,20 @@ const { busy, run } = useAction()
 const id = String(route.params.id)
 const paymentMethod = ref<PaymentMethod>('dinheiro')
 const order = computed(() => store.current)
-const actions = computed(() => STATUS_ACTIONS.filter((a) => order.value && a.from.includes(order.value.status)))
+const pendingBudget = computed(() => !!order.value && isPendingBudget(order.value))
+const actions = computed(() =>
+  pendingBudget.value ? [] : STATUS_ACTIONS.filter((a) => order.value && a.from.includes(order.value.status)),
+)
 
 onMounted(() => store.open(id))
 
 const change = (status: WorkOrderStatus) => run(() => store.changeStatus(id, status, paymentMethod.value))
+const approve = (approvedItems: number[], note: string) =>
+  run(() => store.approve(id, { approvedItems, note, updatedAt: order.value!.updatedAt }), 'Orçamento aprovado')
+async function refuse(note: string) {
+  const ok = await ui.confirm({ title: 'Recusar orçamento', message: 'O orçamento será encerrado como cancelado.' })
+  if (ok) await run(() => store.refuse(id, note), 'Orçamento recusado')
+}
 async function cancel() {
   if (await ui.confirm({ title: 'Cancelar OS', message: 'Tem certeza que deseja cancelar esta ordem de serviço?' }))
     await change('cancelado')
@@ -52,7 +70,7 @@ const print = () => window.print()
                 .join(' · ')
             }}
           </p>
-          <p>Ordem de Serviço</p>
+          <p>{{ order.type === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço' }}</p>
         </div>
         <h2 class="text-2xl font-bold">OS #{{ order.number }}</h2>
         <p class="muted text-sm">{{ TYPE_LABEL[order.type] }}</p>
@@ -68,6 +86,15 @@ const print = () => window.print()
       </p>
       <p><strong>Quilometragem:</strong> {{ order.mileage }} km</p>
       <p><strong>Abertura:</strong> {{ formatDate(order.openedAt) }}</p>
+      <p v-if="order.type === 'orcamento' && order.validUntil">
+        <strong>Válido até:</strong> {{ formatDay(order.validUntil) }}
+        <span v-if="order.expired" class="link-danger">(vencido)</span>
+      </p>
+      <p v-if="order.decision">
+        <strong>Orçamento:</strong> {{ DECISION_LABEL[order.decision.result] }} em {{ formatDate(order.decision.at) }}
+        <template v-if="order.decision.note"> ({{ order.decision.note }})</template>
+        · Orçado: {{ formatMoney(order.decision.quotedTotalCents) }}
+      </p>
       <p v-if="order.closedAt"><strong>Fechamento:</strong> {{ formatDate(order.closedAt) }}</p>
     </div>
 
@@ -98,6 +125,29 @@ const print = () => window.print()
       </table>
     </div>
 
+    <div v-if="order.refusedItems?.length" class="card text-sm">
+      <h3 class="mb-1 font-semibold">Itens recusados pelo cliente</h3>
+      <ul>
+        <li v-for="(item, index) in order.refusedItems" :key="index">
+          {{ item.description }} · {{ formatQuantity(item.quantity) }} × {{ formatMoney(item.unitPriceCents) }} =
+          {{ formatMoney(item.totalCents) }}
+        </li>
+      </ul>
+    </div>
+
+    <BudgetApproval
+      v-if="pendingBudget"
+      :key="order.updatedAt"
+      class="no-print"
+      :order="order"
+      :busy="busy"
+      @approve="approve"
+      @refuse="refuse"
+    />
+    <p v-if="pendingBudget" class="hidden pt-10 text-sm print:block">
+      Aprovação do cliente: ______________________________ Data: ____/____/______
+    </p>
+
     <div v-if="order.notes" class="card whitespace-pre-line text-sm">{{ order.notes }}</div>
 
     <div class="no-print flex flex-wrap items-end gap-2">
@@ -119,7 +169,9 @@ const print = () => window.print()
       </button>
       <RouterLink v-if="!isFinal(order.status)" :to="`/work-orders/${id}/edit`" class="btn">Editar</RouterLink>
       <button type="button" class="btn" @click="print">Imprimir</button>
-      <button v-if="!isFinal(order.status)" type="button" class="btn btn-danger" @click="cancel">Cancelar OS</button>
+      <button v-if="!isFinal(order.status) && !pendingBudget" type="button" class="btn btn-danger" @click="cancel">
+        Cancelar OS
+      </button>
       <button v-if="auth.isOwner" type="button" class="btn btn-danger" @click="remove">Excluir</button>
     </div>
   </article>

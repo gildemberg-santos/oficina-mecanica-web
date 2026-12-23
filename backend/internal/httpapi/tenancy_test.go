@@ -11,6 +11,7 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	movement := M{"type": "entrada", "category": "Outros", "description": "Aporte", "amountCents": 500, "paymentMethod": "pix"}
 	m := e.do("POST", "/cash-registers/"+register+"/movements", movement, 201)["id"].(string)
 	order := e.order(cl, product(p, 1))
+	budget := e.do("POST", "/work-orders", M{"clientId": cl, "type": "orcamento", "items": []M{product(p, 1)}}, 201)
 	delivered := e.order(cl, product(p, 1))
 	e.toReady(delivered)
 	e.do("PATCH", "/work-orders/"+delivered+"/status", M{"status": "entregue"}, 200)
@@ -51,6 +52,8 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b.do("PUT", "/products/"+p, M{"description": "Invasor", "salePriceCents": 1}, 404)
 	b.do("PUT", "/services/"+sv, M{"description": "Invasor"}, 404)
 	b.do("PATCH", "/work-orders/"+order+"/status", M{"status": "cancelado"}, 404)
+	b.do("POST", "/work-orders/"+budget["id"].(string)+"/approve", M{"approvedItems": []int{0}, "updatedAt": budget["updatedAt"]}, 404)
+	b.do("POST", "/work-orders/"+budget["id"].(string)+"/refuse", M{}, 404)
 	b.do("DELETE", "/work-orders/"+order, nil, 404)
 	b.do("DELETE", "/clients/"+cl, nil, 404)
 	b.do("DELETE", "/vehicles/"+v, nil, 404)

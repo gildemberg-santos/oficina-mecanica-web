@@ -1,5 +1,6 @@
 import type {
   Account,
+  ApprovalInput,
   Company,
   AuditLog,
   CashDetail,
@@ -44,6 +45,8 @@ export const workOrdersApi = {
   update: (id: string, body: WorkOrderInput) => api<WorkOrder>(`/work-orders/${id}`, 'PUT', body),
   changeStatus: (id: string, status: WorkOrderStatus, paymentMethod?: PaymentMethod) =>
     api<WorkOrder>(`/work-orders/${id}/status`, 'PATCH', { status, paymentMethod }),
+  approve: (id: string, body: ApprovalInput) => api<WorkOrder>(`/work-orders/${id}/approve`, 'POST', body),
+  refuse: (id: string, note: string) => api<WorkOrder>(`/work-orders/${id}/refuse`, 'POST', { note }),
   remove: (id: string) => api<void>(`/work-orders/${id}`, 'DELETE'),
 }
 

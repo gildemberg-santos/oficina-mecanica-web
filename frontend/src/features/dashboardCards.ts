@@ -22,7 +22,13 @@ const to = (path: string) => () => path
 const positive = (v: number) => v > 0
 
 export const CARDS: Card[] = [
-  { key: 'openWorkOrders', label: 'OS abertas', section: 'os', to: orders('status=aberto') },
+  { key: 'openWorkOrders', label: 'OS abertas', section: 'os', to: orders('status=aberto&type=servico') },
+  {
+    key: 'pendingBudgets',
+    label: 'Orçamentos pendentes',
+    section: 'os',
+    to: orders('status=aberto&type=orcamento'),
+  },
   { key: 'inProgressWorkOrders', label: 'Em andamento', section: 'os', to: orders('status=em_andamento') },
   { key: 'waitingPartsWorkOrders', label: 'Aguard. peça', section: 'os', to: orders('status=aguardando_peca') },
   { key: 'readyWorkOrders', label: 'Prontas', section: 'os', to: orders('status=pronto') },

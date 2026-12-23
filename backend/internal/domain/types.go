@@ -23,6 +23,10 @@ const (
 	TypeBudget  = "orcamento"
 	TypeService = "servico"
 
+	BudgetApproved = "aprovado"
+	BudgetPartial  = "aprovado_parcial"
+	BudgetRefused  = "recusado"
+
 	ItemProduct = "produto"
 	ItemService = "servico"
 
@@ -174,6 +178,17 @@ type WorkOrderItem struct {
 	CostCents *MoneyCents `bson:"costCents,omitempty" json:"costCents,omitempty"`
 }
 
+// BudgetDecision é a resposta do cliente ao orçamento.
+type BudgetDecision struct {
+	Result string    `bson:"result" json:"result"`
+	At     time.Time `bson:"at" json:"at"`
+	By     string    `bson:"by" json:"by"`
+	// Note registra como o cliente respondeu, por exemplo "por WhatsApp".
+	Note string `bson:"note" json:"note"`
+	// QuotedTotalCents é o total orçado, antes de retirar os itens recusados.
+	QuotedTotalCents MoneyCents `bson:"quotedTotalCents" json:"quotedTotalCents"`
+}
+
 type WorkOrder struct {
 	Owned      `bson:",inline"`
 	ID         string          `bson:"_id" json:"id"`
@@ -188,11 +203,19 @@ type WorkOrder struct {
 	Notes      string          `bson:"notes" json:"notes"`
 	Items      []WorkOrderItem `bson:"items" json:"items"`
 	TotalCents MoneyCents      `bson:"totalCents" json:"totalCents"`
-	CreatedBy  string          `bson:"createdBy" json:"createdBy"`
-	CreatedAt  time.Time       `bson:"createdAt" json:"createdAt"`
-	UpdatedAt  time.Time       `bson:"updatedAt" json:"updatedAt"`
-	DeletedAt  *time.Time      `bson:"deletedAt" json:"-"`
+	// ValidUntil é o último dia de validade do orçamento (AAAA-MM-DD no fuso da operação).
+	ValidUntil string `bson:"validUntil,omitempty" json:"validUntil,omitempty"`
+	// Decision e RefusedItems só existem depois da resposta do cliente ao orçamento.
+	Decision     *BudgetDecision `bson:"decision,omitempty" json:"decision,omitempty"`
+	RefusedItems []WorkOrderItem `bson:"refusedItems,omitempty" json:"refusedItems,omitempty"`
+	CreatedBy    string          `bson:"createdBy" json:"createdBy"`
+	CreatedAt    time.Time       `bson:"createdAt" json:"createdAt"`
+	UpdatedAt    time.Time       `bson:"updatedAt" json:"updatedAt"`
+	DeletedAt    *time.Time      `bson:"deletedAt" json:"-"`
 }
+
+// PendingBudget informa se a OS é um orçamento à espera da resposta do cliente.
+func (o WorkOrder) PendingBudget() bool { return o.Type == TypeBudget && o.Status == StatusOpen }
 
 type CashRegister struct {
 	Owned               `bson:",inline"`
