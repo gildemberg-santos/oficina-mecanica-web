@@ -1,6 +1,9 @@
 *
 !design-system
 !frontend
+!backend
+backend/bin
+backend/tmp
 frontend/node_modules
 frontend/dist
 frontend/test-results

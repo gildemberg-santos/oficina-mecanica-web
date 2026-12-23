@@ -43,6 +43,8 @@ O `render.yaml` cria a API (Docker) e o frontend (site estático), com o MongoDB
 3. No Atlas, libere em **Network Access** os IPs de **Connect > Outbound** da API.
 4. Confira os endereços criados. Se diferirem dos nomes no `render.yaml`, corrija
    `CORS_ALLOWED_ORIGIN` e o rewrite de `/api/*`.
+   Criando a API à mão (**Web Service**, Docker), deixe **Root Directory** vazio: o `Dockerfile` da
+   raiz gera a mesma imagem de `backend/Dockerfile`. O frontend é um **Static Site**, sem Docker.
 5. `/readyz` da API deve responder `ready`. Depois do primeiro login, apague `ADMIN_BOOTSTRAP_*`.
 
 ## Atenção
