@@ -5,10 +5,10 @@ const password = process.env.E2E_PASSWORD ?? 'senha-e2e-123'
 const run = String(Date.now())
 const ownerEmail = `dono-${run}@example.com`
 
-async function login(page: Page, user: string, heading: string) {
+async function login(page: Page, user: string, heading: string, pass = password) {
   await page.goto('/login')
   await page.getByLabel('E-mail').fill(user)
-  await page.getByLabel('Senha').fill(password)
+  await page.getByLabel('Senha').fill(pass)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('heading', { name: heading })).toBeVisible()
 }
@@ -130,4 +130,17 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeVisible()
   await page.getByRole('tab', { name: 'Histórico' }).click()
   await expect(page.getByRole('cell', { name: '-R$\u00a05,00' })).toBeVisible()
+
+  const newPassword = `${password}-nova`
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Alterar minha senha' }).click()
+  const passwordDialog = page.getByRole('dialog')
+  await passwordDialog.locator('[name="currentPassword"]').fill(password)
+  await passwordDialog.locator('[name="newPassword"]').fill(newPassword)
+  await passwordDialog.locator('[name="confirmation"]').fill(newPassword)
+  await passwordDialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(passwordDialog).toBeHidden()
+  await page.getByRole('button', { name: 'Sair' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
+  await login(page, ownerEmail, 'Dashboard', newPassword)
 })

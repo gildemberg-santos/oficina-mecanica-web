@@ -9,6 +9,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 | Operação | platform_admin | owner | operator |
 |---|---|---|---|
 | Cadastrar, desativar empresas e redefinir senha de owner | ✔ | — | — |
+| Alterar a própria senha | ✔ | ✔ | ✔ |
 | Cadastros, OS, abrir/fechar caixa, lançar movimento | — | ✔ | ✔ |
 | Excluir OS, excluir caixa, editar/excluir movimento | — | ✔ | — |
 | Usuários, taxas de cartão e auditoria da empresa | — | ✔ | — |

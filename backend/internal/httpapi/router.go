@@ -59,11 +59,12 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Post("/auth/login", withBody(a.login))
 		r.Group(func(r chi.Router) {
-			r.Use(requireAuth(svc, a.policy))
+			r.Use(requireAuth(svc, sessionCookie(cfg), a.policy))
 			r.Get("/auth/me", func(w http.ResponseWriter, r *http.Request) {
 				writeData(w, http.StatusOK, accountFrom(r.Context()))
 			})
 			r.Post("/auth/logout", a.logout)
+			r.Post("/auth/password", withBody(a.changePassword))
 			// Administração da plataforma: empresas.
 			r.Group(func(r chi.Router) {
 				r.Use(requireRole(domain.RoleAdmin))
@@ -139,20 +140,42 @@ func (a *api) login(w http.ResponseWriter, r *http.Request, in loginRequest) {
 		writeDomainError(w, r, err)
 		return
 	}
-	http.SetCookie(w, a.cookie(sessionCookie, res.Token, res.ExpiresAt, true))
+	http.SetCookie(w, a.cookie(sessionCookie(a.cfg), res.Token, res.ExpiresAt, true))
 	// Legível pelo frontend, que o devolve no cabeçalho X-CSRF-Token.
 	http.SetCookie(w, a.cookie(csrfCookie, res.CSRF, res.ExpiresAt, false))
 	writeData(w, http.StatusOK, res.Account)
 }
 
+type changePasswordRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
+}
+
+func (a *api) changePassword(w http.ResponseWriter, r *http.Request, in changePasswordRequest) {
+	// Uma sessão deixada aberta não pode servir para adivinhar a senha.
+	key := "password|" + domain.ActorFrom(r.Context()).ID
+	if a.logins.blocked(key) {
+		writeError(w, http.StatusTooManyRequests, "RATE_LIMITED", "Muitas tentativas. Aguarde alguns minutos.")
+		return
+	}
+	c, err := r.Cookie(sessionCookie(a.cfg))
+	if err == nil {
+		err = a.svc.ChangePassword(r.Context(), c.Value, in.CurrentPassword, in.NewPassword)
+	}
+	if errors.Is(err, service.ErrWrongPassword) {
+		a.logins.fail(key)
+	}
+	noContent(w, r, err)
+}
+
 func (a *api) logout(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(sessionCookie); err == nil {
+	if c, err := r.Cookie(sessionCookie(a.cfg)); err == nil {
 		if err := a.svc.Logout(r.Context(), c.Value); err != nil {
 			writeDomainError(w, r, err)
 			return
 		}
 	}
-	http.SetCookie(w, a.cookie(sessionCookie, "", time.Time{}, true))
+	http.SetCookie(w, a.cookie(sessionCookie(a.cfg), "", time.Time{}, true))
 	http.SetCookie(w, a.cookie(csrfCookie, "", time.Time{}, false))
 	w.WriteHeader(http.StatusNoContent)
 }

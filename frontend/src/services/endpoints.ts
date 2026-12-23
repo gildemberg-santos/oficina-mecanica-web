@@ -8,6 +8,7 @@ import type {
   CashRegister,
   Dashboard,
   MovementInput,
+  PasswordChange,
   PaymentInput,
   PaymentMethod,
   Product,
@@ -23,6 +24,7 @@ import { api, query } from './http'
 export const authApi = {
   login: (email: string, password: string) => api<Account>('/auth/login', 'POST', { email, password }),
   logout: () => api<void>('/auth/logout', 'POST'),
+  changePassword: (body: PasswordChange) => api<void>('/auth/password', 'POST', body),
   me: () => api<Account>('/auth/me'),
   setCardFees: (body: CardFees) => api<Company>('/company/card-fees', 'PUT', body),
 }

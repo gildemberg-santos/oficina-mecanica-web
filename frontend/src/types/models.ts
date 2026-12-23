@@ -229,3 +229,8 @@ export interface AuditLog {
   actorId: string
   createdAt: string
 }
+
+export interface PasswordChange {
+  currentPassword: string
+  newPassword: string
+}

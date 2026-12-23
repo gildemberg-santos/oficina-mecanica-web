@@ -8,6 +8,7 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/oficina-mecanica/web/internal/domain"
 	"github.com/oficina-mecanica/web/internal/platform/password"
@@ -15,7 +16,8 @@ import (
 	"github.com/oficina-mecanica/web/internal/repository"
 )
 
-const minPasswordLength = 8
+// minPasswordLength vale para senhas novas; as antigas continuam entrando.
+const minPasswordLength = 12
 
 // SessionPolicy define a duração absoluta e a ociosidade máxima da sessão.
 type SessionPolicy struct{ TTL, Idle time.Duration }
@@ -121,6 +123,43 @@ func (s *Service) Logout(ctx context.Context, raw string) error {
 	return s.store.Sessions.DeleteMany(ctx, repository.Filter{"tokenHash": token.Hash(raw)})
 }
 
+// ErrWrongPassword indica que a senha atual não confere.
+var ErrWrongPassword = domain.Invalid("Senha atual incorreta")
+
+// ChangePassword troca a senha do próprio usuário e encerra as outras sessões
+// dele. rawSession é o token da sessão em uso, que continua valendo.
+func (s *Service) ChangePassword(ctx context.Context, rawSession, current, next string) error {
+	u, err := s.store.Users.Get(ctx, domain.ActorFrom(ctx).ID)
+	if err != nil {
+		return err
+	}
+	if ok, err := password.Verify(current, u.PasswordHash); err != nil {
+		return err
+	} else if !ok {
+		return ErrWrongPassword
+	}
+	if current == next {
+		return domain.Invalid("A nova senha deve ser diferente da atual")
+	}
+	hash, err := hashPassword(next)
+	if err != nil {
+		return err
+	}
+	if err := s.store.Users.Update(ctx, repository.Filter{"_id": u.ID}, repository.Filter{"passwordHash": hash, "updatedAt": s.now()}); err != nil {
+		return err
+	}
+	if err := s.store.Sessions.DeleteMany(ctx, repository.Filter{"userId": u.ID, "tokenHash": repository.Filter{"$ne": token.Hash(rawSession)}}); err != nil {
+		return err
+	}
+	if u.Role == domain.RoleAdmin {
+		// A auditoria é por empresa, e o administrador não tem uma.
+		slog.InfoContext(ctx, "platform admin changed own password", "userId", u.ID)
+		return nil
+	}
+	s.audit(ctx, "user", u.ID, "password_change", nil, nil)
+	return nil
+}
+
 type UserInput struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
@@ -152,7 +191,7 @@ func (s *Service) newUser(in UserInput) (domain.User, error) {
 }
 
 func hashPassword(plain string) (string, error) {
-	if len(plain) < minPasswordLength {
+	if utf8.RuneCountInString(plain) < minPasswordLength {
 		return "", domain.Invalid("A senha deve ter ao menos %d caracteres", minPasswordLength)
 	}
 	return password.Hash(plain)

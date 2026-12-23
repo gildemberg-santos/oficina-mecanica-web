@@ -3,12 +3,12 @@ import { onMounted, ref } from 'vue'
 import FormModal from '@/components/FormModal.vue'
 import type { Field } from '@/components/fields'
 import { useAction } from '@/composables/useAction'
-import { cardFeesSchema, userSchema } from '@/features/schemas'
+import { cardFeesSchema, changePasswordSchema, userSchema } from '@/features/schemas'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/useCrudStore'
 import { useDashboardStore } from '@/stores/useDashboardStore'
 import { useUiStore } from '@/stores/useUiStore'
-import type { CardFees, User } from '@/types/models'
+import type { CardFees, PasswordChange, User } from '@/types/models'
 import { centsToInput, formatDate } from '@/utils/format'
 
 const auth = useAuthStore()
@@ -17,6 +17,26 @@ const users = useUserStore()
 const dashboard = useDashboardStore()
 const { run } = useAction()
 const editing = ref<{ user: User | null } | null>(null)
+
+const changingPassword = ref(false)
+const passwordFields: Field[] = [
+  {
+    key: 'currentPassword',
+    label: 'Senha atual',
+    type: 'password',
+    autocomplete: 'current-password',
+    required: true,
+    wide: true,
+  },
+  { key: 'newPassword', label: 'Nova senha', type: 'password', autocomplete: 'new-password', required: true },
+  {
+    key: 'confirmation',
+    label: 'Repita a nova senha',
+    type: 'password',
+    autocomplete: 'new-password',
+    required: true,
+  },
+]
 
 const editingFees = ref(false)
 const feeFields: Field[] = [
@@ -70,6 +90,7 @@ onMounted(() => {
       <label class="mt-2 flex items-center gap-2">
         <input type="checkbox" :checked="ui.dark" @change="ui.setDark(!ui.dark)" /> Modo escuro
       </label>
+      <button type="button" class="btn mt-3" @click="changingPassword = true">Alterar minha senha</button>
     </div>
 
     <template v-if="auth.isOwner">
@@ -136,6 +157,15 @@ onMounted(() => {
       </details>
     </template>
 
+    <FormModal
+      v-if="changingPassword"
+      title="Alterar minha senha"
+      :fields="passwordFields"
+      :schema="changePasswordSchema"
+      :initial="{ currentPassword: '', newPassword: '', confirmation: '' }"
+      :submit="(v) => auth.changePassword(v as PasswordChange)"
+      @close="changingPassword = false"
+    />
     <FormModal
       v-if="editingFees"
       title="Taxas de cartão"

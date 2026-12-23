@@ -8,15 +8,25 @@ import (
 	"sync"
 	"time"
 
+	"github.com/oficina-mecanica/web/internal/config"
 	"github.com/oficina-mecanica/web/internal/domain"
 	"github.com/oficina-mecanica/web/internal/service"
 )
 
 const (
-	sessionCookie = "om_session"
-	csrfCookie    = "om_csrf"
-	csrfHeader    = "X-CSRF-Token"
+	baseSessionCookie = "om_session"
+	csrfCookie        = "om_csrf"
+	csrfHeader        = "X-CSRF-Token"
 )
+
+// sessionCookie devolve o nome do cookie de sessão. Com o prefixo __Host-, o
+// navegador só o aceita por HTTPS e deste endereço exato, sem Domain.
+func sessionCookie(cfg config.Config) string {
+	if cfg.CookieSecure && cfg.CookieDomain == "" {
+		return "__Host-" + baseSessionCookie
+	}
+	return baseSessionCookie
+}
 
 func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31,10 +41,10 @@ func securityHeaders(next http.Handler) http.Handler {
 }
 
 // requireAuth exige sessão válida e, em escritas, o token CSRF.
-func requireAuth(svc *service.Service, policy service.SessionPolicy) func(http.Handler) http.Handler {
+func requireAuth(svc *service.Service, cookieName string, policy service.SessionPolicy) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			c, err := r.Cookie(sessionCookie)
+			c, err := r.Cookie(cookieName)
 			if err != nil || c.Value == "" {
 				writeDomainError(w, r, domain.ErrUnauthorized)
 				return
