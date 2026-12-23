@@ -6,6 +6,8 @@
 - Telas com paridade ao app, menu no celular e modo escuro.
 - Autenticação, perfis, CSRF, limite de login e auditoria.
 - Várias empresas com dados isolados e migração do banco anterior.
+- Estoque só por movimentação, custo da peça na OS, conferência da gaveta e resultado sem aportes e
+  retiradas.
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
@@ -14,7 +16,32 @@
 - Paginação das listagens.
 - Limite de login compartilhado, caso haja mais de uma instância da API.
 - Troca da própria senha por `operator` e `platform_admin`.
+- Validação de CPF/CNPJ, aviso de placa repetida e transferência de veículo entre clientes.
+- Limites para o `operator` alterar preços e cancelar OS.
 - Autocadastro, cobrança e exportação de dados por empresa.
+
+## Proposto (exige aprovação antes de implementar)
+
+Os itens com * mudam regras do `AGENTS.md`.
+
+Gestão:
+
+1. Orçamento com validade, aprovação por item e conversão em OS.*
+2. Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.*
+3. Contas a pagar com vencimento e recorrência.
+4. Mecânico responsável, produtividade e comissão.
+5. Histórico do veículo e do cliente; quilometragem da OS atualiza o veículo.
+6. Fornecedores e compras; aviso de falta de peça na OS; tela do histórico de estoque.
+7. Relatórios de lucro e de peças e serviços mais vendidos, com exportação em CSV.
+
+Atendimento:
+
+- Queixa, diagnóstico, previsão de entrega e desconto na OS.
+- Vistoria de entrada com checklist, fotos e assinatura.
+- Orçamento e aviso de veículo pronto por WhatsApp.
+- Garantia e estorno de OS entregue.*
+- Agenda, lembretes de revisão e quadro de OS por status.
+- Nota fiscal (NFS-e/NF-e), hoje fora do escopo no PRD.
 
 ## Fora do escopo
 

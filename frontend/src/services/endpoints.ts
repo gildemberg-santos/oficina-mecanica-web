@@ -52,7 +52,8 @@ export const cashApi = {
   detail: (id: string) => api<CashDetail>(`/cash-registers/${id}`),
   closed: () => api<CashRegister[]>('/cash-registers'),
   open: (openingBalanceCents: number) => api<CashRegister>('/cash-registers/open', 'POST', { openingBalanceCents }),
-  close: (id: string) => api<CashRegister>(`/cash-registers/${id}/close`, 'POST'),
+  close: (id: string, countedCashCents: number) =>
+    api<CashRegister>(`/cash-registers/${id}/close`, 'POST', { countedCashCents }),
   remove: (id: string) => api<void>(`/cash-registers/${id}?confirm=EXCLUIR`, 'DELETE'),
   addMovement: (id: string, body: MovementInput) => api(`/cash-registers/${id}/movements`, 'POST', body),
   updateMovement: (id: string, body: MovementInput) => api(`/cash-movements/${id}`, 'PUT', body),

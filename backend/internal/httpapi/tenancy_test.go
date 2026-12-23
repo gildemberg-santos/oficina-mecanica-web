@@ -58,7 +58,7 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b.do("DELETE", "/services/"+sv, nil, 404)
 	b.do("PUT", "/users/"+user, M{"name": "Invasor", "role": "operator", "active": false}, 404)
 	b.do("POST", "/products/"+p+"/stock-movements", M{"type": "saida", "quantity": 1}, 404)
-	b.do("POST", "/cash-registers/"+register+"/close", nil, 404)
+	b.do("POST", "/cash-registers/"+register+"/close", M{"countedCashCents": 0}, 404)
 	b.do("POST", "/cash-registers/"+register+"/movements", movement, 404)
 	b.do("PUT", "/cash-movements/"+m, movement, 404)
 	b.do("DELETE", "/cash-movements/"+m, nil, 404)

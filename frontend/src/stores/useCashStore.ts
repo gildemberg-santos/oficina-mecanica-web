@@ -31,7 +31,7 @@ export const useCashStore = defineStore('cash', () => {
     }
   }
   const open = (cents: number) => mutate(() => cashApi.open(cents))
-  const close = (id: string) => mutate(() => cashApi.close(id))
+  const close = (id: string, countedCents: number) => mutate(() => cashApi.close(id, countedCents))
   const remove = (id: string) => mutate(() => cashApi.remove(id))
   const saveMovement = (registerId: string, id: string | null, body: MovementInput) =>
     mutate(() => (id ? cashApi.updateMovement(id, body) : cashApi.addMovement(registerId, body)))

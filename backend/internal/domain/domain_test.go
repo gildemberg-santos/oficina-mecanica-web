@@ -44,3 +44,11 @@ func TestLowStock(t *testing.T) {
 		t.Error("unexpected low stock rule")
 	}
 }
+
+func TestAffectsResult(t *testing.T) {
+	for _, c := range CashCategories {
+		if want := c != "Aporte" && c != "Retirada"; AffectsResult(c) != want {
+			t.Errorf("AffectsResult(%q) = %v", c, !want)
+		}
+	}
+}

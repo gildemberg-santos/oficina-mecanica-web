@@ -68,6 +68,8 @@ export interface WorkOrderItem {
   quantity: number
   unitPriceCents: number
   totalCents: number
+  /** Custo unitário da peça; ausente em serviços e em OS antigas. */
+  costCents?: number
 }
 export interface WorkOrder {
   id: string
@@ -101,6 +103,10 @@ export interface CashRegister {
   closedAt: string | null
   openingBalanceCents: number
   closingBalanceCents: number
+  /** Conferência da gaveta; ausente em caixas abertos ou fechados antes dela existir. */
+  expectedCashCents?: number
+  countedCashCents?: number
+  differenceCents?: number
 }
 export interface CashMovement {
   id: string
@@ -113,10 +119,22 @@ export interface CashMovement {
   createdAt: string
 }
 export type MovementInput = Pick<CashMovement, 'type' | 'category' | 'description' | 'amountCents' | 'paymentMethod'>
+export interface MethodSummary {
+  paymentMethod: PaymentMethod
+  entriesCents: number
+  exitsCents: number
+  balanceCents: number
+}
 export interface CashDetail {
   register: CashRegister
   movements: CashMovement[]
-  summary: { entriesCents: number; exitsCents: number; balanceCents: number }
+  summary: {
+    entriesCents: number
+    exitsCents: number
+    balanceCents: number
+    drawerCents: number
+    byMethod: MethodSummary[]
+  }
 }
 export interface Dashboard {
   today: string

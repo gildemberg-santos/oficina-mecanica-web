@@ -90,6 +90,9 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		return d, err
 	}
 	for _, m := range movements {
+		if !domain.AffectsResult(m.Category) {
+			continue
+		}
 		at := m.CreatedAt
 		if m.Type == domain.MovementOut {
 			if !at.Before(month) {

@@ -23,7 +23,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 - OS exige cliente e ao menos um item. Item repetido soma quantidade. O preço vem do cadastro.
 - Veículo exige placa ou modelo. Peça exige descrição e preço de venda.
 - Saldo do caixa = inicial + entradas − saídas. Um caixa aberto por vez.
-- Categorias: Venda de Serviço, Venda de Peça, Pagamento OS, Despesa Operacional, Compra de Peças, Retirada, Outros.
+- Categorias: Venda de Serviço, Venda de Peça, Pagamento OS, Despesa Operacional, Compra de Peças, Retirada, Aporte (só na web), Outros.
 - Estoque baixo: `estoque <= mínimo` e `mínimo > 0`.
 - OS do tipo orçamento tem o mesmo ciclo da OS de serviço.
 
@@ -40,6 +40,10 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Editar/excluir movimento | Só em caixa aberto e só `owner` | Saldo fechado não muda |
 | Datas calculadas em UTC | `America/Fortaleza` | Fuso da operação |
 | "Abertas há +7 dias" abre a lista de abertas | Abre o filtro dos 7+ dias | Mostrar o que o cartão conta |
+| Estoque editável no cadastro da peça | Definido na criação; depois só por movimentação | Editar a peça não desfaz baixa feita ao mesmo tempo |
+| Item da OS sem custo | Custo da peça copiado no lançamento e atualizado na entrega | Permitir calcular o lucro |
+| Fechamento sem conferência | Pede o dinheiro contado e registra a diferença; o saldo final não muda | Conferir a gaveta, que não inclui Pix, cartão e boleto |
+| Toda entrada é faturamento e toda saída é despesa | Aporte e Retirada ficam fora do resultado | Dinheiro do dono não é receita nem despesa |
 | Personalização do dashboard no aparelho | No navegador (`localStorage`) | Preferência de interface |
 | Impressão por HTML próprio | Impressão do navegador na tela da OS | Mesmo conteúdo |
 

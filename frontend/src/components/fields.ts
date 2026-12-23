@@ -6,4 +6,6 @@ export interface Field {
   options?: { value: string; label: string }[]
   required?: boolean
   wide?: boolean
+  /** Exibido só ao adicionar. */
+  createOnly?: boolean
 }

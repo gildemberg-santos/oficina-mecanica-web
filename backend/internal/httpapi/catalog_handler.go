@@ -58,9 +58,10 @@ type vehicleRequest struct {
 }
 
 type productRequest struct {
-	Code           string            `json:"code"`
-	Description    string            `json:"description"`
-	StockQty       float64           `json:"stockQty"`
+	Code        string `json:"code"`
+	Description string `json:"description"`
+	// StockQty é o estoque inicial, aceito só na criação.
+	StockQty       *float64          `json:"stockQty"`
 	MinStockQty    float64           `json:"minStockQty"`
 	CostCents      domain.MoneyCents `json:"costCents"`
 	SalePriceCents domain.MoneyCents `json:"salePriceCents"`
@@ -108,8 +109,15 @@ func (a *api) catalogRoutes(r chi.Router) {
 		},
 		s.GetProduct,
 		func(ctx context.Context, id string, in productRequest) (domain.Product, error) {
-			return s.SaveProduct(ctx, id, domain.Product{Code: in.Code, Description: in.Description, StockQty: in.StockQty,
-				MinStockQty: in.MinStockQty, CostCents: in.CostCents, SalePriceCents: in.SalePriceCents})
+			p := domain.Product{Code: in.Code, Description: in.Description, MinStockQty: in.MinStockQty,
+				CostCents: in.CostCents, SalePriceCents: in.SalePriceCents}
+			if in.StockQty != nil {
+				if id != "" {
+					return p, domain.Invalid("O estoque só muda por movimentação")
+				}
+				p.StockQty = *in.StockQty
+			}
+			return s.SaveProduct(ctx, id, p)
 		},
 		s.DeleteProduct)
 	crud(r, "/services",

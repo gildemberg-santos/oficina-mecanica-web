@@ -14,6 +14,10 @@ type openCashRequest struct {
 	OpeningBalanceCents domain.MoneyCents `json:"openingBalanceCents"`
 }
 
+type closeCashRequest struct {
+	CountedCashCents *domain.MoneyCents `json:"countedCashCents"`
+}
+
 type launchRequest struct {
 	WorkOrderIDs  []string `json:"workOrderIds"`
 	PaymentMethod string   `json:"paymentMethod"`
@@ -41,10 +45,10 @@ func (a *api) cashRoutes(r chi.Router) {
 		v, err := s.CashDetail(r.Context(), chi.URLParam(r, "id"))
 		respond(w, r, http.StatusOK, v, err)
 	})
-	r.Post("/cash-registers/{id}/close", func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.CloseCash(r.Context(), chi.URLParam(r, "id"))
+	r.Post("/cash-registers/{id}/close", withBody(func(w http.ResponseWriter, r *http.Request, in closeCashRequest) {
+		v, err := s.CloseCash(r.Context(), chi.URLParam(r, "id"), in.CountedCashCents)
 		respond(w, r, http.StatusOK, v, err)
-	})
+	}))
 	r.With(requireOwner).Delete("/cash-registers/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("confirm") != deleteConfirmation {
 			writeDomainError(w, r, domain.Invalid("Confirme a exclusão informando %s", deleteConfirmation))

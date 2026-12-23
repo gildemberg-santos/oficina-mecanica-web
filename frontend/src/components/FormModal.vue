@@ -13,6 +13,7 @@ const props = defineProps<{
   schema: ZodType<unknown, ZodTypeDef, unknown>
   initial: Record<string, unknown>
   submit: (value: unknown) => Promise<unknown>
+  submitLabel?: string
 }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -34,7 +35,7 @@ async function onSubmit() {
       <FormFields v-model="form" :fields="fields" :errors="errors" />
       <div class="mt-4 flex justify-end gap-2">
         <button type="button" class="btn" @click="emit('close')">Cancelar</button>
-        <button class="btn btn-primary" :disabled="busy">{{ busy ? 'Salvando...' : 'Salvar' }}</button>
+        <button class="btn btn-primary" :disabled="busy">{{ busy ? 'Salvando...' : (submitLabel ?? 'Salvar') }}</button>
       </div>
     </form>
   </ModalDialog>

@@ -13,6 +13,17 @@ type CashSummary struct {
 	EntriesCents domain.MoneyCents `json:"entriesCents"`
 	ExitsCents   domain.MoneyCents `json:"exitsCents"`
 	BalanceCents domain.MoneyCents `json:"balanceCents"`
+	// DrawerCents é o dinheiro em espécie esperado na gaveta, incluindo o saldo inicial.
+	DrawerCents domain.MoneyCents `json:"drawerCents"`
+	// ByMethod traz só as formas de pagamento movimentadas, sem o saldo inicial.
+	ByMethod []MethodSummary `json:"byMethod"`
+}
+
+type MethodSummary struct {
+	PaymentMethod string            `json:"paymentMethod"`
+	EntriesCents  domain.MoneyCents `json:"entriesCents"`
+	ExitsCents    domain.MoneyCents `json:"exitsCents"`
+	BalanceCents  domain.MoneyCents `json:"balanceCents"`
 }
 
 type CashDetail struct {
@@ -22,13 +33,30 @@ type CashDetail struct {
 }
 
 func summarize(opening domain.MoneyCents, movements []domain.CashMovement) CashSummary {
-	var s CashSummary
-	for _, m := range movements {
-		if m.Type == domain.MovementIn {
-			s.EntriesCents += m.AmountCents
-		} else {
-			s.ExitsCents += m.AmountCents
+	s := CashSummary{DrawerCents: opening, ByMethod: []MethodSummary{}}
+	for _, method := range domain.PaymentMethods {
+		sum, used := MethodSummary{PaymentMethod: method}, false
+		for _, m := range movements {
+			if m.PaymentMethod != method {
+				continue
+			}
+			used = true
+			if m.Type == domain.MovementIn {
+				sum.EntriesCents += m.AmountCents
+			} else {
+				sum.ExitsCents += m.AmountCents
+			}
 		}
+		if !used {
+			continue
+		}
+		sum.BalanceCents = sum.EntriesCents - sum.ExitsCents
+		if method == domain.PaymentCash {
+			s.DrawerCents += sum.BalanceCents
+		}
+		s.EntriesCents += sum.EntriesCents
+		s.ExitsCents += sum.ExitsCents
+		s.ByMethod = append(s.ByMethod, sum)
 	}
 	s.BalanceCents = opening + s.EntriesCents - s.ExitsCents
 	return s
@@ -94,7 +122,12 @@ func (s *Service) lockOpen(tx context.Context, id string) (domain.CashRegister, 
 	return register, err
 }
 
-func (s *Service) CloseCash(ctx context.Context, id string) (domain.CashRegister, error) {
+// CloseCash fecha o caixa e registra a diferença entre o dinheiro contado e o esperado.
+// A diferença é só informada: não altera o saldo final nem gera movimento.
+func (s *Service) CloseCash(ctx context.Context, id string, counted *domain.MoneyCents) (domain.CashRegister, error) {
+	if counted == nil || !domain.ValidMoney(*counted) {
+		return domain.CashRegister{}, domain.Invalid("Informe o dinheiro contado na gaveta")
+	}
 	err := s.store.WithTx(ctx, func(tx context.Context) error {
 		register, err := s.lockOpen(tx, id)
 		if err != nil {
@@ -104,13 +137,17 @@ func (s *Service) CloseCash(ctx context.Context, id string) (domain.CashRegister
 		if err != nil {
 			return err
 		}
-		balance := summarize(register.OpeningBalanceCents, movements).BalanceCents
+		summary := summarize(register.OpeningBalanceCents, movements)
+		closing := map[string]any{"closingBalanceCents": summary.BalanceCents, "expectedCashCents": summary.DrawerCents,
+			"countedCashCents": *counted, "differenceCents": *counted - summary.DrawerCents}
 		if err := s.store.Registers.Update(tx, repository.Filter{"_id": id}, repository.Filter{
-			"status": domain.RegisterClosed, "closedAt": s.now(), "closingBalanceCents": balance, "closedBy": domain.ActorFrom(tx).ID,
+			"status": domain.RegisterClosed, "closedAt": s.now(), "closedBy": domain.ActorFrom(tx).ID,
+			"closingBalanceCents": closing["closingBalanceCents"], "expectedCashCents": closing["expectedCashCents"],
+			"countedCashCents": closing["countedCashCents"], "differenceCents": closing["differenceCents"],
 		}); err != nil {
 			return err
 		}
-		return s.store.Audit.Insert(tx, s.auditEntry(tx, "cash_register", id, "close", nil, map[string]any{"closingBalanceCents": balance}))
+		return s.store.Audit.Insert(tx, s.auditEntry(tx, "cash_register", id, "close", nil, closing))
 	})
 	if err != nil {
 		return domain.CashRegister{}, err

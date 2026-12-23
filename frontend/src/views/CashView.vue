@@ -3,14 +3,15 @@ import { computed, onMounted, ref } from 'vue'
 import FormModal from '@/components/FormModal.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
 import type { Field } from '@/components/fields'
+import CashByMethod from '@/components/CashByMethod.vue'
 import MovementTable from '@/components/MovementTable.vue'
 import { useAction } from '@/composables/useAction'
 import { CASH_CATEGORIES, PAYMENT_LABEL } from '@/features/labels'
-import { movementSchema } from '@/features/schemas'
+import { closeCashSchema, movementSchema } from '@/features/schemas'
 import { useAuthStore } from '@/stores/auth'
 import { useCashStore } from '@/stores/useCashStore'
 import { useUiStore } from '@/stores/useUiStore'
-import type { CashMovement, MovementInput, MovementType, PaymentMethod } from '@/types/models'
+import type { CashDetail, CashMovement, MovementInput, MovementType, PaymentMethod } from '@/types/models'
 import { centsToInput, formatDate, formatMoney, parseMoney } from '@/utils/format'
 
 const store = useCashStore()
@@ -71,15 +72,19 @@ async function openCash() {
   if (cents === null) return ui.notify('Saldo inicial inválido', true)
   await run(() => store.open(cents), 'Caixa aberto')
 }
-async function closeCash(id: string) {
-  if (
-    await ui.confirm({
-      title: 'Fechar caixa',
-      message: 'O saldo final será calculado e o caixa não aceitará mais lançamentos.',
-    })
-  )
-    await run(() => store.close(id), 'Caixa fechado')
-}
+// Guarda o caixa ao abrir o formulário: após fechar, store.current já é nulo.
+const closing = ref<CashDetail | null>(null)
+const closeFields = computed<Field[]>(() => [
+  {
+    key: 'countedCashCents',
+    label: `Dinheiro contado na gaveta (esperado: ${formatMoney(closing.value?.summary.drawerCents ?? 0)})`,
+    inputmode: 'decimal',
+    required: true,
+    wide: true,
+  },
+])
+const closeCash = (value: unknown) =>
+  store.close(closing.value!.register.id, (value as { countedCashCents: number }).countedCashCents)
 async function removeRegister(id: string) {
   const ok = await ui.confirm({
     title: 'Excluir caixa',
@@ -158,14 +163,13 @@ async function launch(registerId: string) {
               {{ formatMoney(store.current.summary.balanceCents) }}
             </div>
           </div>
+          <CashByMethod class="sm:col-span-4" :summary="store.current.summary" />
           <p class="muted text-xs sm:col-span-4">Aberto em {{ formatDate(store.current.register.openedAt) }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn btn-primary" @click="editing = { movement: null }">Novo movimento</button>
           <button type="button" class="btn" @click="openPending">OS finalizadas</button>
-          <button type="button" class="btn btn-danger" @click="closeCash(store.current.register.id)">
-            Fechar caixa
-          </button>
+          <button type="button" class="btn btn-danger" @click="closing = store.current">Fechar caixa</button>
           <select v-model="filter" class="input !w-auto" aria-label="Filtrar movimentos">
             <option value="">Todos</option>
             <option value="entrada">Entradas</option>
@@ -191,6 +195,7 @@ async function launch(registerId: string) {
               <th>Fechamento</th>
               <th>Saldo inicial</th>
               <th>Saldo final</th>
+              <th>Diferença na gaveta</th>
               <th>Ações</th>
             </tr>
           </thead>
@@ -200,6 +205,9 @@ async function launch(registerId: string) {
               <td>{{ formatDate(c.closedAt) }}</td>
               <td>{{ formatMoney(c.openingBalanceCents) }}</td>
               <td>{{ formatMoney(c.closingBalanceCents) }}</td>
+              <td :class="{ 'link-danger': c.differenceCents }">
+                {{ c.differenceCents === undefined ? '-' : formatMoney(c.differenceCents) }}
+              </td>
               <td class="space-x-3 whitespace-nowrap">
                 <button type="button" class="link" @click="run(() => store.select(c.id))">Ver movimentos</button>
                 <button v-if="auth.isOwner" type="button" class="link-danger" @click="removeRegister(c.id)">
@@ -211,6 +219,7 @@ async function launch(registerId: string) {
         </table>
       </div>
       <ModalDialog v-if="store.selected" title="Movimentos do caixa" @close="store.selected = null">
+        <CashByMethod class="mb-3" :summary="store.selected.summary" />
         <MovementTable :movements="store.selected.movements" :editable="false" />
       </ModalDialog>
     </template>
@@ -223,6 +232,17 @@ async function launch(registerId: string) {
       :initial="initial"
       :submit="(v) => store.saveMovement(store.current!.register.id, editing!.movement?.id ?? null, v as MovementInput)"
       @close="editing = null"
+    />
+
+    <FormModal
+      v-if="closing"
+      title="Fechar caixa"
+      :fields="closeFields"
+      :schema="closeCashSchema"
+      :initial="{ countedCashCents: '' }"
+      :submit="closeCash"
+      submitLabel="Fechar caixa"
+      @close="closing = null"
     />
 
     <ModalDialog v-if="picking && store.current" title="OS finalizadas sem lançamento" @close="picking = false">

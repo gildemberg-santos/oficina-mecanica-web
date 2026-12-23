@@ -43,6 +43,8 @@ registro de outra empresa responde 404.
 | `products` | code, description, stockQty, minStockQty, costCents, salePriceCents | q, lowStock |
 | `services` | description, priceCents | q |
 
+`stockQty` só é aceito no `POST` (estoque inicial); no `PUT` responde 400. Depois da criação, use:
+
 `GET|POST /products/{id}/stock-movements` — `{type: entrada|saida, quantity, reason}`.
 
 ## Ordens de serviço
@@ -52,15 +54,18 @@ registro de outra empresa responde 404.
 - `POST /work-orders`, `PUT /work-orders/{id}` —
   `{clientId, vehicleId, type, mileage, notes, items:[{type, refId, quantity, unitPriceCents?}]}`.
   Cria sempre como `aberto`. OS finalizada não é editável.
-- `GET /work-orders/{id}`
+- `GET /work-orders/{id}` — itens de peça trazem `costCents` (custo unitário), definido pelo servidor
 - `PATCH /work-orders/{id}/status` — `{status, paymentMethod?}`
 - `DELETE /work-orders/{id}` (owner)
 
 ## Caixa
 
 - `GET /cash-registers` (fechados), `GET /cash-registers/current` (`null` se fechado), `GET /cash-registers/{id}`
-  — detalhe: `{register, movements, summary:{entriesCents, exitsCents, balanceCents}}`
-- `POST /cash-registers/open` `{openingBalanceCents}`, `POST /cash-registers/{id}/close`
+  — detalhe: `{register, movements, summary:{entriesCents, exitsCents, balanceCents, drawerCents,
+  byMethod:[{paymentMethod, entriesCents, exitsCents, balanceCents}]}}`. `drawerCents` = saldo inicial + dinheiro
+- `POST /cash-registers/open` `{openingBalanceCents}`
+- `POST /cash-registers/{id}/close` `{countedCashCents}` (obrigatório) — grava `expectedCashCents`,
+  `countedCashCents` e `differenceCents`; `closingBalanceCents` continua somando todas as formas
 - `DELETE /cash-registers/{id}?confirm=EXCLUIR` (owner)
 - `POST /cash-registers/{id}/movements` — `{type, category, description, amountCents, paymentMethod}`
 - `PUT|DELETE /cash-movements/{id}` (owner, caixa aberto)
@@ -69,6 +74,6 @@ registro de outra empresa responde 404.
 
 ## Dashboard e administração
 
-- `GET /dashboard/summary`
+- `GET /dashboard/summary` — faturamento e despesas ignoram as categorias Aporte e Retirada
 - `GET|POST /users`, `PUT /users/{id}` — `{name, email, password, role, active}` (owner; e-mail não muda)
 - `GET /audit-logs?entity=` — últimos 500 (owner)

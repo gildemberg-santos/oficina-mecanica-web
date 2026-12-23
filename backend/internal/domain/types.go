@@ -36,15 +36,17 @@ const (
 
 	StockIn     = "entrada"
 	StockOut    = "saida"
-	StockAdjust = "ajuste"
+	StockAdjust = "ajuste" // só em registros antigos, de quando a edição do cadastro mudava o estoque
 
-	CategoryServiceSale = "Venda de Serviço"
+	CategoryServiceSale  = "Venda de Serviço"
+	CategoryWithdrawal   = "Retirada"
+	CategoryContribution = "Aporte"
 )
 
 var (
 	Statuses        = []string{StatusOpen, StatusInProgress, StatusWaiting, StatusReady, StatusDelivered, StatusCancelled}
 	PaymentMethods  = []string{PaymentCash, "credito", "debito", "pix", "boleto"}
-	CashCategories  = []string{CategoryServiceSale, "Venda de Peça", "Pagamento OS", "Despesa Operacional", "Compra de Peças", "Retirada", "Outros"}
+	CashCategories  = []string{CategoryServiceSale, "Venda de Peça", "Pagamento OS", "Despesa Operacional", "Compra de Peças", CategoryWithdrawal, CategoryContribution, "Outros"}
 	PendingStatuses = []string{StatusOpen, StatusInProgress, StatusWaiting}
 
 	transitions = map[string][]string{
@@ -57,6 +59,12 @@ var (
 
 // CanTransition informa se a OS pode passar de from para to.
 func CanTransition(from, to string) bool { return slices.Contains(transitions[from], to) }
+
+// AffectsResult informa se a categoria conta como faturamento ou despesa. Aporte e
+// retirada movem o caixa, mas são dinheiro do dono, não resultado da oficina.
+func AffectsResult(category string) bool {
+	return category != CategoryContribution && category != CategoryWithdrawal
+}
 
 // IsFinal informa se a OS não pode mais ser alterada.
 func IsFinal(status string) bool { return status == StatusDelivered || status == StatusCancelled }
@@ -162,6 +170,8 @@ type WorkOrderItem struct {
 	Quantity       float64    `bson:"quantity" json:"quantity"`
 	UnitPriceCents MoneyCents `bson:"unitPriceCents" json:"unitPriceCents"`
 	TotalCents     MoneyCents `bson:"totalCents" json:"totalCents"`
+	// CostCents é o custo unitário da peça; ausente em serviços e em OS antigas.
+	CostCents *MoneyCents `bson:"costCents,omitempty" json:"costCents,omitempty"`
 }
 
 type WorkOrder struct {
@@ -192,8 +202,12 @@ type CashRegister struct {
 	ClosedAt            *time.Time `bson:"closedAt" json:"closedAt"`
 	OpeningBalanceCents MoneyCents `bson:"openingBalanceCents" json:"openingBalanceCents"`
 	ClosingBalanceCents MoneyCents `bson:"closingBalanceCents" json:"closingBalanceCents"`
-	OpenedBy            string     `bson:"openedBy" json:"openedBy"`
-	ClosedBy            string     `bson:"closedBy" json:"closedBy"`
+	// Conferência da gaveta no fechamento; ausente em caixas abertos ou antigos.
+	ExpectedCashCents *MoneyCents `bson:"expectedCashCents,omitempty" json:"expectedCashCents,omitempty"`
+	CountedCashCents  *MoneyCents `bson:"countedCashCents,omitempty" json:"countedCashCents,omitempty"`
+	DifferenceCents   *MoneyCents `bson:"differenceCents,omitempty" json:"differenceCents,omitempty"`
+	OpenedBy          string      `bson:"openedBy" json:"openedBy"`
+	ClosedBy          string      `bson:"closedBy" json:"closedBy"`
 }
 
 type CashMovement struct {

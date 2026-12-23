@@ -210,10 +210,12 @@ func (s *Service) build(ctx context.Context, in WorkOrderInput, previous []domai
 			return o, domain.Invalid("Tipo de item inválido")
 		case i >= 0:
 			item.Description, item.UnitPriceCents = previous[i].Description, previous[i].UnitPriceCents
+			item.CostCents = previous[i].CostCents
 		case it.Type == domain.ItemProduct:
 			var p domain.Product
 			p, err = s.store.Products.Get(ctx, it.RefID)
 			item.Description, item.UnitPriceCents = p.Description, p.SalePriceCents
+			item.CostCents = &p.CostCents
 		default:
 			var sv domain.Service
 			sv, err = s.store.Services.Get(ctx, it.RefID)
@@ -319,6 +321,7 @@ func (s *Service) ChangeStatus(ctx context.Context, id, status, paymentMethod st
 			if err := s.applyDelivery(tx, o, paymentMethod, now); err != nil {
 				return err
 			}
+			set["items"] = o.Items
 		}
 		// O filtro pelo status anterior impede que duas requisições apliquem os efeitos.
 		if err := s.store.Orders.Update(tx, repository.Filter{"_id": id, "status": o.Status}, set); err != nil {
@@ -333,6 +336,7 @@ func (s *Service) ChangeStatus(ctx context.Context, id, status, paymentMethod st
 	return s.GetWorkOrder(ctx, id)
 }
 
+// applyDelivery lança a OS no caixa, baixa o estoque e fixa em o.Items o custo vigente das peças.
 func (s *Service) applyDelivery(tx context.Context, o domain.WorkOrder, paymentMethod string, now time.Time) error {
 	if len(o.Items) == 0 {
 		return nil
@@ -346,14 +350,18 @@ func (s *Service) applyDelivery(tx context.Context, o domain.WorkOrder, paymentM
 	if err := s.insertOrderMovement(tx, register.ID, o, paymentMethod, now); err != nil {
 		return err
 	}
-	for _, item := range o.Items {
+	for i, item := range o.Items {
 		if item.Type != domain.ItemProduct {
 			continue
 		}
-		err := s.store.AdjustStock(tx, item.RefID, -item.Quantity, now)
+		p, err := s.store.Products.Get(tx, item.RefID)
 		if errors.Is(err, domain.ErrNotFound) {
 			continue // produto excluído do cadastro: não há estoque a baixar
 		} else if err != nil {
+			return err
+		}
+		o.Items[i].CostCents = &p.CostCents
+		if err := s.store.AdjustStock(tx, item.RefID, -item.Quantity, now); err != nil {
 			return err
 		}
 		if err := s.store.Stock.Insert(tx, domain.StockMovement{ID: s.newID(), ProductID: item.RefID, Type: domain.StockOut,

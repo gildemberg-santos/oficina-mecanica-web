@@ -26,6 +26,14 @@ async function add(page: Page, path: string, button: string, fields: Record<stri
   await expect(dialog).toBeHidden()
 }
 
+async function closeCash(page: Page, counted: string) {
+  await page.getByRole('button', { name: 'Fechar caixa' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('[name="countedCashCents"]').fill(counted)
+  await dialog.getByRole('button', { name: 'Fechar caixa' }).click()
+  await expect(dialog).toBeHidden()
+}
+
 test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) => {
   // O administrador da plataforma cadastra a empresa; o dono dela faz o restante.
   await login(page, email, 'Empresas')
@@ -53,10 +61,7 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
     .getByRole('button', { name: 'Abrir caixa' })
     .or(page.getByRole('button', { name: 'Novo movimento' }))
     .waitFor()
-  if (await page.getByRole('button', { name: 'Fechar caixa' }).isVisible()) {
-    await page.getByRole('button', { name: 'Fechar caixa' }).click()
-    await page.getByRole('button', { name: 'Confirmar' }).click()
-  }
+  if (await page.getByRole('button', { name: 'Fechar caixa' }).isVisible()) await closeCash(page, '0')
   await page.locator('[name="opening"]').fill('100,00')
   await page.getByRole('button', { name: 'Abrir caixa' }).click()
   await expect(page.getByTestId('balance')).toContainText('100,00')
@@ -76,9 +81,20 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await expect(page.getByTestId('balance')).toContainText('135,00')
   await page.goto('/products')
   await expect(page.getByRole('row', { name: new RegExp(`Filtro ${run}`) })).toContainText('9')
+  // A edição da peça não mostra nem altera o estoque.
+  await page.getByRole('button', { name: 'Editar' }).click()
+  const editDialog = page.getByRole('dialog')
+  await expect(editDialog.locator('[name="stockQty"]')).toHaveCount(0)
+  await editDialog.locator('[name="salePriceCents"]').fill('40,00')
+  await editDialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(editDialog).toBeHidden()
+  await expect(page.getByRole('row', { name: new RegExp(`Filtro ${run}`) })).toContainText('40,00')
+  await expect(page.getByRole('row', { name: new RegExp(`Filtro ${run}`) })).toContainText('9')
 
   await page.goto('/cash')
-  await page.getByRole('button', { name: 'Fechar caixa' }).click()
-  await page.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByTestId('drawer')).toContainText('135,00')
+  await closeCash(page, '130,00')
   await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Histórico' }).click()
+  await expect(page.getByRole('cell', { name: '-R$\u00a05,00' })).toBeVisible()
 })

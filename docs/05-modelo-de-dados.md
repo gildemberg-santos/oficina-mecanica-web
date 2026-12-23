@@ -15,11 +15,15 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `products` | code, description, stockQty, minStockQty, costCents, salePriceCents | — |
 | `services` | description, priceCents | — |
 | `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, closedAt, deletedAt | (companyId, number) único; clientId; status |
-| `cash_registers` | status, openingBalanceCents, closingBalanceCents, openedAt, closedAt | um `status=open` por empresa |
+| `cash_registers` | status, openingBalanceCents, closingBalanceCents, expectedCashCents, countedCashCents, differenceCents, openedAt, closedAt | um `status=open` por empresa |
 | `cash_movements` | cashRegisterId, type, category, amountCents, paymentMethod, workOrderId | cashRegisterId; createdAt; workOrderId único |
-| `stock_movements` | productId, type (`entrada`, `saida`, `ajuste`), quantity, reason | productId |
+| `stock_movements` | productId, type (`entrada`, `saida`; `ajuste` só em registros antigos), quantity, reason | productId |
 | `audit_logs` | entity, entityId, action, actorId, before, after | createdAt |
 | `counters` | seq (`_id` = empresa:nome) | — |
 
 Item da OS: `type` (`produto`/`servico`), `refId`, `description`, `quantity`, `unitPriceCents`,
-`totalCents`. Descrição e preço são copiados do cadastro no lançamento.
+`totalCents`, `costCents`. Descrição, preço e custo são copiados do cadastro no lançamento; na
+entrega o custo é atualizado para o vigente. `costCents` é unitário e não existe em serviços nem em
+OS entregues antes do campo.
+
+Os campos de conferência do caixa não existem em caixas abertos nem nos fechados antes deles.

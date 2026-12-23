@@ -24,6 +24,7 @@ export const CASH_CATEGORIES = [
   'Despesa Operacional',
   'Compra de Peças',
   'Retirada',
+  'Aporte',
   'Outros',
 ]
 
