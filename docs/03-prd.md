@@ -11,7 +11,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 | Cadastrar, desativar empresas e redefinir senha de owner | ✔ | — | — |
 | Cadastros, OS, abrir/fechar caixa, lançar movimento | — | ✔ | ✔ |
 | Excluir OS, excluir caixa, editar/excluir movimento | — | ✔ | — |
-| Usuários e auditoria da empresa | — | ✔ | — |
+| Usuários, taxas de cartão e auditoria da empresa | — | ✔ | — |
 
 ## Requisitos
 
@@ -19,6 +19,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 - Dinheiro em centavos inteiros.
 - Entrega de OS atômica e aplicada uma única vez.
 - Orçamento com validade e aprovação total ou por item, convertido em OS.
+- Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
 - Uso em desktop e celular, em português, com modo escuro.
 - Auditoria das mutações sem dados pessoais.
 - Várias empresas, sem acesso aos dados umas das outras. Cada login pertence a uma só.

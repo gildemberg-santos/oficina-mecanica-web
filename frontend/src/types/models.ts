@@ -19,6 +19,12 @@ export interface Company {
   phone: string
   address: string
   active: boolean
+  /** Taxas da maquininha em centésimos de por cento (250 = 2,50%). */
+  cardFees: CardFees
+}
+export interface CardFees {
+  creditBps: number
+  debitBps: number
 }
 /** Usuário autenticado; o administrador da plataforma não tem empresa. */
 export interface Account {
@@ -100,6 +106,39 @@ export interface WorkOrder {
   expired: boolean
   decision?: BudgetDecision
   refusedItems?: WorkOrderItem[]
+  paidCents: number
+  balanceCents: number
+  /** Parte do saldo que não está em parcelas. */
+  uncoveredCents: number
+  payments?: CashMovement[]
+  receivables?: Receivable[]
+}
+export type ReceivableStatus = 'aberta' | 'vencida' | 'paga'
+export interface Receivable {
+  id: string
+  workOrderId: string
+  orderNumber: number
+  clientName: string
+  installment: number
+  count: number
+  dueDate: string
+  amountCents: number
+  receivedCents: number
+  balanceCents: number
+  status: ReceivableStatus
+}
+export interface PaymentInput {
+  amountCents: number
+  paymentMethod: PaymentMethod
+}
+export interface InstallmentInput {
+  dueDate: string
+  amountCents: number
+}
+/** Divisão do saldo da OS na entrega. */
+export interface SettlementInput {
+  payments: PaymentInput[]
+  installments: InstallmentInput[]
 }
 /** Itens aceitos, pela posição na OS; updatedAt é a versão avaliada pelo cliente. */
 export interface ApprovalInput {
@@ -137,6 +176,8 @@ export interface CashMovement {
   amountCents: number
   paymentMethod: PaymentMethod
   createdAt: string
+  workOrderId?: string
+  feeOf?: string
 }
 export type MovementInput = Pick<CashMovement, 'type' | 'category' | 'description' | 'amountCents' | 'paymentMethod'>
 export interface MethodSummary {
@@ -171,6 +212,8 @@ export interface Dashboard {
   revenueMonthCents: number
   expensesMonthCents: number
   averageTicketCents: number
+  receivableCents: number
+  overdueCents: number
   cashBalanceCents: number
   clientsToday: number
   totalClients: number

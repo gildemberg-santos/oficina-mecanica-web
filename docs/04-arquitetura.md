@@ -24,8 +24,9 @@ página para descartar os dados em memória.
 - Entrega de OS, operações de caixa e ajustes de estoque usam transações
   ([ADR 0001](adr/0001-transacoes-replica-set.md)).
 - Operações concorrentes sobre o caixa travam o documento do caixa dentro da transação.
-- Índices únicos garantem: um caixa aberto e número de OS único por empresa, um lançamento por OS e
-  e-mail único.
+- Receber trava o caixa aberto, o que põe os recebimentos da empresa em fila: dois simultâneos não
+  passam do saldo ([ADR 0005](adr/0005-contas-a-receber.md)).
+- Índices únicos garantem: um caixa aberto e número de OS único por empresa e e-mail único.
   A API não sobe se os índices falharem.
 
 ## Dinheiro e quantidade

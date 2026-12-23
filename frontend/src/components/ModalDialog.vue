@@ -12,7 +12,7 @@ onUnmounted(() => previous?.focus())
 </script>
 
 <template>
-  <div class="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
+  <div class="fixed inset-0 z-40 !m-0 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
     <div
       ref="panel"
       class="card my-8 w-full max-w-lg"

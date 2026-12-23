@@ -7,7 +7,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 
 | Coleção | Campos principais | Índices |
 |---|---|---|
-| `companies` | name, document, phone, address, active | — |
+| `companies` | name, document, phone, address, active, cardFees{creditBps, debitBps} | — |
 | `users` | name, email, passwordHash, role, active | email único |
 | `sessions` | userId, tokenHash, csrfHash, expiresAt, idleExpiresAt | tokenHash único; TTL em expiresAt |
 | `clients` | name, document, phone, whatsapp, email, address | name |
@@ -16,7 +16,8 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `services` | description, priceCents | — |
 | `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], closedAt, deletedAt | (companyId, number) único; clientId; status |
 | `cash_registers` | status, openingBalanceCents, closingBalanceCents, expectedCashCents, countedCashCents, differenceCents, openedAt, closedAt | um `status=open` por empresa |
-| `cash_movements` | cashRegisterId, type, category, amountCents, paymentMethod, workOrderId | cashRegisterId; createdAt; workOrderId único |
+| `cash_movements` | cashRegisterId, type, category, amountCents, paymentMethod, workOrderId, receivableId, feeOf | cashRegisterId; createdAt; workOrderId; receivableId; feeOf |
+| `receivables` | workOrderId, orderNumber, clientId, installment, count, dueDate, amountCents | workOrderId; dueDate |
 | `stock_movements` | productId, type (`entrada`, `saida`; `ajuste` só em registros antigos), quantity, reason | productId |
 | `audit_logs` | entity, entityId, action, actorId, before, after | createdAt |
 | `counters` | seq (`_id` = empresa:nome) | — |
@@ -25,6 +26,10 @@ Item da OS: `type` (`produto`/`servico`), `refId`, `description`, `quantity`, `u
 `totalCents`, `costCents`. Descrição, preço e custo são copiados do cadastro no lançamento; na
 entrega o custo é atualizado para o vigente. `costCents` é unitário e não existe em serviços nem em
 OS entregues antes do campo.
+
+Valor pago não é gravado: soma-se `cash_movements` por `workOrderId` (OS) ou `receivableId` (parcela);
+`saida` com `workOrderId` é devolução. `feeOf` liga a taxa de cartão ao pagamento. `dueDate` é uma data
+sem hora. Taxas em centésimos de por cento.
 
 `validUntil` é uma data sem hora (`AAAA-MM-DD`) no fuso da operação, só de orçamentos.
 `decision`: `result` (`aprovado`, `aprovado_parcial`, `recusado`), `at`, `by`, `note`,

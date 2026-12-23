@@ -34,8 +34,10 @@ const emit = defineEmits<{ edit: [movement: CashMovement]; remove: [id: string] 
             {{ m.type === 'entrada' ? '+' : '-' }}{{ formatMoney(m.amountCents) }}
           </td>
           <td v-if="editable" class="space-x-3 whitespace-nowrap">
-            <button type="button" class="link" @click="emit('edit', m)">Editar</button>
-            <button type="button" class="link-danger" @click="emit('remove', m.id)">Excluir</button>
+            <button v-if="!m.workOrderId && !m.feeOf" type="button" class="link" @click="emit('edit', m)">
+              Editar
+            </button>
+            <button v-if="!m.feeOf" type="button" class="link-danger" @click="emit('remove', m.id)">Excluir</button>
           </td>
         </tr>
       </tbody>

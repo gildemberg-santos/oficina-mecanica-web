@@ -190,16 +190,17 @@ type Store struct {
 	Sessions  Collection[domain.Session]
 
 	// Da empresa do contexto.
-	Members   Collection[domain.User]
-	Clients   Collection[domain.Client]
-	Vehicles  Collection[domain.Vehicle]
-	Products  Collection[domain.Product]
-	Services  Collection[domain.Service]
-	Orders    Collection[domain.WorkOrder]
-	Registers Collection[domain.CashRegister]
-	Movements Collection[domain.CashMovement]
-	Stock     Collection[domain.StockMovement]
-	Audit     Collection[domain.AuditLog]
+	Members     Collection[domain.User]
+	Clients     Collection[domain.Client]
+	Vehicles    Collection[domain.Vehicle]
+	Products    Collection[domain.Product]
+	Services    Collection[domain.Service]
+	Orders      Collection[domain.WorkOrder]
+	Registers   Collection[domain.CashRegister]
+	Movements   Collection[domain.CashMovement]
+	Stock       Collection[domain.StockMovement]
+	Receivables Collection[domain.Receivable]
+	Audit       Collection[domain.AuditLog]
 }
 
 func global[T any](db *mongo.Database, name string) Collection[T] {
@@ -212,20 +213,21 @@ func scoped[T any](db *mongo.Database, name string) Collection[T] {
 
 func NewStore(db *mongo.Database) *Store {
 	return &Store{
-		db:        db,
-		Companies: global[domain.Company](db, "companies"),
-		Users:     global[domain.User](db, "users"),
-		Sessions:  global[domain.Session](db, "sessions"),
-		Members:   scoped[domain.User](db, "users"),
-		Clients:   scoped[domain.Client](db, "clients"),
-		Vehicles:  scoped[domain.Vehicle](db, "vehicles"),
-		Products:  scoped[domain.Product](db, "products"),
-		Services:  scoped[domain.Service](db, "services"),
-		Orders:    scoped[domain.WorkOrder](db, "work_orders"),
-		Registers: scoped[domain.CashRegister](db, "cash_registers"),
-		Movements: scoped[domain.CashMovement](db, "cash_movements"),
-		Stock:     scoped[domain.StockMovement](db, "stock_movements"),
-		Audit:     scoped[domain.AuditLog](db, "audit_logs"),
+		db:          db,
+		Companies:   global[domain.Company](db, "companies"),
+		Users:       global[domain.User](db, "users"),
+		Sessions:    global[domain.Session](db, "sessions"),
+		Members:     scoped[domain.User](db, "users"),
+		Clients:     scoped[domain.Client](db, "clients"),
+		Vehicles:    scoped[domain.Vehicle](db, "vehicles"),
+		Products:    scoped[domain.Product](db, "products"),
+		Services:    scoped[domain.Service](db, "services"),
+		Orders:      scoped[domain.WorkOrder](db, "work_orders"),
+		Registers:   scoped[domain.CashRegister](db, "cash_registers"),
+		Movements:   scoped[domain.CashMovement](db, "cash_movements"),
+		Stock:       scoped[domain.StockMovement](db, "stock_movements"),
+		Receivables: scoped[domain.Receivable](db, "receivables"),
+		Audit:       scoped[domain.AuditLog](db, "audit_logs"),
 	}
 }
 
@@ -343,11 +345,13 @@ func (s *Store) EnsureIndexes(ctx context.Context) error {
 		s.Movements.col: {
 			{Keys: keys("cashRegisterId")},
 			{Keys: keys("createdAt")},
-			{Keys: bson.D{{Key: "workOrderId", Value: 1}}, Options: unique().
-				SetPartialFilterExpression(bson.M{"workOrderId": bson.M{"$exists": true}})},
+			{Keys: keys("workOrderId")},
+			{Keys: keys("receivableId")},
+			{Keys: keys("feeOf")},
 		},
-		s.Stock.col: {{Keys: keys("productId")}},
-		s.Audit.col: {{Keys: keys("createdAt")}},
+		s.Receivables.col: {{Keys: keys("workOrderId")}, {Keys: keys("dueDate")}},
+		s.Stock.col:       {{Keys: keys("productId")}},
+		s.Audit.col:       {{Keys: keys("createdAt")}},
 	}
 	for col, models := range indexes {
 		if _, err := col.Indexes().CreateMany(ctx, models); err != nil {

@@ -23,6 +23,8 @@ type Dashboard struct {
 	RevenueMonthCents        domain.MoneyCents `json:"revenueMonthCents"`
 	ExpensesMonthCents       domain.MoneyCents `json:"expensesMonthCents"`
 	AverageTicketCents       domain.MoneyCents `json:"averageTicketCents"`
+	ReceivableCents          domain.MoneyCents `json:"receivableCents"`
+	OverdueCents             domain.MoneyCents `json:"overdueCents"`
 	CashBalanceCents         domain.MoneyCents `json:"cashBalanceCents"`
 	ClientsToday             int64             `json:"clientsToday"`
 	TotalClients             int64             `json:"totalClients"`
@@ -99,6 +101,10 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 			continue
 		}
 		at := m.CreatedAt
+		// Devolução desfaz um recebimento: reduz o faturamento em vez de virar despesa.
+		if m.Type == domain.MovementOut && m.Category == domain.CategoryRefund {
+			m.Type, m.AmountCents = domain.MovementIn, -m.AmountCents
+		}
 		if m.Type == domain.MovementOut {
 			if !at.Before(month) {
 				d.ExpensesMonthCents += m.AmountCents
@@ -113,6 +119,17 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		}
 		if !at.Before(month) {
 			d.RevenueMonthCents += m.AmountCents
+		}
+	}
+
+	receivables, err := s.ListReceivables(ctx, ReceivableFilter{Status: receivablePending})
+	if err != nil {
+		return d, err
+	}
+	for _, r := range receivables {
+		d.ReceivableCents += r.BalanceCents
+		if r.Status == domain.ReceivableOverdue {
+			d.OverdueCents += r.BalanceCents
 		}
 	}
 

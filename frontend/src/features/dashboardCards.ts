@@ -52,6 +52,21 @@ export const CARDS: Card[] = [
     to: orders('status=entregue'),
   },
   {
+    key: 'receivableCents',
+    label: 'A receber',
+    section: 'financeiro',
+    money: true,
+    to: to('/receivables'),
+  },
+  {
+    key: 'overdueCents',
+    label: 'Em atraso',
+    section: 'financeiro',
+    money: true,
+    alert: positive,
+    to: to('/receivables?status=vencida'),
+  },
+  {
     key: 'cashBalanceCents',
     label: 'Saldo caixa',
     section: 'financeiro',

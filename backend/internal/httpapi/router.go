@@ -72,12 +72,17 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 				a.catalogRoutes(r)
 				a.workOrderRoutes(r)
 				a.cashRoutes(r)
+				a.receivableRoutes(r)
 				r.Get("/dashboard/summary", func(w http.ResponseWriter, r *http.Request) {
 					v, err := svc.Dashboard(r.Context())
 					respond(w, r, http.StatusOK, v, err)
 				})
 				r.Group(func(r chi.Router) {
 					r.Use(requireOwner)
+					r.Put("/company/card-fees", withBody(func(w http.ResponseWriter, r *http.Request, in domain.CardFees) {
+						v, err := svc.SetCardFees(r.Context(), in)
+						respond(w, r, http.StatusOK, v, err)
+					}))
 					r.Get("/users", func(w http.ResponseWriter, r *http.Request) {
 						v, err := svc.ListUsers(r.Context())
 						respond(w, r, http.StatusOK, v, err)

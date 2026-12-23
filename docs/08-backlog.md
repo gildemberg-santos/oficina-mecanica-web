@@ -9,6 +9,7 @@
 - Estoque só por movimentação, custo da peça na OS, conferência da gaveta e resultado sem aportes e
   retiradas.
 - Orçamento com validade, aprovação total ou por item e conversão em OS.
+- Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
@@ -27,12 +28,12 @@ Os itens com * mudam regras do `AGENTS.md`.
 
 Gestão:
 
-1. Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.*
-2. Contas a pagar com vencimento e recorrência.
-3. Mecânico responsável, produtividade e comissão.
-4. Histórico do veículo e do cliente; quilometragem da OS atualiza o veículo.
-5. Fornecedores e compras; aviso de falta de peça na OS; tela do histórico de estoque.
-6. Relatórios de lucro e de peças e serviços mais vendidos, com exportação em CSV.
+1. Contas a pagar com vencimento e recorrência.
+2. Mecânico responsável, produtividade e comissão.
+3. Histórico do veículo e do cliente; quilometragem da OS atualiza o veículo.
+4. Fornecedores e compras; aviso de falta de peça na OS; tela do histórico de estoque.
+5. Relatórios de lucro e de peças e serviços mais vendidos, com exportação em CSV.
+- Baixa de parcela perdida, juros e multa por atraso; taxa de crédito por número de parcelas.
 
 Atendimento:
 

@@ -22,6 +22,7 @@ const router = createRouter({
         { path: 'products', component: () => import('@/views/ProductsView.vue') },
         { path: 'services', component: () => import('@/views/ServicesView.vue') },
         { path: 'cash', component: () => import('@/views/CashView.vue') },
+        { path: 'receivables', component: () => import('@/views/ReceivablesView.vue') },
         { path: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { any: true } },
       ],
     },

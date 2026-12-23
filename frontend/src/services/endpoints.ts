@@ -3,12 +3,16 @@ import type {
   ApprovalInput,
   Company,
   AuditLog,
+  CardFees,
   CashDetail,
   CashRegister,
   Dashboard,
   MovementInput,
+  PaymentInput,
   PaymentMethod,
   Product,
+  Receivable,
+  SettlementInput,
   User,
   WorkOrder,
   WorkOrderInput,
@@ -20,6 +24,7 @@ export const authApi = {
   login: (email: string, password: string) => api<Account>('/auth/login', 'POST', { email, password }),
   logout: () => api<void>('/auth/logout', 'POST'),
   me: () => api<Account>('/auth/me'),
+  setCardFees: (body: CardFees) => api<Company>('/company/card-fees', 'PUT', body),
 }
 
 export function crudApi<T>(path: string) {
@@ -43,8 +48,10 @@ export const workOrdersApi = {
   get: (id: string) => api<WorkOrder>(`/work-orders/${id}`),
   create: (body: WorkOrderInput) => api<WorkOrder>('/work-orders', 'POST', body),
   update: (id: string, body: WorkOrderInput) => api<WorkOrder>(`/work-orders/${id}`, 'PUT', body),
-  changeStatus: (id: string, status: WorkOrderStatus, paymentMethod?: PaymentMethod) =>
-    api<WorkOrder>(`/work-orders/${id}/status`, 'PATCH', { status, paymentMethod }),
+  changeStatus: (id: string, status: WorkOrderStatus, settlement?: SettlementInput) =>
+    api<WorkOrder>(`/work-orders/${id}/status`, 'PATCH', { status, ...settlement }),
+  pay: (id: string, body: PaymentInput) => api<WorkOrder>(`/work-orders/${id}/payments`, 'POST', body),
+  refund: (id: string, body: PaymentInput) => api<WorkOrder>(`/work-orders/${id}/refunds`, 'POST', body),
   approve: (id: string, body: ApprovalInput) => api<WorkOrder>(`/work-orders/${id}/approve`, 'POST', body),
   refuse: (id: string, note: string) => api<WorkOrder>(`/work-orders/${id}/refuse`, 'POST', { note }),
   remove: (id: string) => api<void>(`/work-orders/${id}`, 'DELETE'),
@@ -64,6 +71,12 @@ export const cashApi = {
   pendingOrders: () => api<WorkOrder[]>('/cash-registers/pending-work-orders'),
   launchOrders: (id: string, workOrderIds: string[], paymentMethod: PaymentMethod) =>
     api<void>(`/cash-registers/${id}/work-orders`, 'POST', { workOrderIds, paymentMethod }),
+}
+
+export const receivablesApi = {
+  list: (params: object) => api<Receivable[]>(`/receivables${query(params)}`),
+  receive: (id: string, body: PaymentInput) => api<Receivable>(`/receivables/${id}/payments`, 'POST', body),
+  reschedule: (id: string, dueDate: string) => api<Receivable>(`/receivables/${id}`, 'PUT', { dueDate }),
 }
 
 export const dashboardApi = { summary: () => api<Dashboard>('/dashboard/summary') }

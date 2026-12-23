@@ -2,21 +2,15 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BudgetApproval from '@/components/BudgetApproval.vue'
+import DeliveryDialog from '@/components/DeliveryDialog.vue'
+import OrderPayments from '@/components/OrderPayments.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { useAction } from '@/composables/useAction'
-import {
-  DECISION_LABEL,
-  isFinal,
-  isPendingBudget,
-  ITEM_LABEL,
-  PAYMENT_LABEL,
-  STATUS_ACTIONS,
-  TYPE_LABEL,
-} from '@/features/labels'
+import { DECISION_LABEL, isFinal, isPendingBudget, ITEM_LABEL, STATUS_ACTIONS, TYPE_LABEL } from '@/features/labels'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/useUiStore'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
-import type { PaymentMethod, WorkOrderStatus } from '@/types/models'
+import type { SettlementInput, WorkOrderStatus } from '@/types/models'
 import { formatDate, formatDay, formatMoney, formatPlate, formatQuantity } from '@/utils/format'
 
 const route = useRoute()
@@ -26,7 +20,7 @@ const auth = useAuthStore()
 const ui = useUiStore()
 const { busy, run } = useAction()
 const id = String(route.params.id)
-const paymentMethod = ref<PaymentMethod>('dinheiro')
+const delivering = ref(false)
 const order = computed(() => store.current)
 const pendingBudget = computed(() => !!order.value && isPendingBudget(order.value))
 const actions = computed(() =>
@@ -35,7 +29,15 @@ const actions = computed(() =>
 
 onMounted(() => store.open(id))
 
-const change = (status: WorkOrderStatus) => run(() => store.changeStatus(id, status, paymentMethod.value))
+const change = (status: WorkOrderStatus) => run(() => store.changeStatus(id, status))
+// Com saldo a acertar, a entrega pergunta como o cliente vai pagar.
+function advance(status: WorkOrderStatus) {
+  if (status === 'entregue' && order.value!.balanceCents > 0) delivering.value = true
+  else void change(status)
+}
+async function deliver(settlement: SettlementInput) {
+  if (await run(() => store.changeStatus(id, 'entregue', settlement), 'Veículo entregue')) delivering.value = false
+}
 const approve = (approvedItems: number[], note: string) =>
   run(() => store.approve(id, { approvedItems, note, updatedAt: order.value!.updatedAt }), 'Orçamento aprovado')
 async function refuse(note: string) {
@@ -43,8 +45,11 @@ async function refuse(note: string) {
   if (ok) await run(() => store.refuse(id, note), 'Orçamento recusado')
 }
 async function cancel() {
-  if (await ui.confirm({ title: 'Cancelar OS', message: 'Tem certeza que deseja cancelar esta ordem de serviço?' }))
-    await change('cancelado')
+  const paid = order.value!.paidCents
+  const message = paid
+    ? `O cliente já pagou ${formatMoney(paid)}. O valor fica no caixa; use "Devolver" se for devolvê-lo.`
+    : 'Tem certeza que deseja cancelar esta ordem de serviço?'
+  if (await ui.confirm({ title: 'Cancelar OS', message })) await change('cancelado')
 }
 async function remove() {
   const ok = await ui.confirm({
@@ -148,22 +153,25 @@ const print = () => window.print()
       Aprovação do cliente: ______________________________ Data: ____/____/______
     </p>
 
+    <OrderPayments v-if="!pendingBudget" :order="order" />
+    <DeliveryDialog
+      v-if="delivering"
+      :balance="order.balanceCents"
+      :busy="busy"
+      @submit="deliver"
+      @close="delivering = false"
+    />
+
     <div v-if="order.notes" class="card whitespace-pre-line text-sm">{{ order.notes }}</div>
 
     <div class="no-print flex flex-wrap items-end gap-2">
-      <label v-if="order.status === 'pronto'" class="text-sm"
-        >Forma de pagamento
-        <select v-model="paymentMethod" class="input">
-          <option v-for="(label, value) in PAYMENT_LABEL" :key="value" :value="value">{{ label }}</option>
-        </select>
-      </label>
       <button
         v-for="a in actions"
         :key="a.to"
         type="button"
         class="btn btn-primary"
         :disabled="busy"
-        @click="change(a.to)"
+        @click="advance(a.to)"
       >
         {{ a.label }}
       </button>

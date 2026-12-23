@@ -10,6 +10,8 @@ import (
 
 // Casos de uso do administrador da plataforma. Ele não acessa os dados das empresas.
 
+const maxCardFeeBps = 5000
+
 type CompanyInput struct {
 	Name     string `json:"name"`
 	Document string `json:"document"`
@@ -103,6 +105,28 @@ func (s *Service) UpdateCompany(ctx context.Context, id string, in UpdateCompany
 		}
 	}
 	s.audit(ctx, "company", id, "update", nil, map[string]any{"active": *in.Active})
+	return s.store.Companies.Get(ctx, id)
+}
+
+// SetCardFees altera as taxas da empresa do usuário; valem para os próximos recebimentos.
+func (s *Service) SetCardFees(ctx context.Context, fees domain.CardFees) (domain.Company, error) {
+	for _, bps := range []int64{fees.CreditBps, fees.DebitBps} {
+		if bps < 0 || bps > maxCardFeeBps {
+			return domain.Company{}, domain.Invalid("A taxa deve ficar entre 0%% e 50%%")
+		}
+	}
+	id := domain.ActorFrom(ctx).CompanyID
+	before, err := s.store.Companies.Get(ctx, id)
+	if err != nil {
+		return before, err
+	}
+	if err := s.store.Companies.Update(ctx, repository.Filter{"_id": id}, repository.Filter{"cardFees": fees, "updatedAt": s.now()}); err != nil {
+		return before, err
+	}
+	snapshot := func(f domain.CardFees) map[string]any {
+		return map[string]any{"creditBps": f.CreditBps, "debitBps": f.DebitBps}
+	}
+	s.audit(ctx, "company", id, "card_fees", snapshot(before.CardFees), snapshot(fees))
 	return s.store.Companies.Get(ctx, id)
 }
 

@@ -15,13 +15,18 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	delivered := e.order(cl, product(p, 1))
 	e.toReady(delivered)
 	e.do("PATCH", "/work-orders/"+delivered+"/status", M{"status": "entregue"}, 200)
+	credit := e.order(cl, product(p, 1))
+	e.toReady(credit)
+	installments := e.do("PATCH", "/work-orders/"+credit+"/status", M{"status": "entregue",
+		"installments": []M{{"dueDate": day(30), "amountCents": 100}}}, 200)["receivables"].([]any)
+	receivable := installments[0].(M)["id"].(string)
 	user := e.do("GET", "/auth/me", nil, 200)["id"].(string)
 
 	e.admin.company("Oficina B", "b@example.com")
 	b := login(t, e.url, "b@example.com")
 	b.t = t
 
-	for _, path := range []string{"/clients", "/vehicles", "/products", "/services", "/work-orders", "/cash-registers",
+	for _, path := range []string{"/clients", "/vehicles", "/products", "/services", "/work-orders", "/cash-registers", "/receivables",
 		"/cash-registers/pending-work-orders", "/products/" + p + "/stock-movements"} {
 		if n := len(b.list(path)); n != 0 {
 			t.Errorf("%s: %d registros de outra empresa", path, n)
@@ -54,6 +59,11 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b.do("PATCH", "/work-orders/"+order+"/status", M{"status": "cancelado"}, 404)
 	b.do("POST", "/work-orders/"+budget["id"].(string)+"/approve", M{"approvedItems": []int{0}, "updatedAt": budget["updatedAt"]}, 404)
 	b.do("POST", "/work-orders/"+budget["id"].(string)+"/refuse", M{}, 404)
+	b.do("POST", "/work-orders/"+order+"/payments", M{"amountCents": 1, "paymentMethod": "pix"}, 404)
+	b.do("POST", "/work-orders/"+order+"/refunds", M{"amountCents": 1, "paymentMethod": "pix"}, 404)
+	b.do("PUT", "/receivables/"+receivable, M{"dueDate": day(1)}, 404)
+	b.do("POST", "/receivables/"+receivable+"/payments", M{"amountCents": 1, "paymentMethod": "pix"}, 404)
+	b.do("PUT", "/company/card-fees", M{"creditBps": 100, "debitBps": 0}, 200)
 	b.do("DELETE", "/work-orders/"+order, nil, 404)
 	b.do("DELETE", "/clients/"+cl, nil, 404)
 	b.do("DELETE", "/vehicles/"+v, nil, 404)
@@ -82,7 +92,8 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b.do("POST", "/cash-registers/"+other+"/work-orders", M{"workOrderIds": []string{delivered}}, 409)
 
 	// Nada mudou na primeira empresa.
-	if e.do("GET", "/clients/"+cl, nil, 200)["name"] != "Ana" || e.do("GET", "/products/"+p, nil, 200)["stockQty"] != 9.0 || e.balance() != 1600 {
+	if e.do("GET", "/clients/"+cl, nil, 200)["name"] != "Ana" || e.do("GET", "/products/"+p, nil, 200)["stockQty"] != 8.0 || e.balance() != 1600 ||
+		e.do("GET", "/auth/me", nil, 200)["company"].(M)["cardFees"].(M)["creditBps"] != 0.0 {
 		t.Error("dados da primeira empresa foram alterados")
 	}
 }

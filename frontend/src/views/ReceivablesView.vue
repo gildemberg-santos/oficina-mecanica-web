@@ -1,0 +1,110 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import DataState from '@/components/DataState.vue'
+import type { Field } from '@/components/fields'
+import FormModal from '@/components/FormModal.vue'
+import { PAYMENT_OPTIONS, RECEIVABLE_LABEL } from '@/features/labels'
+import { dueDateSchema, paymentSchema } from '@/features/schemas'
+import { useReceivableStore } from '@/stores/useReceivableStore'
+import type { PaymentInput, Receivable } from '@/types/models'
+import { centsToInput, formatDay, formatMoney } from '@/utils/format'
+
+const store = useReceivableStore()
+const route = useRoute()
+const filters = reactive({ status: String(route.query.status ?? 'pendente'), clientName: '' })
+const receiving = ref<Receivable | null>(null)
+const moving = ref<Receivable | null>(null)
+const total = computed(() => store.items.reduce((sum, r) => sum + r.balanceCents, 0))
+
+let timer: ReturnType<typeof setTimeout>
+watch(filters, () => {
+  clearTimeout(timer)
+  timer = setTimeout(() => store.fetch(filters), 300)
+})
+onMounted(() => store.fetch(filters))
+
+const payFields: Field[] = [
+  { key: 'amountCents', label: 'Valor (R$)', inputmode: 'decimal', required: true },
+  { key: 'paymentMethod', label: 'Forma de pagamento', type: 'select', options: PAYMENT_OPTIONS },
+]
+const dueFields: Field[] = [{ key: 'dueDate', label: 'Novo vencimento', type: 'date', required: true }]
+const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value as { dueDate: string }).dueDate)
+</script>
+
+<template>
+  <div>
+    <h2 class="mb-4 text-2xl font-bold">Contas a receber</h2>
+    <div class="mb-3 flex flex-wrap items-end gap-3">
+      <label class="text-sm"
+        >Situação
+        <select v-model="filters.status" class="input">
+          <option value="pendente">Pendentes</option>
+          <option value="vencida">Vencidas</option>
+          <option value="paga">Pagas</option>
+          <option value="">Todas</option>
+        </select>
+      </label>
+      <label class="text-sm">Cliente<input v-model="filters.clientName" class="input" /></label>
+      <p class="pb-2 text-sm">
+        Total a receber: <strong>{{ formatMoney(total) }}</strong>
+      </p>
+    </div>
+    <DataState :loading="store.loading" :error="store.error" :empty="!store.items.length" emptyText="Nenhuma parcela.">
+      <div class="card overflow-x-auto !p-0">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Vencimento</th>
+              <th>Cliente</th>
+              <th>OS</th>
+              <th>Parcela</th>
+              <th>Valor</th>
+              <th>Saldo</th>
+              <th>Situação</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in store.items" :key="r.id">
+              <td>{{ formatDay(r.dueDate) }}</td>
+              <td>{{ r.clientName || '-' }}</td>
+              <td>
+                <RouterLink :to="`/work-orders/${r.workOrderId}`" class="link">OS #{{ r.orderNumber }}</RouterLink>
+              </td>
+              <td>{{ r.installment }}/{{ r.count }}</td>
+              <td>{{ formatMoney(r.amountCents) }}</td>
+              <td class="font-semibold">{{ formatMoney(r.balanceCents) }}</td>
+              <td :class="{ 'link-danger': r.status === 'vencida' }">{{ RECEIVABLE_LABEL[r.status] }}</td>
+              <td class="space-x-3 whitespace-nowrap">
+                <template v-if="r.status !== 'paga'">
+                  <button type="button" class="link" @click="receiving = r">Receber</button>
+                  <button type="button" class="link" @click="moving = r">Reagendar</button>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </DataState>
+    <FormModal
+      v-if="receiving"
+      :title="`Receber parcela ${receiving.installment}/${receiving.count} da OS #${receiving.orderNumber}`"
+      :fields="payFields"
+      :schema="paymentSchema"
+      :initial="{ amountCents: centsToInput(receiving.balanceCents), paymentMethod: 'dinheiro' }"
+      :submit="(v) => store.receive(receiving!.id, v as PaymentInput)"
+      submitLabel="Receber"
+      @close="receiving = null"
+    />
+    <FormModal
+      v-if="moving"
+      title="Mudar vencimento"
+      :fields="dueFields"
+      :schema="dueDateSchema"
+      :initial="{ dueDate: moving.dueDate }"
+      :submit="reschedule"
+      @close="moving = null"
+    />
+  </div>
+</template>

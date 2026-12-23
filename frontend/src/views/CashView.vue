@@ -6,7 +6,7 @@ import type { Field } from '@/components/fields'
 import CashByMethod from '@/components/CashByMethod.vue'
 import MovementTable from '@/components/MovementTable.vue'
 import { useAction } from '@/composables/useAction'
-import { CASH_CATEGORIES, PAYMENT_LABEL } from '@/features/labels'
+import { CASH_CATEGORIES, PAYMENT_LABEL, PAYMENT_OPTIONS } from '@/features/labels'
 import { closeCashSchema, movementSchema } from '@/features/schemas'
 import { useAuthStore } from '@/stores/auth'
 import { useCashStore } from '@/stores/useCashStore'
@@ -51,7 +51,7 @@ const fields: Field[] = [
     key: 'paymentMethod',
     label: 'Forma de pagamento',
     type: 'select',
-    options: Object.entries(PAYMENT_LABEL).map(([value, label]) => ({ value, label })),
+    options: PAYMENT_OPTIONS,
   },
 ]
 const initial = computed(() => {
@@ -94,7 +94,12 @@ async function removeRegister(id: string) {
   if (ok && (await run(() => store.remove(id), 'Caixa excluído'))) store.selected = null
 }
 async function removeMovement(id: string) {
-  if (await ui.confirm({ title: 'Excluir movimento', message: 'Esta ação não pode ser desfeita.' }))
+  if (
+    await ui.confirm({
+      title: 'Excluir movimento',
+      message: 'Se for pagamento de OS, o valor volta a ficar em aberto. Esta ação não pode ser desfeita.',
+    })
+  )
     await run(() => store.removeMovement(id), 'Movimento excluído')
 }
 async function openPending() {
@@ -245,13 +250,13 @@ async function launch(registerId: string) {
       @close="closing = null"
     />
 
-    <ModalDialog v-if="picking && store.current" title="OS finalizadas sem lançamento" @close="picking = false">
+    <ModalDialog v-if="picking && store.current" title="OS entregues com valor sem lançamento" @close="picking = false">
       <p v-if="!store.pending.length" class="muted">Nenhuma OS finalizada pendente.</p>
       <template v-else>
         <label v-for="o in store.pending" :key="o.id" class="flex items-center gap-2 py-1 text-sm">
           <input v-model="picked" type="checkbox" :value="o.id" />
           <span class="flex-1">OS #{{ o.number }} · {{ o.clientName }}</span>
-          <strong>{{ formatMoney(o.totalCents) }}</strong>
+          <strong>{{ formatMoney(o.uncoveredCents) }}</strong>
         </label>
         <label class="mt-3 block text-sm"
           >Forma de pagamento

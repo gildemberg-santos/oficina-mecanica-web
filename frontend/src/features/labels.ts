@@ -1,4 +1,12 @@
-import type { BudgetDecision, ItemType, PaymentMethod, WorkOrder, WorkOrderStatus, WorkOrderType } from '@/types/models'
+import type {
+  BudgetDecision,
+  ItemType,
+  PaymentMethod,
+  ReceivableStatus,
+  WorkOrder,
+  WorkOrderStatus,
+  WorkOrderType,
+} from '@/types/models'
 
 export const STATUS_LABEL: Record<WorkOrderStatus, string> = {
   aberto: 'Aberto',
@@ -22,12 +30,16 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   debito: 'Débito',
   boleto: 'Boleto',
 }
+export const PAYMENT_OPTIONS = Object.entries(PAYMENT_LABEL).map(([value, label]) => ({ value, label }))
+export const RECEIVABLE_LABEL: Record<ReceivableStatus, string> = { aberta: 'Aberta', vencida: 'Vencida', paga: 'Paga' }
 export const CASH_CATEGORIES = [
   'Venda de Serviço',
   'Venda de Peça',
   'Pagamento OS',
   'Despesa Operacional',
   'Compra de Peças',
+  'Taxa de Cartão',
+  'Devolução',
   'Retirada',
   'Aporte',
   'Outros',

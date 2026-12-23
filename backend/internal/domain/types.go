@@ -45,12 +45,20 @@ const (
 	CategoryServiceSale  = "Venda de Serviço"
 	CategoryWithdrawal   = "Retirada"
 	CategoryContribution = "Aporte"
+	CategoryOrderPayment = "Pagamento OS"
+	CategoryCardFee      = "Taxa de Cartão"
+	CategoryRefund       = "Devolução"
+
+	ReceivableOpen    = "aberta"
+	ReceivableOverdue = "vencida"
+	ReceivablePaid    = "paga"
 )
 
 var (
-	Statuses        = []string{StatusOpen, StatusInProgress, StatusWaiting, StatusReady, StatusDelivered, StatusCancelled}
-	PaymentMethods  = []string{PaymentCash, "credito", "debito", "pix", "boleto"}
-	CashCategories  = []string{CategoryServiceSale, "Venda de Peça", "Pagamento OS", "Despesa Operacional", "Compra de Peças", CategoryWithdrawal, CategoryContribution, "Outros"}
+	Statuses       = []string{StatusOpen, StatusInProgress, StatusWaiting, StatusReady, StatusDelivered, StatusCancelled}
+	PaymentMethods = []string{PaymentCash, "credito", "debito", "pix", "boleto"}
+	CashCategories = []string{CategoryServiceSale, "Venda de Peça", CategoryOrderPayment, "Despesa Operacional", "Compra de Peças",
+		CategoryCardFee, CategoryRefund, CategoryWithdrawal, CategoryContribution, "Outros"}
 	PendingStatuses = []string{StatusOpen, StatusInProgress, StatusWaiting}
 
 	transitions = map[string][]string{
@@ -75,6 +83,8 @@ func IsFinal(status string) bool { return status == StatusDelivered || status ==
 
 // Company é uma oficina; todos os dados operacionais pertencem a uma.
 type Company struct {
+	CardFees CardFees `bson:"cardFees" json:"cardFees"`
+
 	ID        string    `bson:"_id" json:"id"`
 	Name      string    `bson:"name" json:"name"`
 	Document  string    `bson:"document" json:"document"`
@@ -83,6 +93,24 @@ type Company struct {
 	Active    bool      `bson:"active" json:"active"`
 	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
 	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
+}
+
+// CardFees são as taxas da maquininha, em centésimos de por cento (250 = 2,50%).
+type CardFees struct {
+	CreditBps int64 `bson:"creditBps" json:"creditBps"`
+	DebitBps  int64 `bson:"debitBps" json:"debitBps"`
+}
+
+// Fee calcula a taxa sobre um recebimento, arredondando meio centavo para cima.
+func (f CardFees) Fee(paymentMethod string, amount MoneyCents) MoneyCents {
+	bps := int64(0)
+	switch paymentMethod {
+	case "credito":
+		bps = f.CreditBps
+	case "debito":
+		bps = f.DebitBps
+	}
+	return (amount*bps + 5000) / 10000
 }
 
 // Owned marca documentos de uma empresa. O repositório preenche e filtra o campo.
@@ -242,9 +270,29 @@ type CashMovement struct {
 	Description    string     `bson:"description" json:"description"`
 	AmountCents    MoneyCents `bson:"amountCents" json:"amountCents"`
 	PaymentMethod  string     `bson:"paymentMethod" json:"paymentMethod"`
-	// WorkOrderID só existe em lançamentos gerados a partir de uma OS (índice único).
-	WorkOrderID string    `bson:"workOrderId,omitempty" json:"workOrderId,omitempty"`
-	CreatedAt   time.Time `bson:"createdAt" json:"createdAt"`
+	// WorkOrderID liga o pagamento (ou a devolução) à OS; o valor pago é a soma deles.
+	WorkOrderID string `bson:"workOrderId,omitempty" json:"workOrderId,omitempty"`
+	// ReceivableID identifica a parcela quitada pelo pagamento.
+	ReceivableID string `bson:"receivableId,omitempty" json:"receivableId,omitempty"`
+	// FeeOf liga a taxa de cartão ao pagamento que a gerou.
+	FeeOf     string    `bson:"feeOf,omitempty" json:"feeOf,omitempty"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+}
+
+// Receivable é uma parcela (ou fiado) de uma OS entregue. O valor recebido não é gravado
+// aqui: é sempre a soma dos movimentos de caixa ligados a ela.
+type Receivable struct {
+	Owned       `bson:",inline"`
+	ID          string     `bson:"_id" json:"id"`
+	WorkOrderID string     `bson:"workOrderId" json:"workOrderId"`
+	OrderNumber int64      `bson:"orderNumber" json:"orderNumber"`
+	ClientID    string     `bson:"clientId" json:"clientId"`
+	Installment int        `bson:"installment" json:"installment"`
+	Count       int        `bson:"count" json:"count"`
+	DueDate     string     `bson:"dueDate" json:"dueDate"` // AAAA-MM-DD no fuso da operação
+	AmountCents MoneyCents `bson:"amountCents" json:"amountCents"`
+	CreatedAt   time.Time  `bson:"createdAt" json:"createdAt"`
+	UpdatedAt   time.Time  `bson:"updatedAt" json:"updatedAt"`
 }
 
 type StockMovement struct {

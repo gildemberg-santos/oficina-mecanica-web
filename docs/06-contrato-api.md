@@ -55,7 +55,11 @@ registro de outra empresa responde 404.
   `{clientId, vehicleId, type, mileage, notes, validUntil?, items:[{type, refId, quantity, unitPriceCents?}]}`.
   Cria sempre como `aberto`. OS finalizada não é editável.
 - `GET /work-orders/{id}` — itens de peça trazem `costCents` (custo unitário), definido pelo servidor
-- `PATCH /work-orders/{id}/status` — `{status, paymentMethod?}`
+- `PATCH /work-orders/{id}/status` — `{status, paymentMethod?, payments?, installments?}`. Na entrega,
+  `payments:[{amountCents, paymentMethod}]` e `installments:[{dueDate, amountCents}]` devem somar o saldo;
+  sem os dois, o saldo é recebido por inteiro em `paymentMethod`
+- `POST /work-orders/{id}/payments` — `{amountCents, paymentMethod}`, sinal antes da entrega
+- `POST /work-orders/{id}/refunds` — mesmo corpo, devolução em OS não entregue
 - `POST /work-orders/{id}/approve` — `{approvedItems:[posição], updatedAt, note?}`. Vira OS de serviço com
   os itens aceitos. 409 se vencido, já respondido ou alterado depois de `updatedAt`.
 - `POST /work-orders/{id}/refuse` — `{note?}`. Encerra como `cancelado`.
@@ -63,6 +67,17 @@ registro de outra empresa responde 404.
 
 `validUntil` (AAAA-MM-DD) vale para orçamento; sem ele, 10 dias. A resposta traz `expired`, `decision` e
 `refusedItems`. Orçamento pendente só aceita o status `cancelado`, e a edição não muda seu tipo.
+
+A OS traz `paidCents`, `balanceCents` e `uncoveredCents` (saldo fora das parcelas); o detalhe inclui
+`payments` e `receivables`.
+
+## Contas a receber
+
+- `GET /receivables` — status (`pendente`, `aberta`, `vencida`, `paga`), clientName. Cada parcela traz
+  `receivedCents`, `balanceCents` e `status`
+- `POST /receivables/{id}/payments` — `{amountCents, paymentMethod}`; aceita valor parcial
+- `PUT /receivables/{id}` — `{dueDate}`
+- `PUT /company/card-fees` — `{creditBps, debitBps}` (owner)
 
 ## Caixa
 
@@ -74,9 +89,10 @@ registro de outra empresa responde 404.
   `countedCashCents` e `differenceCents`; `closingBalanceCents` continua somando todas as formas
 - `DELETE /cash-registers/{id}?confirm=EXCLUIR` (owner)
 - `POST /cash-registers/{id}/movements` — `{type, category, description, amountCents, paymentMethod}`
-- `PUT|DELETE /cash-movements/{id}` (owner, caixa aberto)
-- `GET /cash-registers/pending-work-orders`
-- `POST /cash-registers/{id}/work-orders` — `{workOrderIds, paymentMethod}`
+- `PUT|DELETE /cash-movements/{id}` (owner, caixa aberto). Pagamento de OS não aceita `PUT`;
+  o `DELETE` leva a taxa de cartão junto
+- `GET /cash-registers/pending-work-orders` — OS entregues com `uncoveredCents` maior que zero
+- `POST /cash-registers/{id}/work-orders` — `{workOrderIds, paymentMethod}`, recebe o `uncoveredCents`
 
 ## Dashboard e administração
 

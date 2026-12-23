@@ -63,6 +63,17 @@ export const movementSchema = z.object({
   paymentMethod: z.enum(['dinheiro', 'credito', 'debito', 'pix', 'boleto']),
 })
 
+export const paymentSchema = z.object({
+  amountCents: money.refine((v) => v > 0, 'Valor inválido'),
+  paymentMethod: z.enum(['dinheiro', 'credito', 'debito', 'pix', 'boleto']),
+})
+
+export const dueDateSchema = z.object({ dueDate: text.min(1, 'Informe o vencimento') })
+
+/** "3,49" (%) vira 349: a mesma conversão de reais em centavos. */
+const percent = money.refine((v) => v <= 5000, 'A taxa deve ficar entre 0 e 50%')
+export const cardFeesSchema = z.object({ creditBps: percent, debitBps: percent })
+
 export const closeCashSchema = z.object({
   countedCashCents: text.min(1, 'Informe o valor contado').pipe(money),
 })

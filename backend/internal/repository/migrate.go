@@ -14,8 +14,10 @@ import (
 // MigrateToCompanies converte um banco de instalação única: os dados sem empresa
 // passam para company. Deve rodar antes de EnsureIndexes e pode ser repetida.
 func (s *Store) MigrateToCompanies(ctx context.Context, company domain.Company) (bool, error) {
-	// Índices antigos que impediriam duas empresas de ter a OS nº 1 ou um caixa aberto.
-	for col, name := range map[*mongo.Collection]string{s.Orders.col: "number_1", s.Registers.col: "single_open_register"} {
+	// Índices antigos que impediriam duas empresas de ter a OS nº 1 ou um caixa aberto, ou
+	// mais de um pagamento por OS.
+	for col, name := range map[*mongo.Collection]string{s.Orders.col: "number_1", s.Registers.col: "single_open_register",
+		s.Movements.col: "workOrderId_1"} {
 		var cmdErr mongo.CommandError
 		err := col.Indexes().DropOne(ctx, name)
 		// 26: coleção inexistente; 27: índice inexistente.

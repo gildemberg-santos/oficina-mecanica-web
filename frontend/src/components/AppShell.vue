@@ -14,6 +14,7 @@ const shopLinks = [
   { to: '/products', label: 'Produtos' },
   { to: '/services', label: 'Serviços' },
   { to: '/cash', label: 'Caixa' },
+  { to: '/receivables', label: 'Contas a receber' },
   { to: '/settings', label: 'Configurações' },
 ]
 const links = computed(() =>
