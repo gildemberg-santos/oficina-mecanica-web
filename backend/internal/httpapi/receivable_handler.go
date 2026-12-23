@@ -22,9 +22,14 @@ func (a *api) receivableRoutes(r chi.Router) {
 		respond(w, r, http.StatusOK, v, err)
 	}))
 	r.Get("/receivables", func(w http.ResponseWriter, r *http.Request) {
+		page, err := pageFrom(r)
+		if err != nil {
+			writeDomainError(w, r, err)
+			return
+		}
 		q := r.URL.Query()
-		v, err := s.ListReceivables(r.Context(), service.ReceivableFilter{Status: q.Get("status"), ClientName: q.Get("clientName")})
-		respond(w, r, http.StatusOK, v, err)
+		v, balance, err := s.ListReceivables(r.Context(), service.ReceivableFilter{Status: q.Get("status"), ClientName: q.Get("clientName")}, page)
+		writeList(w, r, page, v, &balance, err)
 	})
 	r.Put("/receivables/{id}", withBody(func(w http.ResponseWriter, r *http.Request, in rescheduleRequest) {
 		v, err := s.Reschedule(r.Context(), chi.URLParam(r, "id"), in.DueDate)

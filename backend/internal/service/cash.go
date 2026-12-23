@@ -90,8 +90,8 @@ func (s *Service) CurrentCash(ctx context.Context) (*CashDetail, error) {
 	return &detail, err
 }
 
-func (s *Service) ClosedCash(ctx context.Context) ([]domain.CashRegister, error) {
-	return s.store.Registers.Find(ctx, repository.Filter{"status": domain.RegisterClosed}, "-openedAt")
+func (s *Service) ClosedCash(ctx context.Context, page domain.Page) (domain.List[domain.CashRegister], error) {
+	return s.store.Registers.FindPage(ctx, repository.Filter{"status": domain.RegisterClosed}, "-openedAt", page)
 }
 
 func (s *Service) OpenCash(ctx context.Context, opening domain.MoneyCents) (domain.CashRegister, error) {

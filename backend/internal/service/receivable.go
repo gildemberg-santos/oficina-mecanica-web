@@ -354,14 +354,19 @@ func (s *Service) receivableViews(ctx context.Context, receivables []domain.Rece
 	return out, nil
 }
 
-func (s *Service) ListReceivables(ctx context.Context, f ReceivableFilter) ([]ReceivableView, error) {
+// ListReceivables devolve a página e o saldo a receber de todo o filtro. Situação e
+// saldo vêm do caixa, então o filtro é aplicado depois de calcular as parcelas.
+func (s *Service) ListReceivables(ctx context.Context, f ReceivableFilter, page domain.Page) (domain.List[ReceivableView], domain.MoneyCents, error) {
 	receivables, err := s.store.Receivables.Find(ctx, repository.Filter{}, "dueDate")
 	if err != nil {
-		return nil, err
+		return domain.List[ReceivableView]{}, 0, err
 	}
 	views, err := s.receivableViews(ctx, receivables)
+	if err != nil {
+		return domain.List[ReceivableView]{}, 0, err
+	}
 	name := strings.ToLower(strings.TrimSpace(f.ClientName))
-	return slices.DeleteFunc(views, func(v ReceivableView) bool {
+	views = slices.DeleteFunc(views, func(v ReceivableView) bool {
 		if !strings.Contains(strings.ToLower(v.ClientName), name) {
 			return true
 		}
@@ -369,7 +374,12 @@ func (s *Service) ListReceivables(ctx context.Context, f ReceivableFilter) ([]Re
 			return v.Status == domain.ReceivablePaid
 		}
 		return f.Status != "" && v.Status != f.Status
-	}), err
+	})
+	var balance domain.MoneyCents
+	for _, v := range views {
+		balance += v.BalanceCents
+	}
+	return domain.Paginate(views, page), balance, nil
 }
 
 func (s *Service) receivable(ctx context.Context, id string) (ReceivableView, error) {

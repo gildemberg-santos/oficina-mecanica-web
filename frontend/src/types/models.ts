@@ -234,3 +234,13 @@ export interface PasswordChange {
   currentPassword: string
   newPassword: string
 }
+
+export interface ListMeta {
+  total: number
+  /** Saldo de todas as parcelas do filtro, só em contas a receber. */
+  balanceCents?: number
+}
+export interface ListResult<T> {
+  items: T[]
+  meta: ListMeta
+}

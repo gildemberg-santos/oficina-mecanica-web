@@ -10,4 +10,5 @@
 | [Contrato da API](06-contrato-api.md) | Rotas, corpos e erros |
 | [Backlog](08-backlog.md) | Status e pendências |
 | [Guia de desenvolvimento](11-guia-desenvolvimento.md) | Como rodar e testar |
+| [Backup e restauração](12-backup-e-restauracao.md) | Cópia dos dados e como voltar |
 | [Decisões](adr/) | ADRs |

@@ -31,7 +31,7 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 		logins: newLimiter(5, 5*time.Minute)}
 
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.Recoverer, middleware.Timeout(30*time.Second), securityHeaders)
+	r.Use(requestLog, middleware.Timeout(30*time.Second), securityHeaders)
 	// Sem origem configurada não há CORS: a biblioteca liberaria todas.
 	if cfg.CORSAllowedOrigin != "" {
 		r.Use(cors.Handler(cors.Options{

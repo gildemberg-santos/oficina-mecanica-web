@@ -14,10 +14,11 @@ func TestScopedOperationsRequireCompany(t *testing.T) {
 	c := Collection[domain.Client]{scoped: true}
 	ctx := context.Background()
 	_, findErr := c.Find(ctx, Filter{}, "")
+	_, pageErr := c.FindPage(ctx, Filter{}, "", domain.Page{Number: 1, Size: 10})
 	_, getErr := c.Get(ctx, "x")
 	_, countErr := c.Count(ctx, Filter{})
 	for name, err := range map[string]error{
-		"find": findErr, "get": getErr, "count": countErr,
+		"find": findErr, "findPage": pageErr, "get": getErr, "count": countErr,
 		"insert": c.Insert(ctx, domain.Client{}), "update": c.Update(ctx, Filter{}, Filter{}),
 		"delete": c.Delete(ctx, "x"), "deleteMany": c.DeleteMany(ctx, Filter{}),
 	} {

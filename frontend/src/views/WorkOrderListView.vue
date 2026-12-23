@@ -2,8 +2,10 @@
 import { onMounted, reactive, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DataState from '@/components/DataState.vue'
+import PaginationNav from '@/components/PaginationNav.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { STATUS_LABEL, TYPE_LABEL } from '@/features/labels'
+import { firstPage } from '@/stores/pagedList'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
 import { formatDate, formatMoney, formatPlate } from '@/utils/format'
 
@@ -19,7 +21,7 @@ const filters = reactive({
   to: param('to'),
   stale: param('stale') === 'true',
 })
-const load = () => store.fetch(filters)
+const load = () => store.fetch(firstPage(filters))
 let timer: ReturnType<typeof setTimeout>
 watch(filters, () => {
   clearTimeout(timer)
@@ -89,5 +91,6 @@ onMounted(load)
         </table>
       </div>
     </DataState>
+    <PaginationNav :page="store.page" :total="store.meta.total" :loading="store.loading" @go="store.goTo" />
   </div>
 </template>

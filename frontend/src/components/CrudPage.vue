@@ -3,9 +3,11 @@ import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { ZodType, ZodTypeDef } from 'zod'
 import { useAction } from '@/composables/useAction'
+import { firstPage } from '@/stores/pagedList'
 import { useUiStore } from '@/stores/useUiStore'
 import DataState from './DataState.vue'
 import FormModal from './FormModal.vue'
+import PaginationNav from './PaginationNav.vue'
 import type { Field } from './fields'
 
 const props = defineProps<{
@@ -13,6 +15,9 @@ const props = defineProps<{
   singular: string
   store: {
     items: T[]
+    meta: { total: number }
+    page: number
+    goTo: (page: number) => Promise<void>
     loading: boolean
     error: string
     fetch: (params?: object) => Promise<void>
@@ -37,7 +42,9 @@ const filters = reactive({
 const editing = ref<{ id: string | null; initial: Record<string, unknown> } | null>(null)
 
 function load() {
-  return props.store.fetch({ q: filters.q, ...(props.toggle ? { [props.toggle.param]: filters.toggled } : {}) })
+  return props.store.fetch(
+    firstPage({ q: filters.q, ...(props.toggle ? { [props.toggle.param]: filters.toggled } : {}) }),
+  )
 }
 let timer: ReturnType<typeof setTimeout>
 watch(
@@ -105,6 +112,7 @@ async function remove(item: T) {
         </table>
       </div>
     </DataState>
+    <PaginationNav :page="store.page" :total="store.meta.total" :loading="store.loading" @go="store.goTo" />
     <FormModal
       v-if="editing"
       :title="`${editing.id ? 'Editar' : 'Adicionar'} ${singular}`"

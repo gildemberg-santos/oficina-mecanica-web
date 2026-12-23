@@ -1,21 +1,31 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import { cashApi } from '@/services/endpoints'
-import type { CashDetail, CashRegister, MovementInput, PaymentMethod, WorkOrder } from '@/types/models'
+import type { CashDetail, MovementInput, PaymentMethod, WorkOrder } from '@/types/models'
+import { PAGE_SIZE, pagedList } from './pagedList'
 
 export const useCashStore = defineStore('cash', () => {
   const current = shallowRef<CashDetail | null>(null)
-  const closed = shallowRef<CashRegister[]>([])
   const selected = shallowRef<CashDetail | null>(null)
   const pending = shallowRef<WorkOrder[]>([])
   const loading = ref(true)
   const error = ref('')
+  const history = pagedList(cashApi.closed)
+  async function goToClosed(page: number) {
+    await history.goTo(page)
+    error.value = history.error.value
+  }
 
   async function load() {
     loading.value = true
     error.value = ''
     try {
-      ;[current.value, closed.value] = await Promise.all([cashApi.current(), cashApi.closed()])
+      const [register] = await Promise.all([
+        cashApi.current(),
+        history.fetch({ page: history.page.value, pageSize: PAGE_SIZE }),
+      ])
+      current.value = register
+      error.value = history.error.value
     } catch (e) {
       error.value = (e as Error).message
     } finally {
@@ -43,7 +53,11 @@ export const useCashStore = defineStore('cash', () => {
 
   return {
     current,
-    closed,
+    closed: history.items,
+    closedMeta: history.meta,
+    closedPage: history.page,
+    closedLoading: history.loading,
+    goToClosed,
     selected,
     pending,
     loading,

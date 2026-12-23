@@ -1,33 +1,18 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
 import { receivablesApi } from '@/services/endpoints'
-import type { PaymentInput, Receivable } from '@/types/models'
+import type { PaymentInput } from '@/types/models'
+import { pagedList } from './pagedList'
 
 export const useReceivableStore = defineStore('receivables', () => {
-  const items = shallowRef<Receivable[]>([])
-  const loading = ref(false)
-  const error = ref('')
-  let params: object = {}
+  const list = pagedList(receivablesApi.list)
 
-  async function fetch(next: object = params) {
-    params = { ...next }
-    loading.value = true
-    error.value = ''
-    try {
-      items.value = await receivablesApi.list(params)
-    } catch (e) {
-      error.value = (e as Error).message
-    } finally {
-      loading.value = false
-    }
-  }
   async function receive(id: string, body: PaymentInput) {
     await receivablesApi.receive(id, body)
-    await fetch()
+    await list.fetch()
   }
   async function reschedule(id: string, dueDate: string) {
     await receivablesApi.reschedule(id, dueDate)
-    await fetch()
+    await list.fetch()
   }
-  return { items, loading, error, fetch, receive, reschedule }
+  return { ...list, receive, reschedule }
 })

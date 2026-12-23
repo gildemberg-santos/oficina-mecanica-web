@@ -3,6 +3,14 @@
 Base `/api/v1`. Respostas `{"data": ...}`; erros `{"error": {"code", "message"}}`. Exclusões e
 logout respondem 204. Escritas exigem `Content-Type: application/json` (quando há corpo) e o
 cabeçalho `X-CSRF-Token` com o valor do cookie `om_csrf`. Health: `/healthz`, `/readyz`.
+Toda resposta leva `X-Request-ID`; o erro 500 repete o valor em `error.requestId`.
+
+## Paginação
+
+Cadastros, `/work-orders`, `/cash-registers` e `/receivables` aceitam `page` (a partir de 1) e
+`pageSize` (1 a 100, padrão 20) e respondem `{"data": [...], "meta": {"page", "pageSize", "total"}}`.
+Sem os dois parâmetros vem a lista inteira, só com `total`. Página além do fim vem vazia. Em
+`/receivables`, `meta.balanceCents` é o saldo de todas as parcelas do filtro, não só o da página.
 
 ## Erros
 
@@ -14,6 +22,7 @@ cabeçalho `X-CSRF-Token` com o valor do cookie `om_csrf`. Health: `/healthz`, `
 | 404 | `NOT_FOUND` |
 | 409 | `CONFLICT`, `CASH_REGISTER_CLOSED`, `CASH_REGISTER_OPEN` |
 | 429 | `RATE_LIMITED` |
+| 500 | `INTERNAL_ERROR` |
 
 ## Autenticação
 

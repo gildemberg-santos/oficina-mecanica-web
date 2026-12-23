@@ -19,7 +19,7 @@ import type {
   WorkOrderInput,
   WorkOrderStatus,
 } from '@/types/models'
-import { api, query } from './http'
+import { api, apiList } from './http'
 
 export const authApi = {
   login: (email: string, password: string) => api<Account>('/auth/login', 'POST', { email, password }),
@@ -31,7 +31,7 @@ export const authApi = {
 
 export function crudApi<T>(path: string) {
   return {
-    list: (params: object = {}) => api<T[]>(`${path}${query(params)}`),
+    list: (params: object = {}) => apiList<T>(path, params),
     get: (id: string) => api<T>(`${path}/${id}`),
     create: (body: unknown) => api<T>(path, 'POST', body),
     update: (id: string, body: unknown) => api<T>(`${path}/${id}`, 'PUT', body),
@@ -46,7 +46,7 @@ export const productsApi = {
 }
 
 export const workOrdersApi = {
-  list: (params: object) => api<WorkOrder[]>(`/work-orders${query(params)}`),
+  list: (params: object) => apiList<WorkOrder>('/work-orders', params),
   get: (id: string) => api<WorkOrder>(`/work-orders/${id}`),
   create: (body: WorkOrderInput) => api<WorkOrder>('/work-orders', 'POST', body),
   update: (id: string, body: WorkOrderInput) => api<WorkOrder>(`/work-orders/${id}`, 'PUT', body),
@@ -62,7 +62,7 @@ export const workOrdersApi = {
 export const cashApi = {
   current: () => api<CashDetail | null>('/cash-registers/current'),
   detail: (id: string) => api<CashDetail>(`/cash-registers/${id}`),
-  closed: () => api<CashRegister[]>('/cash-registers'),
+  closed: (params: object) => apiList<CashRegister>('/cash-registers', params),
   open: (openingBalanceCents: number) => api<CashRegister>('/cash-registers/open', 'POST', { openingBalanceCents }),
   close: (id: string, countedCashCents: number) =>
     api<CashRegister>(`/cash-registers/${id}/close`, 'POST', { countedCashCents }),
@@ -76,7 +76,7 @@ export const cashApi = {
 }
 
 export const receivablesApi = {
-  list: (params: object) => api<Receivable[]>(`/receivables${query(params)}`),
+  list: (params: object) => apiList<Receivable>('/receivables', params),
   receive: (id: string, body: PaymentInput) => api<Receivable>(`/receivables/${id}/payments`, 'POST', body),
   reschedule: (id: string, dueDate: string) => api<Receivable>(`/receivables/${id}`, 'PUT', { dueDate }),
 }

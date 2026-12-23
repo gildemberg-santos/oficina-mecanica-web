@@ -54,6 +54,7 @@ get -D "$tmp/login" -o /dev/null -H 'Content-Type: application/json' \
 grep -qi '^set-cookie: __Host-om_session=.*secure' "$tmp/login" || fail "login com cookie __Host- Secure"
 status '/api/v1/clients?q=nome-de-cliente' >/dev/null
 ! docker logs "$id-app" 2>&1 | grep -q nome-de-cliente || fail "a busca não pode ir para o log"
+docker logs "$id-app" 2>&1 | grep -q '"route":"/api/v1/clients","status":401' || fail "log da requisição"
 [ "$(docker exec "$id-app" id -u)" != 0 ] || fail "o contêiner não deve rodar como root"
 
 docker stop -t 15 "$id-app" >/dev/null
