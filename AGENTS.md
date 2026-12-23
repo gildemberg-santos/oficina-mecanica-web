@@ -63,8 +63,8 @@ Estas regras foram extraídas do app Android atual e devem ser preservadas na mi
 
 1. **O servidor é a única fonte de verdade** para cálculos, totais, status, saldo de caixa e estoque. O cliente não calcula regra de negócio autoritativa.
 2. **Ordem de Serviço (OS)** possui status: `aberto`, `em_andamento`, `aguardando_peca`, `pronto`, `entregue`, `cancelado`.
-3. **Transição para `entregue`**: registra `data_fechamento`, gera movimento financeiro de entrada no caixa aberto (categoria "Venda de Serviço", valor = soma dos itens) e dá baixa de estoque dos itens do tipo produto (com registro em `movimentos_estoque`). Tudo deve ser atômico/transacional.
-4. **Transição para `cancelado`**: registra `data_fechamento`. Não gera movimento financeiro nem baixa de estoque.
+3. **Transição para `entregue`**: registra `data_fechamento`, acerta o saldo da OS (soma dos itens menos o que já foi pago) com pagamentos no caixa aberto (categoria "Venda de Serviço") e/ou parcelas a receber, e dá baixa de estoque dos itens do tipo produto (com registro em `movimentos_estoque`). Tudo deve ser atômico/transacional.
+4. **Transição para `cancelado`**: registra `data_fechamento`. Sinal já pago fica no caixa até ser devolvido. Não gera movimento financeiro nem baixa de estoque.
 5. **OS sem itens entregue**: não cria movimento financeiro; baixa de estoque só ocorre para itens produto existentes.
 6. **Exclusão de OS**: remove itens vinculados e a OS. (Evolução web: avaliar soft-delete/auditoria; não perder rastreabilidade financeira.)
 7. **Caixa**: apenas um caixa aberto por vez; abertura exige saldo inicial; fechamento calcula saldo final = saldo inicial + entradas - saídas e registra `data_fechamento`.
@@ -80,6 +80,10 @@ Estas regras foram extraídas do app Android atual e devem ser preservadas na mi
 17. **Dados pessoais são minimizados**. Nome, telefone, CPF/CNPJ, endereço e placa existem para operação da oficina; não vão para logs nem mensagens de erro.
 
 18. **Multiempresa:** todo dado operacional pertence a uma empresa e só é visível a ela. Coleção nova usa `scoped` no repositório (nunca `global`), e o teste de isolamento é atualizado. As regras 1 a 17 valem por empresa (ex.: um caixa aberto por empresa). O `platform_admin` cadastra empresas e não acessa os dados delas. Ver `docs/adr/0003-multiempresa.md`.
+
+19. **Orçamento:** OS do tipo `orcamento` fica em `aberto` até a resposta do cliente. Aprovar (tudo ou por item) a transforma em `servico`, com o mesmo número; recusar a encerra como `cancelado`. Sem aprovação não há execução, caixa nem estoque. Ver `docs/adr/0004-orcamento-com-aprovacao.md`.
+
+20. **Contas a receber:** o valor pago de uma OS ou parcela é sempre a soma dos movimentos de caixa ligados a ela, nunca um campo gravado. Pagamentos e parcelas não passam do valor da OS. Ver `docs/adr/0005-contas-a-receber.md`.
 
 ---
 

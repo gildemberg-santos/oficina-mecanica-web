@@ -12,6 +12,7 @@ const route = useRoute()
 const param = (name: string) => String(route.query[name] ?? '')
 const filters = reactive({
   status: param('status'),
+  type: param('type'),
   clientName: param('clientName'),
   plate: param('plate'),
   from: param('from'),
@@ -33,12 +34,19 @@ onMounted(load)
       <h2 class="text-2xl font-bold">Ordens de Serviço</h2>
       <RouterLink to="/work-orders/new" class="btn btn-primary">Nova OS</RouterLink>
     </div>
-    <div class="mb-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <div class="mb-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
       <label class="text-sm"
         >Status
         <select v-model="filters.status" class="input">
           <option value="">Todos</option>
           <option v-for="(label, value) in STATUS_LABEL" :key="value" :value="value">{{ label }}</option>
+        </select>
+      </label>
+      <label class="text-sm"
+        >Tipo
+        <select v-model="filters.type" class="input">
+          <option value="">Todos</option>
+          <option v-for="(label, value) in TYPE_LABEL" :key="value" :value="value">{{ label }}</option>
         </select>
       </label>
       <label class="text-sm">Cliente<input v-model="filters.clientName" class="input" /></label>
@@ -71,7 +79,9 @@ onMounted(load)
               <td>{{ o.clientName || '-' }}</td>
               <td>{{ formatPlate(o.vehiclePlate) || o.vehicleName || '-' }}</td>
               <td><StatusBadge :status="o.status" /></td>
-              <td>{{ TYPE_LABEL[o.type] }}</td>
+              <td>
+                {{ TYPE_LABEL[o.type] }} <span v-if="o.expired" class="link-danger whitespace-nowrap">(vencido)</span>
+              </td>
               <td>{{ formatDate(o.openedAt) }}</td>
               <td>{{ formatMoney(o.totalCents) }}</td>
             </tr>

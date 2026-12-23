@@ -3,13 +3,13 @@ import { onMounted, ref } from 'vue'
 import FormModal from '@/components/FormModal.vue'
 import type { Field } from '@/components/fields'
 import { useAction } from '@/composables/useAction'
-import { userSchema } from '@/features/schemas'
+import { cardFeesSchema, userSchema } from '@/features/schemas'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/useCrudStore'
 import { useDashboardStore } from '@/stores/useDashboardStore'
 import { useUiStore } from '@/stores/useUiStore'
-import type { User } from '@/types/models'
-import { formatDate } from '@/utils/format'
+import type { CardFees, User } from '@/types/models'
+import { centsToInput, formatDate } from '@/utils/format'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -17,6 +17,16 @@ const users = useUserStore()
 const dashboard = useDashboardStore()
 const { run } = useAction()
 const editing = ref<{ user: User | null } | null>(null)
+
+const editingFees = ref(false)
+const feeFields: Field[] = [
+  { key: 'creditBps', label: 'Crédito (%)', inputmode: 'decimal' },
+  { key: 'debitBps', label: 'Débito (%)', inputmode: 'decimal' },
+]
+const feesText = () => {
+  const fees = auth.user!.company!.cardFees
+  return { creditBps: centsToInput(fees.creditBps), debitBps: centsToInput(fees.debitBps) }
+}
 
 const roles = [
   { value: 'operator', label: 'Operador' },
@@ -63,6 +73,14 @@ onMounted(() => {
     </div>
 
     <template v-if="auth.isOwner">
+      <div v-if="auth.user?.company" class="card flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div>
+          <h3 class="font-semibold">Taxas de cartão</h3>
+          <p>Crédito: {{ feesText().creditBps }}% · Débito: {{ feesText().debitBps }}%</p>
+          <p class="muted">Lançadas como saída no caixa a cada recebimento de OS no cartão.</p>
+        </div>
+        <button type="button" class="btn" @click="editingFees = true">Alterar taxas</button>
+      </div>
       <div class="card">
         <div class="mb-3 flex items-center justify-between">
           <h3 class="font-semibold">Usuários</h3>
@@ -118,6 +136,15 @@ onMounted(() => {
       </details>
     </template>
 
+    <FormModal
+      v-if="editingFees"
+      title="Taxas de cartão"
+      :fields="feeFields"
+      :schema="cardFeesSchema"
+      :initial="feesText()"
+      :submit="(v) => auth.setCardFees(v as CardFees)"
+      @close="editingFees = false"
+    />
     <FormModal
       v-if="editing"
       :title="editing.user ? 'Editar usuário' : 'Adicionar usuário'"

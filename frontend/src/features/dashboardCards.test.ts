@@ -6,7 +6,7 @@ describe('cartões do dashboard', () => {
     const empty = { order: [], hidden: [] }
     expect(moveCard(empty, 'openWorkOrders', -1)).toBe(empty)
     expect(moveCard(empty, 'revenueDayCents', -1)).toBe(empty)
-    const moved = moveCard(empty, 'inProgressWorkOrders', -1)
-    expect(orderedCards(moved)[0].key).toBe('inProgressWorkOrders')
+    const moved = moveCard(empty, 'pendingBudgets', -1)
+    expect(orderedCards(moved)[0].key).toBe('pendingBudgets')
   })
 })

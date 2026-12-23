@@ -43,32 +43,60 @@ registro de outra empresa responde 404.
 | `products` | code, description, stockQty, minStockQty, costCents, salePriceCents | q, lowStock |
 | `services` | description, priceCents | q |
 
+`stockQty` só é aceito no `POST` (estoque inicial); no `PUT` responde 400. Depois da criação, use:
+
 `GET|POST /products/{id}/stock-movements` — `{type: entrada|saida, quantity, reason}`.
 
 ## Ordens de serviço
 
-- `GET /work-orders` — status, clientName, plate, from, to (AAAA-MM-DD; fechamento quando
+- `GET /work-orders` — status, type, clientName, plate, from, to (AAAA-MM-DD; fechamento quando
   `status=entregue`, abertura nos demais), stale
 - `POST /work-orders`, `PUT /work-orders/{id}` —
-  `{clientId, vehicleId, type, mileage, notes, items:[{type, refId, quantity, unitPriceCents?}]}`.
+  `{clientId, vehicleId, type, mileage, notes, validUntil?, items:[{type, refId, quantity, unitPriceCents?}]}`.
   Cria sempre como `aberto`. OS finalizada não é editável.
-- `GET /work-orders/{id}`
-- `PATCH /work-orders/{id}/status` — `{status, paymentMethod?}`
+- `GET /work-orders/{id}` — itens de peça trazem `costCents` (custo unitário), definido pelo servidor
+- `PATCH /work-orders/{id}/status` — `{status, paymentMethod?, payments?, installments?}`. Na entrega,
+  `payments:[{amountCents, paymentMethod}]` e `installments:[{dueDate, amountCents}]` devem somar o saldo;
+  sem os dois, o saldo é recebido por inteiro em `paymentMethod`
+- `POST /work-orders/{id}/payments` — `{amountCents, paymentMethod}`, sinal antes da entrega
+- `POST /work-orders/{id}/refunds` — mesmo corpo, devolução em OS não entregue
+- `POST /work-orders/{id}/approve` — `{approvedItems:[posição], updatedAt, note?}`. Vira OS de serviço com
+  os itens aceitos. 409 se vencido, já respondido ou alterado depois de `updatedAt`.
+- `POST /work-orders/{id}/refuse` — `{note?}`. Encerra como `cancelado`.
 - `DELETE /work-orders/{id}` (owner)
+
+`validUntil` (AAAA-MM-DD) vale para orçamento; sem ele, 10 dias. A resposta traz `expired`, `decision` e
+`refusedItems`. Orçamento pendente só aceita o status `cancelado`, e a edição não muda seu tipo.
+
+A OS traz `paidCents`, `balanceCents` e `uncoveredCents` (saldo fora das parcelas); o detalhe inclui
+`payments` e `receivables`.
+
+## Contas a receber
+
+- `GET /receivables` — status (`pendente`, `aberta`, `vencida`, `paga`), clientName. Cada parcela traz
+  `receivedCents`, `balanceCents` e `status`
+- `POST /receivables/{id}/payments` — `{amountCents, paymentMethod}`; aceita valor parcial
+- `PUT /receivables/{id}` — `{dueDate}`
+- `PUT /company/card-fees` — `{creditBps, debitBps}` (owner)
 
 ## Caixa
 
 - `GET /cash-registers` (fechados), `GET /cash-registers/current` (`null` se fechado), `GET /cash-registers/{id}`
-  — detalhe: `{register, movements, summary:{entriesCents, exitsCents, balanceCents}}`
-- `POST /cash-registers/open` `{openingBalanceCents}`, `POST /cash-registers/{id}/close`
+  — detalhe: `{register, movements, summary:{entriesCents, exitsCents, balanceCents, drawerCents,
+  byMethod:[{paymentMethod, entriesCents, exitsCents, balanceCents}]}}`. `drawerCents` = saldo inicial + dinheiro
+- `POST /cash-registers/open` `{openingBalanceCents}`
+- `POST /cash-registers/{id}/close` `{countedCashCents}` (obrigatório) — grava `expectedCashCents`,
+  `countedCashCents` e `differenceCents`; `closingBalanceCents` continua somando todas as formas
 - `DELETE /cash-registers/{id}?confirm=EXCLUIR` (owner)
 - `POST /cash-registers/{id}/movements` — `{type, category, description, amountCents, paymentMethod}`
-- `PUT|DELETE /cash-movements/{id}` (owner, caixa aberto)
-- `GET /cash-registers/pending-work-orders`
-- `POST /cash-registers/{id}/work-orders` — `{workOrderIds, paymentMethod}`
+- `PUT|DELETE /cash-movements/{id}` (owner, caixa aberto). Pagamento de OS não aceita `PUT`;
+  o `DELETE` leva a taxa de cartão junto
+- `GET /cash-registers/pending-work-orders` — OS entregues com `uncoveredCents` maior que zero
+- `POST /cash-registers/{id}/work-orders` — `{workOrderIds, paymentMethod}`, recebe o `uncoveredCents`
 
 ## Dashboard e administração
 
-- `GET /dashboard/summary`
+- `GET /dashboard/summary` — faturamento e despesas ignoram as categorias Aporte e Retirada;
+  `pendingBudgets` conta os orçamentos pendentes, que não entram em `openWorkOrders`
 - `GET|POST /users`, `PUT /users/{id}` — `{name, email, password, role, active}` (owner; e-mail não muda)
 - `GET /audit-logs?entity=` — últimos 500 (owner)

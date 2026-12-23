@@ -26,6 +26,14 @@ async function add(page: Page, path: string, button: string, fields: Record<stri
   await expect(dialog).toBeHidden()
 }
 
+async function closeCash(page: Page, counted: string) {
+  await page.getByRole('button', { name: 'Fechar caixa' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('[name="countedCashCents"]').fill(counted)
+  await dialog.getByRole('button', { name: 'Fechar caixa' }).click()
+  await expect(dialog).toBeHidden()
+}
+
 test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) => {
   // O administrador da plataforma cadastra a empresa; o dono dela faz o restante.
   await login(page, email, 'Empresas')
@@ -48,15 +56,14 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
     stockQty: '10',
   })
 
+  await add(page, '/services', 'Adicionar serviço', { description: `Lavagem ${run}`, priceCents: '50,00' })
+
   await page.goto('/cash')
   await page
     .getByRole('button', { name: 'Abrir caixa' })
     .or(page.getByRole('button', { name: 'Novo movimento' }))
     .waitFor()
-  if (await page.getByRole('button', { name: 'Fechar caixa' }).isVisible()) {
-    await page.getByRole('button', { name: 'Fechar caixa' }).click()
-    await page.getByRole('button', { name: 'Confirmar' }).click()
-  }
+  if (await page.getByRole('button', { name: 'Fechar caixa' }).isVisible()) await closeCash(page, '0')
   await page.locator('[name="opening"]').fill('100,00')
   await page.getByRole('button', { name: 'Abrir caixa' }).click()
   await expect(page.getByTestId('balance')).toContainText('100,00')
@@ -65,20 +72,62 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await page.locator('[name="clientId"]').selectOption({ label: client })
   await page.locator('[name="vehicleId"]').selectOption({ index: 1 })
   await page.locator('[name="product"]').selectOption({ label: `Filtro ${run} (R$\u00a035,00)` })
+  await page.locator('[name="service"]').selectOption({ label: `Lavagem ${run} (R$\u00a050,00)` })
+  await page.locator('[name="type"]').selectOption('orcamento')
+  await expect(page.locator('[name="validUntil"]')).not.toHaveValue('')
   await page.getByRole('button', { name: 'Salvar OS' }).click()
+
+  // Orçamento: o cliente aprova só a peça e a mesma OS segue como serviço.
+  await expect(page.getByRole('button', { name: 'Iniciar serviço' })).toHaveCount(0)
+  await page.getByRole('checkbox', { name: `Lavagem ${run}` }).uncheck()
+  await expect(page.getByTestId('approved-total')).toContainText('35,00')
+  await page.getByLabel('Como o cliente respondeu').fill('por telefone')
+  await page.getByRole('button', { name: 'Aprovar orçamento' }).click()
+  await expect(page.getByText('Itens recusados pelo cliente')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Registrar sinal' }).click()
+  const deposit = page.getByRole('dialog')
+  await deposit.locator('[name="amountCents"]').fill('5,00')
+  await deposit.getByRole('button', { name: 'Registrar' }).click()
+  await expect(page.getByTestId('order-balance')).toContainText('30,00')
 
   for (const action of ['Iniciar serviço', 'Finalizar serviço', 'Entregar veículo']) {
     await page.getByRole('button', { name: action }).click()
   }
+  // R$ 10,00 agora e o restante em duas parcelas.
+  const delivery = page.getByRole('dialog')
+  await delivery.getByLabel('Valor (R$)').fill('10,00')
+  await delivery.getByLabel('Parcelas').fill('2')
+  await delivery.getByRole('button', { name: 'Confirmar entrega' }).click()
+  await expect(delivery).toBeHidden()
   await expect(page.getByRole('article').getByText('Entregue', { exact: true })).toBeVisible()
+
+  await page.goto('/receivables')
+  for (const left of [1, 0]) {
+    await page.getByRole('button', { name: 'Receber' }).first().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Receber' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Receber' })).toHaveCount(left)
+  }
 
   await page.goto('/cash')
   await expect(page.getByTestId('balance')).toContainText('135,00')
   await page.goto('/products')
   await expect(page.getByRole('row', { name: new RegExp(`Filtro ${run}`) })).toContainText('9')
+  // A edição da peça não mostra nem altera o estoque.
+  await page.getByRole('button', { name: 'Editar' }).click()
+  const editDialog = page.getByRole('dialog')
+  await expect(editDialog.locator('[name="stockQty"]')).toHaveCount(0)
+  await editDialog.locator('[name="salePriceCents"]').fill('40,00')
+  await editDialog.getByRole('button', { name: 'Salvar' }).click()
+  await expect(editDialog).toBeHidden()
+  await expect(page.getByRole('row', { name: new RegExp(`Filtro ${run}`) })).toContainText('40,00')
+  await expect(page.getByRole('row', { name: new RegExp(`Filtro ${run}`) })).toContainText('9')
 
   await page.goto('/cash')
-  await page.getByRole('button', { name: 'Fechar caixa' }).click()
-  await page.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByTestId('drawer')).toContainText('135,00')
+  await closeCash(page, '130,00')
   await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Histórico' }).click()
+  await expect(page.getByRole('cell', { name: '-R$\u00a05,00' })).toBeVisible()
 })

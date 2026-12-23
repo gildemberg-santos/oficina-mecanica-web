@@ -23,6 +23,10 @@ const (
 	TypeBudget  = "orcamento"
 	TypeService = "servico"
 
+	BudgetApproved = "aprovado"
+	BudgetPartial  = "aprovado_parcial"
+	BudgetRefused  = "recusado"
+
 	ItemProduct = "produto"
 	ItemService = "servico"
 
@@ -36,15 +40,25 @@ const (
 
 	StockIn     = "entrada"
 	StockOut    = "saida"
-	StockAdjust = "ajuste"
+	StockAdjust = "ajuste" // só em registros antigos, de quando a edição do cadastro mudava o estoque
 
-	CategoryServiceSale = "Venda de Serviço"
+	CategoryServiceSale  = "Venda de Serviço"
+	CategoryWithdrawal   = "Retirada"
+	CategoryContribution = "Aporte"
+	CategoryOrderPayment = "Pagamento OS"
+	CategoryCardFee      = "Taxa de Cartão"
+	CategoryRefund       = "Devolução"
+
+	ReceivableOpen    = "aberta"
+	ReceivableOverdue = "vencida"
+	ReceivablePaid    = "paga"
 )
 
 var (
-	Statuses        = []string{StatusOpen, StatusInProgress, StatusWaiting, StatusReady, StatusDelivered, StatusCancelled}
-	PaymentMethods  = []string{PaymentCash, "credito", "debito", "pix", "boleto"}
-	CashCategories  = []string{CategoryServiceSale, "Venda de Peça", "Pagamento OS", "Despesa Operacional", "Compra de Peças", "Retirada", "Outros"}
+	Statuses       = []string{StatusOpen, StatusInProgress, StatusWaiting, StatusReady, StatusDelivered, StatusCancelled}
+	PaymentMethods = []string{PaymentCash, "credito", "debito", "pix", "boleto"}
+	CashCategories = []string{CategoryServiceSale, "Venda de Peça", CategoryOrderPayment, "Despesa Operacional", "Compra de Peças",
+		CategoryCardFee, CategoryRefund, CategoryWithdrawal, CategoryContribution, "Outros"}
 	PendingStatuses = []string{StatusOpen, StatusInProgress, StatusWaiting}
 
 	transitions = map[string][]string{
@@ -58,11 +72,19 @@ var (
 // CanTransition informa se a OS pode passar de from para to.
 func CanTransition(from, to string) bool { return slices.Contains(transitions[from], to) }
 
+// AffectsResult informa se a categoria conta como faturamento ou despesa. Aporte e
+// retirada movem o caixa, mas são dinheiro do dono, não resultado da oficina.
+func AffectsResult(category string) bool {
+	return category != CategoryContribution && category != CategoryWithdrawal
+}
+
 // IsFinal informa se a OS não pode mais ser alterada.
 func IsFinal(status string) bool { return status == StatusDelivered || status == StatusCancelled }
 
 // Company é uma oficina; todos os dados operacionais pertencem a uma.
 type Company struct {
+	CardFees CardFees `bson:"cardFees" json:"cardFees"`
+
 	ID        string    `bson:"_id" json:"id"`
 	Name      string    `bson:"name" json:"name"`
 	Document  string    `bson:"document" json:"document"`
@@ -71,6 +93,24 @@ type Company struct {
 	Active    bool      `bson:"active" json:"active"`
 	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
 	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
+}
+
+// CardFees são as taxas da maquininha, em centésimos de por cento (250 = 2,50%).
+type CardFees struct {
+	CreditBps int64 `bson:"creditBps" json:"creditBps"`
+	DebitBps  int64 `bson:"debitBps" json:"debitBps"`
+}
+
+// Fee calcula a taxa sobre um recebimento, arredondando meio centavo para cima.
+func (f CardFees) Fee(paymentMethod string, amount MoneyCents) MoneyCents {
+	bps := int64(0)
+	switch paymentMethod {
+	case "credito":
+		bps = f.CreditBps
+	case "debito":
+		bps = f.DebitBps
+	}
+	return (amount*bps + 5000) / 10000
 }
 
 // Owned marca documentos de uma empresa. O repositório preenche e filtra o campo.
@@ -162,6 +202,19 @@ type WorkOrderItem struct {
 	Quantity       float64    `bson:"quantity" json:"quantity"`
 	UnitPriceCents MoneyCents `bson:"unitPriceCents" json:"unitPriceCents"`
 	TotalCents     MoneyCents `bson:"totalCents" json:"totalCents"`
+	// CostCents é o custo unitário da peça; ausente em serviços e em OS antigas.
+	CostCents *MoneyCents `bson:"costCents,omitempty" json:"costCents,omitempty"`
+}
+
+// BudgetDecision é a resposta do cliente ao orçamento.
+type BudgetDecision struct {
+	Result string    `bson:"result" json:"result"`
+	At     time.Time `bson:"at" json:"at"`
+	By     string    `bson:"by" json:"by"`
+	// Note registra como o cliente respondeu, por exemplo "por WhatsApp".
+	Note string `bson:"note" json:"note"`
+	// QuotedTotalCents é o total orçado, antes de retirar os itens recusados.
+	QuotedTotalCents MoneyCents `bson:"quotedTotalCents" json:"quotedTotalCents"`
 }
 
 type WorkOrder struct {
@@ -178,11 +231,19 @@ type WorkOrder struct {
 	Notes      string          `bson:"notes" json:"notes"`
 	Items      []WorkOrderItem `bson:"items" json:"items"`
 	TotalCents MoneyCents      `bson:"totalCents" json:"totalCents"`
-	CreatedBy  string          `bson:"createdBy" json:"createdBy"`
-	CreatedAt  time.Time       `bson:"createdAt" json:"createdAt"`
-	UpdatedAt  time.Time       `bson:"updatedAt" json:"updatedAt"`
-	DeletedAt  *time.Time      `bson:"deletedAt" json:"-"`
+	// ValidUntil é o último dia de validade do orçamento (AAAA-MM-DD no fuso da operação).
+	ValidUntil string `bson:"validUntil,omitempty" json:"validUntil,omitempty"`
+	// Decision e RefusedItems só existem depois da resposta do cliente ao orçamento.
+	Decision     *BudgetDecision `bson:"decision,omitempty" json:"decision,omitempty"`
+	RefusedItems []WorkOrderItem `bson:"refusedItems,omitempty" json:"refusedItems,omitempty"`
+	CreatedBy    string          `bson:"createdBy" json:"createdBy"`
+	CreatedAt    time.Time       `bson:"createdAt" json:"createdAt"`
+	UpdatedAt    time.Time       `bson:"updatedAt" json:"updatedAt"`
+	DeletedAt    *time.Time      `bson:"deletedAt" json:"-"`
 }
+
+// PendingBudget informa se a OS é um orçamento à espera da resposta do cliente.
+func (o WorkOrder) PendingBudget() bool { return o.Type == TypeBudget && o.Status == StatusOpen }
 
 type CashRegister struct {
 	Owned               `bson:",inline"`
@@ -192,8 +253,12 @@ type CashRegister struct {
 	ClosedAt            *time.Time `bson:"closedAt" json:"closedAt"`
 	OpeningBalanceCents MoneyCents `bson:"openingBalanceCents" json:"openingBalanceCents"`
 	ClosingBalanceCents MoneyCents `bson:"closingBalanceCents" json:"closingBalanceCents"`
-	OpenedBy            string     `bson:"openedBy" json:"openedBy"`
-	ClosedBy            string     `bson:"closedBy" json:"closedBy"`
+	// Conferência da gaveta no fechamento; ausente em caixas abertos ou antigos.
+	ExpectedCashCents *MoneyCents `bson:"expectedCashCents,omitempty" json:"expectedCashCents,omitempty"`
+	CountedCashCents  *MoneyCents `bson:"countedCashCents,omitempty" json:"countedCashCents,omitempty"`
+	DifferenceCents   *MoneyCents `bson:"differenceCents,omitempty" json:"differenceCents,omitempty"`
+	OpenedBy          string      `bson:"openedBy" json:"openedBy"`
+	ClosedBy          string      `bson:"closedBy" json:"closedBy"`
 }
 
 type CashMovement struct {
@@ -205,9 +270,29 @@ type CashMovement struct {
 	Description    string     `bson:"description" json:"description"`
 	AmountCents    MoneyCents `bson:"amountCents" json:"amountCents"`
 	PaymentMethod  string     `bson:"paymentMethod" json:"paymentMethod"`
-	// WorkOrderID só existe em lançamentos gerados a partir de uma OS (índice único).
-	WorkOrderID string    `bson:"workOrderId,omitempty" json:"workOrderId,omitempty"`
-	CreatedAt   time.Time `bson:"createdAt" json:"createdAt"`
+	// WorkOrderID liga o pagamento (ou a devolução) à OS; o valor pago é a soma deles.
+	WorkOrderID string `bson:"workOrderId,omitempty" json:"workOrderId,omitempty"`
+	// ReceivableID identifica a parcela quitada pelo pagamento.
+	ReceivableID string `bson:"receivableId,omitempty" json:"receivableId,omitempty"`
+	// FeeOf liga a taxa de cartão ao pagamento que a gerou.
+	FeeOf     string    `bson:"feeOf,omitempty" json:"feeOf,omitempty"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+}
+
+// Receivable é uma parcela (ou fiado) de uma OS entregue. O valor recebido não é gravado
+// aqui: é sempre a soma dos movimentos de caixa ligados a ela.
+type Receivable struct {
+	Owned       `bson:",inline"`
+	ID          string     `bson:"_id" json:"id"`
+	WorkOrderID string     `bson:"workOrderId" json:"workOrderId"`
+	OrderNumber int64      `bson:"orderNumber" json:"orderNumber"`
+	ClientID    string     `bson:"clientId" json:"clientId"`
+	Installment int        `bson:"installment" json:"installment"`
+	Count       int        `bson:"count" json:"count"`
+	DueDate     string     `bson:"dueDate" json:"dueDate"` // AAAA-MM-DD no fuso da operação
+	AmountCents MoneyCents `bson:"amountCents" json:"amountCents"`
+	CreatedAt   time.Time  `bson:"createdAt" json:"createdAt"`
+	UpdatedAt   time.Time  `bson:"updatedAt" json:"updatedAt"`
 }
 
 type StockMovement struct {

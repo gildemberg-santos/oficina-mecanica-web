@@ -8,7 +8,7 @@ import { useClientStore, useProductStore, useServiceStore, useVehicleStore } fro
 import { useUiStore } from '@/stores/useUiStore'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
 import type { WorkOrderType } from '@/types/models'
-import { formatMoney, formatPlate } from '@/utils/format'
+import { formatMoney, formatPlate, todayISO } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,7 +22,18 @@ const { busy, run } = useAction()
 
 const id = route.params.id ? String(route.params.id) : null
 const ready = ref(!id)
-const form = reactive({ clientId: '', vehicleId: '', type: 'servico' as WorkOrderType, mileage: '', notes: '' })
+const form = reactive({
+  clientId: '',
+  vehicleId: '',
+  type: 'servico' as WorkOrderType,
+  mileage: '',
+  notes: '',
+  validUntil: '',
+})
+// Orçamento só vira serviço pela aprovação; depois de iniciada, a OS não volta a ser orçamento.
+const typeLocked = ref(false)
+const budgetOpen = ref(true)
+const inTenDays = todayISO(new Date(Date.now() + 10 * 24 * 60 * 60 * 1000))
 const items = ref<DraftItem[]>([])
 const productId = ref('')
 const serviceId = ref('')
@@ -30,7 +41,10 @@ const clientVehicles = computed(() => vehicles.items.filter((v) => v.clientId ==
 
 onMounted(async () => {
   await Promise.all([clients.fetch({}), vehicles.fetch({}), products.fetch({}), services.fetch({})])
-  if (!id) return
+  if (!id) {
+    form.validUntil = inTenDays
+    return
+  }
   await store.open(id)
   const o = store.current
   if (!o) return
@@ -40,7 +54,10 @@ onMounted(async () => {
     type: o.type,
     mileage: o.mileage ? String(o.mileage) : '',
     notes: o.notes,
+    validUntil: o.validUntil ?? '',
   })
+  budgetOpen.value = o.status === 'aberto'
+  typeLocked.value = o.type === 'orcamento' || !budgetOpen.value || !!o.decision
   items.value = o.items.map(toDraft)
   ready.value = true
 })
@@ -91,12 +108,16 @@ async function submit() {
         </label>
         <label class="text-sm"
           >Tipo
-          <select v-model="form.type" class="input">
+          <select v-model="form.type" name="type" class="input" :disabled="typeLocked">
             <option value="servico">Serviço</option>
             <option value="orcamento">Orçamento</option>
           </select>
         </label>
         <label class="text-sm">Quilometragem<input v-model="form.mileage" inputmode="numeric" class="input" /></label>
+        <label v-if="form.type === 'orcamento' && budgetOpen" class="text-sm"
+          >Válido até
+          <input v-model="form.validUntil" name="validUntil" type="date" :min="todayISO()" class="input" />
+        </label>
         <label class="text-sm sm:col-span-2">Observações<textarea v-model="form.notes" class="input" rows="3" /></label>
       </div>
 

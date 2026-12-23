@@ -22,6 +22,7 @@ describe('acesso por perfil', () => {
     ['owner', '/', '/dashboard'],
     ['owner', '/companies', '/dashboard'],
     ['operator', '/cash', '/cash'],
+    ['operator', '/receivables', '/receivables'],
   ])('%s em %s vai para %s', async (role, from, to) => {
     expect(await visit(role, from)).toBe(to)
   })

@@ -13,6 +13,17 @@ type CashSummary struct {
 	EntriesCents domain.MoneyCents `json:"entriesCents"`
 	ExitsCents   domain.MoneyCents `json:"exitsCents"`
 	BalanceCents domain.MoneyCents `json:"balanceCents"`
+	// DrawerCents é o dinheiro em espécie esperado na gaveta, incluindo o saldo inicial.
+	DrawerCents domain.MoneyCents `json:"drawerCents"`
+	// ByMethod traz só as formas de pagamento movimentadas, sem o saldo inicial.
+	ByMethod []MethodSummary `json:"byMethod"`
+}
+
+type MethodSummary struct {
+	PaymentMethod string            `json:"paymentMethod"`
+	EntriesCents  domain.MoneyCents `json:"entriesCents"`
+	ExitsCents    domain.MoneyCents `json:"exitsCents"`
+	BalanceCents  domain.MoneyCents `json:"balanceCents"`
 }
 
 type CashDetail struct {
@@ -22,13 +33,30 @@ type CashDetail struct {
 }
 
 func summarize(opening domain.MoneyCents, movements []domain.CashMovement) CashSummary {
-	var s CashSummary
-	for _, m := range movements {
-		if m.Type == domain.MovementIn {
-			s.EntriesCents += m.AmountCents
-		} else {
-			s.ExitsCents += m.AmountCents
+	s := CashSummary{DrawerCents: opening, ByMethod: []MethodSummary{}}
+	for _, method := range domain.PaymentMethods {
+		sum, used := MethodSummary{PaymentMethod: method}, false
+		for _, m := range movements {
+			if m.PaymentMethod != method {
+				continue
+			}
+			used = true
+			if m.Type == domain.MovementIn {
+				sum.EntriesCents += m.AmountCents
+			} else {
+				sum.ExitsCents += m.AmountCents
+			}
 		}
+		if !used {
+			continue
+		}
+		sum.BalanceCents = sum.EntriesCents - sum.ExitsCents
+		if method == domain.PaymentCash {
+			s.DrawerCents += sum.BalanceCents
+		}
+		s.EntriesCents += sum.EntriesCents
+		s.ExitsCents += sum.ExitsCents
+		s.ByMethod = append(s.ByMethod, sum)
 	}
 	s.BalanceCents = opening + s.EntriesCents - s.ExitsCents
 	return s
@@ -94,7 +122,12 @@ func (s *Service) lockOpen(tx context.Context, id string) (domain.CashRegister, 
 	return register, err
 }
 
-func (s *Service) CloseCash(ctx context.Context, id string) (domain.CashRegister, error) {
+// CloseCash fecha o caixa e registra a diferença entre o dinheiro contado e o esperado.
+// A diferença é só informada: não altera o saldo final nem gera movimento.
+func (s *Service) CloseCash(ctx context.Context, id string, counted *domain.MoneyCents) (domain.CashRegister, error) {
+	if counted == nil || !domain.ValidMoney(*counted) {
+		return domain.CashRegister{}, domain.Invalid("Informe o dinheiro contado na gaveta")
+	}
 	err := s.store.WithTx(ctx, func(tx context.Context) error {
 		register, err := s.lockOpen(tx, id)
 		if err != nil {
@@ -104,13 +137,17 @@ func (s *Service) CloseCash(ctx context.Context, id string) (domain.CashRegister
 		if err != nil {
 			return err
 		}
-		balance := summarize(register.OpeningBalanceCents, movements).BalanceCents
+		summary := summarize(register.OpeningBalanceCents, movements)
+		closing := map[string]any{"closingBalanceCents": summary.BalanceCents, "expectedCashCents": summary.DrawerCents,
+			"countedCashCents": *counted, "differenceCents": *counted - summary.DrawerCents}
 		if err := s.store.Registers.Update(tx, repository.Filter{"_id": id}, repository.Filter{
-			"status": domain.RegisterClosed, "closedAt": s.now(), "closingBalanceCents": balance, "closedBy": domain.ActorFrom(tx).ID,
+			"status": domain.RegisterClosed, "closedAt": s.now(), "closedBy": domain.ActorFrom(tx).ID,
+			"closingBalanceCents": closing["closingBalanceCents"], "expectedCashCents": closing["expectedCashCents"],
+			"countedCashCents": closing["countedCashCents"], "differenceCents": closing["differenceCents"],
 		}); err != nil {
 			return err
 		}
-		return s.store.Audit.Insert(tx, s.auditEntry(tx, "cash_register", id, "close", nil, map[string]any{"closingBalanceCents": balance}))
+		return s.store.Audit.Insert(tx, s.auditEntry(tx, "cash_register", id, "close", nil, closing))
 	})
 	if err != nil {
 		return domain.CashRegister{}, err
@@ -204,6 +241,9 @@ func (s *Service) UpdateMovement(ctx context.Context, id string, in MovementInpu
 		if err != nil {
 			return err
 		}
+		if before.WorkOrderID != "" || before.FeeOf != "" {
+			return domain.Conflict("Lançamento de OS não pode ser editado. Exclua e registre de novo")
+		}
 		if _, err := s.lockOpen(tx, before.CashRegisterID); err != nil {
 			return err
 		}
@@ -222,6 +262,8 @@ func (s *Service) UpdateMovement(ctx context.Context, id string, in MovementInpu
 	return s.store.Movements.Get(ctx, id)
 }
 
+// DeleteMovement desfaz o lançamento. Se era pagamento de OS, leva junto a taxa de cartão, e
+// o valor volta a ficar em aberto na OS ou na parcela.
 func (s *Service) DeleteMovement(ctx context.Context, id string) error {
 	return s.store.WithTx(ctx, func(tx context.Context) error {
 		before, err := s.store.Movements.Get(tx, id)
@@ -231,6 +273,17 @@ func (s *Service) DeleteMovement(ctx context.Context, id string) error {
 		if _, err := s.lockOpen(tx, before.CashRegisterID); err != nil {
 			return err
 		}
+		if before.FeeOf != "" {
+			return domain.Conflict("A taxa sai junto com o recebimento. Exclua o recebimento")
+		}
+		if before.WorkOrderID != "" && before.Type == domain.MovementOut {
+			if err := s.checkRefundRemoval(tx, before); err != nil {
+				return err
+			}
+		}
+		if err := s.store.Movements.DeleteMany(tx, repository.Filter{"feeOf": id}); err != nil {
+			return err
+		}
 		if err := s.store.Movements.Delete(tx, id); err != nil {
 			return err
 		}
@@ -238,22 +291,15 @@ func (s *Service) DeleteMovement(ctx context.Context, id string) error {
 	})
 }
 
-// PendingOrders lista OS entregues, com valor, sem lançamento em nenhum caixa.
+// PendingOrders lista OS entregues com valor que não foi pago nem parcelado.
 func (s *Service) PendingOrders(ctx context.Context) ([]WorkOrderView, error) {
-	movements, err := s.store.Movements.Find(ctx, repository.Filter{"workOrderId": repository.Filter{"$exists": true}}, "")
-	if err != nil {
-		return nil, err
-	}
-	launched := []string{}
-	for _, m := range movements {
-		launched = append(launched, m.WorkOrderID)
-	}
 	orders, err := s.store.Orders.Find(ctx, repository.Filter{"status": domain.StatusDelivered, "deletedAt": nil,
-		"totalCents": repository.Filter{"$gt": 0}, "_id": repository.Filter{"$nin": launched}}, "-number")
+		"totalCents": repository.Filter{"$gt": 0}}, "-number")
 	if err != nil {
 		return nil, err
 	}
-	return s.views(ctx, orders)
+	views, err := s.views(ctx, orders)
+	return slices.DeleteFunc(views, func(o WorkOrderView) bool { return o.UncoveredCents <= 0 }), err
 }
 
 // LaunchOrders lança no caixa as OS entregues pendentes, tudo ou nada.
@@ -277,11 +323,12 @@ func (s *Service) LaunchOrders(ctx context.Context, registerID string, orderIDs 
 			if i < 0 {
 				return domain.Conflict("Há OS que não está mais pendente de lançamento")
 			}
-			if err := s.insertOrderMovement(tx, registerID, pending[i].WorkOrder, paymentMethod, s.now()); err != nil {
+			if err := s.insertPayment(tx, registerID, pending[i].WorkOrder, payment{category: domain.CategoryServiceSale,
+				amount: pending[i].UncoveredCents, method: paymentMethod}); err != nil {
 				return err
 			}
 			if err := s.store.Audit.Insert(tx, s.auditEntry(tx, "work_order", id, "launch_cash", nil,
-				map[string]any{"cashRegisterId": registerID, "totalCents": pending[i].TotalCents})); err != nil {
+				map[string]any{"cashRegisterId": registerID, "amountCents": pending[i].UncoveredCents})); err != nil {
 				return err
 			}
 		}

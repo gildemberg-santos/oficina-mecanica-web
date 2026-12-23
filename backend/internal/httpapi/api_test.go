@@ -283,13 +283,65 @@ func TestUpdateKeepsStoredPrice(t *testing.T) {
 	e := setup(t)
 	cl, _, p, _ := e.fixtures()
 	id := e.order(cl, product(p, 1))
-	e.do("PUT", "/products/"+p, M{"description": "Filtro novo", "stockQty": 12, "salePriceCents": 999}, 200)
+	e.do("PUT", "/products/"+p, M{"description": "Filtro novo", "salePriceCents": 999}, 200)
 	got := e.do("PUT", "/work-orders/"+id, M{"clientId": cl, "notes": "x", "items": []M{product(p, 0.29)}}, 200)
 	if got["totalCents"] != 29.0 {
 		t.Fatalf("total = %v", got["totalCents"])
 	}
+}
+
+func TestProductEditDoesNotChangeStock(t *testing.T) {
+	e := setup(t)
+	_, _, p, _ := e.fixtures()
+	e.do("POST", "/products/"+p+"/stock-movements", M{"type": "saida", "quantity": 3}, 201)
+	// Um formulário aberto antes da baixa não pode restaurar o estoque antigo.
+	e.do("PUT", "/products/"+p, M{"description": "Filtro", "stockQty": 10, "salePriceCents": 100}, 400)
+	got := e.do("PUT", "/products/"+p, M{"description": "Filtro novo", "salePriceCents": 100}, 200)
+	if got["stockQty"] != 7.0 || got["description"] != "Filtro novo" {
+		t.Fatalf("product = %v", got)
+	}
 	if n := len(e.list("/products/" + p + "/stock-movements")); n != 1 {
-		t.Fatalf("expected adjustment movement, got %d", n)
+		t.Fatalf("stock movements = %d", n)
+	}
+}
+
+func TestOrderKeepsPartCost(t *testing.T) {
+	e := setup(t)
+	cl, _, p, sv := e.fixtures()
+	edit := func(cost int) {
+		e.do("PUT", "/products/"+p, M{"description": "Filtro", "costCents": cost, "salePriceCents": 100}, 200)
+	}
+	cost := func(id string, item int) any {
+		return e.do("GET", "/work-orders/"+id, nil, 200)["items"].([]any)[item].(M)["costCents"]
+	}
+	edit(40)
+	service := M{"type": "servico", "refId": sv, "quantity": 1}
+	id := e.order(cl, product(p, 2), service)
+	if cost(id, 0) != 40.0 || cost(id, 1) != nil {
+		t.Fatalf("cost = %v, %v", cost(id, 0), cost(id, 1))
+	}
+	e.do("PUT", "/work-orders/"+id, M{"clientId": cl, "items": []M{product(p, 3), service}}, 200)
+	if cost(id, 0) != 40.0 {
+		t.Fatalf("cost after edit = %v", cost(id, 0))
+	}
+
+	// Na entrega vale o custo vigente; depois dela, o valor não muda mais.
+	edit(55)
+	e.openCash()
+	e.toReady(id)
+	e.do("PATCH", "/work-orders/"+id+"/status", M{"status": "entregue"}, 200)
+	edit(90)
+	if cost(id, 0) != 55.0 || cost(id, 1) != nil {
+		t.Fatalf("delivered cost = %v, %v", cost(id, 0), cost(id, 1))
+	}
+
+	// Peça excluída antes da entrega: fica o custo copiado no lançamento.
+	other := e.order(cl, product(p, 1))
+	e.do("DELETE", "/products/"+p, nil, 204)
+	e.toReady(other)
+	e.do("PATCH", "/work-orders/"+other+"/status", M{"status": "entregue"}, 200)
+	if cost(other, 0) != 90.0 {
+		t.Fatalf("cost of deleted part = %v", cost(other, 0))
 	}
 }
 
@@ -341,9 +393,22 @@ func TestCashLifecycle(t *testing.T) {
 	e.do("POST", "/cash-registers/"+id+"/work-orders", launch, 204)
 	e.do("POST", "/cash-registers/"+id+"/work-orders", launch, 409)
 
-	closed := e.do("POST", "/cash-registers/"+id+"/close", nil, 200)
-	if closed["closingBalanceCents"] != 900.0 {
-		t.Fatalf("closing = %v", closed["closingBalanceCents"])
+	// Só dinheiro vivo entra na conferência da gaveta.
+	e.do("POST", "/cash-registers/"+id+"/movements", M{"type": "entrada", "category": "Outros", "description": "Pix",
+		"amountCents": 5000, "paymentMethod": "pix"}, 201)
+	summary := e.do("GET", "/cash-registers/current", nil, 200)["summary"].(M)
+	if summary["balanceCents"] != 5900.0 || summary["drawerCents"] != 900.0 || len(summary["byMethod"].([]any)) != 2 {
+		t.Fatalf("summary = %v", summary)
+	}
+	for _, body := range []any{nil, M{}, M{"countedCashCents": -1}} {
+		e.do("POST", "/cash-registers/"+id+"/close", body, 400)
+	}
+	closed := e.do("POST", "/cash-registers/"+id+"/close", M{"countedCashCents": 850}, 200)
+	for key, want := range map[string]float64{"closingBalanceCents": 5900, "expectedCashCents": 900,
+		"countedCashCents": 850, "differenceCents": -50} {
+		if closed[key] != want {
+			t.Errorf("%s = %v, want %v", key, closed[key], want)
+		}
 	}
 	e.do("POST", "/cash-registers/"+id+"/movements", movement, 409)
 	e.do("DELETE", "/cash-movements/"+m, nil, 409)
@@ -402,14 +467,19 @@ func TestCatalogRulesAndSearch(t *testing.T) {
 func TestDashboard(t *testing.T) {
 	e := setup(t)
 	cl, _, p, _ := e.fixtures()
-	e.openCash()
+	register := e.openCash()
+	// Aporte e retirada mudam o saldo, não o faturamento nem as despesas.
+	for _, m := range [][3]any{{"entrada", "Aporte", 500}, {"saida", "Retirada", 200}, {"saida", "Despesa Operacional", 50}} {
+		e.do("POST", "/cash-registers/"+register+"/movements", M{"type": m[0], "category": m[1], "description": "x",
+			"amountCents": m[2], "paymentMethod": "dinheiro"}, 201)
+	}
 	id := e.order(cl, product(p, 3))
 	e.toReady(id)
 	e.do("PATCH", "/work-orders/"+id+"/status", M{"status": "entregue"}, 200)
 	e.order(cl, product(p, 1))
 	d := e.do("GET", "/dashboard/summary", nil, 200)
 	for key, want := range map[string]float64{"openWorkOrders": 1, "deliveredTodayWorkOrders": 1, "revenueDayCents": 300,
-		"revenueWeekCents": 300, "revenueMonthCents": 300, "averageTicketCents": 300, "cashBalanceCents": 1300, "clientsToday": 1} {
+		"revenueWeekCents": 300, "revenueMonthCents": 300, "averageTicketCents": 300, "expensesMonthCents": 50, "cashBalanceCents": 1550, "clientsToday": 1} {
 		if d[key] != want {
 			t.Errorf("%s = %v, want %v", key, d[key], want)
 		}

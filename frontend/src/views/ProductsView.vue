@@ -16,7 +16,7 @@ const fields: Field[] = [
   { key: 'code', label: 'Código' },
   { key: 'salePriceCents', label: 'Preço de venda (R$)', inputmode: 'decimal', required: true },
   { key: 'costCents', label: 'Preço de custo (R$)', inputmode: 'decimal' },
-  { key: 'stockQty', label: 'Estoque atual', inputmode: 'decimal' },
+  { key: 'stockQty', label: 'Estoque inicial', inputmode: 'decimal', createOnly: true },
   { key: 'minStockQty', label: 'Estoque mínimo', inputmode: 'decimal' },
 ]
 const low = (p: Product) => p.minStockQty > 0 && p.stockQty <= p.minStockQty
@@ -32,7 +32,7 @@ const toForm = (p?: Product) => ({
   code: p?.code ?? '',
   salePriceCents: p ? centsToInput(p.salePriceCents) : '',
   costCents: p ? centsToInput(p.costCents) : '',
-  stockQty: p ? String(p.stockQty).replace('.', ',') : '0',
+  ...(p ? {} : { stockQty: '0' }),
   minStockQty: p ? String(p.minStockQty).replace('.', ',') : '0',
 })
 

@@ -108,7 +108,7 @@ async function remove(item: T) {
     <FormModal
       v-if="editing"
       :title="`${editing.id ? 'Editar' : 'Adicionar'} ${singular}`"
-      :fields="fields"
+      :fields="editing.id ? fields.filter((f) => !f.createOnly) : fields"
       :schema="schema"
       :initial="editing.initial"
       :submit="(v) => store.save(editing!.id, v)"

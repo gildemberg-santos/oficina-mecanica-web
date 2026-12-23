@@ -44,3 +44,23 @@ func TestLowStock(t *testing.T) {
 		t.Error("unexpected low stock rule")
 	}
 }
+
+func TestAffectsResult(t *testing.T) {
+	for _, c := range CashCategories {
+		if want := c != "Aporte" && c != "Retirada"; AffectsResult(c) != want {
+			t.Errorf("AffectsResult(%q) = %v", c, !want)
+		}
+	}
+}
+
+func TestCardFee(t *testing.T) {
+	fees := CardFees{CreditBps: 349, DebitBps: 150}
+	for _, c := range []struct {
+		method       string
+		amount, want MoneyCents
+	}{{"credito", 10000, 349}, {"debito", 333, 5}, {"credito", 1, 0}, {"pix", 10000, 0}, {"credito", MaxMoneyCents, 349_000_000}} {
+		if got := fees.Fee(c.method, c.amount); got != c.want {
+			t.Errorf("%s %d = %d, want %d", c.method, c.amount, got, c.want)
+		}
+	}
+}

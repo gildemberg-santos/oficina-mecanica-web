@@ -228,6 +228,8 @@ func productSnapshot(p domain.Product) map[string]any {
 		"costCents": p.CostCents, "salePriceCents": p.SalePriceCents}
 }
 
+// SaveProduct cria (id vazio) ou atualiza uma peça. O estoque só é definido na criação;
+// depois muda por movimentação, para que a edição não desfaça uma baixa concorrente.
 func (s *Service) SaveProduct(ctx context.Context, id string, p domain.Product) (domain.Product, error) {
 	if err := clean(200, &p.Code, &p.Description); err != nil {
 		return p, err
@@ -257,17 +259,12 @@ func (s *Service) SaveProduct(ctx context.Context, id string, p domain.Product) 
 			return err
 		}
 		if err := s.store.Products.Update(tx, repository.Filter{"_id": id}, repository.Filter{
-			"code": p.Code, "description": p.Description, "stockQty": p.StockQty, "minStockQty": p.MinStockQty,
+			"code": p.Code, "description": p.Description, "minStockQty": p.MinStockQty,
 			"costCents": p.CostCents, "salePriceCents": p.SalePriceCents, "updatedAt": p.UpdatedAt,
 		}); err != nil {
 			return err
 		}
-		if before.StockQty != p.StockQty {
-			if err := s.store.Stock.Insert(tx, domain.StockMovement{ID: s.newID(), ProductID: id, Type: domain.StockAdjust,
-				Quantity: p.StockQty - before.StockQty, Reason: "Edição do cadastro", CreatedAt: p.UpdatedAt}); err != nil {
-				return err
-			}
-		}
+		p.StockQty = before.StockQty
 		return s.store.Audit.Insert(tx, s.auditEntry(tx, "product", id, "update", productSnapshot(before), productSnapshot(p)))
 	})
 	if err != nil {

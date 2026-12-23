@@ -46,7 +46,8 @@ export const vehicleSchema = z
 export const productSchema = z.object({
   code: text,
   description: text.min(1, 'Descrição é obrigatória'),
-  stockQty: quantity,
+  // Só na criação; depois o estoque muda por movimentação.
+  stockQty: quantity.optional(),
   minStockQty: quantity,
   costCents: money,
   salePriceCents: money.refine((v) => v > 0, 'Preço de venda inválido'),
@@ -60,6 +61,21 @@ export const movementSchema = z.object({
   description: text.min(1, 'Descrição é obrigatória'),
   amountCents: money.refine((v) => v > 0, 'Valor inválido'),
   paymentMethod: z.enum(['dinheiro', 'credito', 'debito', 'pix', 'boleto']),
+})
+
+export const paymentSchema = z.object({
+  amountCents: money.refine((v) => v > 0, 'Valor inválido'),
+  paymentMethod: z.enum(['dinheiro', 'credito', 'debito', 'pix', 'boleto']),
+})
+
+export const dueDateSchema = z.object({ dueDate: text.min(1, 'Informe o vencimento') })
+
+/** "3,49" (%) vira 349: a mesma conversão de reais em centavos. */
+const percent = money.refine((v) => v <= 5000, 'A taxa deve ficar entre 0 e 50%')
+export const cardFeesSchema = z.object({ creditBps: percent, debitBps: percent })
+
+export const closeCashSchema = z.object({
+  countedCashCents: text.min(1, 'Informe o valor contado').pipe(money),
 })
 
 export const userSchema = z.object({

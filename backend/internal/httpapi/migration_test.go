@@ -35,6 +35,10 @@ func TestMigrationFromSingleCompany(t *testing.T) {
 	must(db.Collection("cash_registers").Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: "status", Value: 1}},
 		Options: options.Index().SetUnique(true).SetName("single_open_register")}))
 
+	must(db.Collection("cash_movements").InsertOne(ctx, bson.M{"_id": "m", "workOrderId": "o", "type": "entrada", "amountCents": 100}))
+	must(db.Collection("cash_movements").Indexes().CreateOne(ctx, mongo.IndexModel{Keys: bson.D{{Key: "workOrderId", Value: 1}}, Options: options.Index().
+		SetUnique(true).SetPartialFilterExpression(bson.M{"workOrderId": bson.M{"$exists": true}})}))
+
 	store := repository.NewStore(db)
 	svc := service.New(store)
 	for i, want := range []bool{true, false} {
@@ -57,6 +61,10 @@ func TestMigrationFromSingleCompany(t *testing.T) {
 	}
 	if _, err := store.Members.Get(tenant, "u"); err != nil {
 		t.Errorf("user: %v", err)
+	}
+	// Uma OS passa a aceitar vários pagamentos.
+	if err := store.Movements.Insert(tenant, domain.CashMovement{ID: "m2", WorkOrderID: "o"}); err != nil {
+		t.Errorf("second payment: %v", err)
 	}
 	if n, err := store.NextNumber(tenant, "work_order_number"); err != nil || n != 8 {
 		t.Errorf("number = %d %v", n, err)

@@ -19,6 +19,12 @@ export interface Company {
   phone: string
   address: string
   active: boolean
+  /** Taxas da maquininha em centésimos de por cento (250 = 2,50%). */
+  cardFees: CardFees
+}
+export interface CardFees {
+  creditBps: number
+  debitBps: number
 }
 /** Usuário autenticado; o administrador da plataforma não tem empresa. */
 export interface Account {
@@ -68,6 +74,14 @@ export interface WorkOrderItem {
   quantity: number
   unitPriceCents: number
   totalCents: number
+  /** Custo unitário da peça; ausente em serviços e em OS antigas. */
+  costCents?: number
+}
+export interface BudgetDecision {
+  result: 'aprovado' | 'aprovado_parcial' | 'recusado'
+  at: string
+  note: string
+  quotedTotalCents: number
 }
 export interface WorkOrder {
   id: string
@@ -85,6 +99,52 @@ export interface WorkOrder {
   notes: string
   items: WorkOrderItem[]
   totalCents: number
+  updatedAt: string
+  /** Último dia de validade do orçamento (AAAA-MM-DD). */
+  validUntil?: string
+  /** Orçamento pendente com a validade vencida. */
+  expired: boolean
+  decision?: BudgetDecision
+  refusedItems?: WorkOrderItem[]
+  paidCents: number
+  balanceCents: number
+  /** Parte do saldo que não está em parcelas. */
+  uncoveredCents: number
+  payments?: CashMovement[]
+  receivables?: Receivable[]
+}
+export type ReceivableStatus = 'aberta' | 'vencida' | 'paga'
+export interface Receivable {
+  id: string
+  workOrderId: string
+  orderNumber: number
+  clientName: string
+  installment: number
+  count: number
+  dueDate: string
+  amountCents: number
+  receivedCents: number
+  balanceCents: number
+  status: ReceivableStatus
+}
+export interface PaymentInput {
+  amountCents: number
+  paymentMethod: PaymentMethod
+}
+export interface InstallmentInput {
+  dueDate: string
+  amountCents: number
+}
+/** Divisão do saldo da OS na entrega. */
+export interface SettlementInput {
+  payments: PaymentInput[]
+  installments: InstallmentInput[]
+}
+/** Itens aceitos, pela posição na OS; updatedAt é a versão avaliada pelo cliente. */
+export interface ApprovalInput {
+  approvedItems: number[]
+  updatedAt: string
+  note: string
 }
 export interface WorkOrderInput {
   clientId: string
@@ -92,6 +152,7 @@ export interface WorkOrderInput {
   type: WorkOrderType
   mileage: number
   notes: string
+  validUntil: string
   items: Pick<WorkOrderItem, 'type' | 'refId' | 'quantity' | 'unitPriceCents'>[]
 }
 export interface CashRegister {
@@ -101,6 +162,10 @@ export interface CashRegister {
   closedAt: string | null
   openingBalanceCents: number
   closingBalanceCents: number
+  /** Conferência da gaveta; ausente em caixas abertos ou fechados antes dela existir. */
+  expectedCashCents?: number
+  countedCashCents?: number
+  differenceCents?: number
 }
 export interface CashMovement {
   id: string
@@ -111,16 +176,31 @@ export interface CashMovement {
   amountCents: number
   paymentMethod: PaymentMethod
   createdAt: string
+  workOrderId?: string
+  feeOf?: string
 }
 export type MovementInput = Pick<CashMovement, 'type' | 'category' | 'description' | 'amountCents' | 'paymentMethod'>
+export interface MethodSummary {
+  paymentMethod: PaymentMethod
+  entriesCents: number
+  exitsCents: number
+  balanceCents: number
+}
 export interface CashDetail {
   register: CashRegister
   movements: CashMovement[]
-  summary: { entriesCents: number; exitsCents: number; balanceCents: number }
+  summary: {
+    entriesCents: number
+    exitsCents: number
+    balanceCents: number
+    drawerCents: number
+    byMethod: MethodSummary[]
+  }
 }
 export interface Dashboard {
   today: string
   openWorkOrders: number
+  pendingBudgets: number
   inProgressWorkOrders: number
   waitingPartsWorkOrders: number
   readyWorkOrders: number
@@ -132,6 +212,8 @@ export interface Dashboard {
   revenueMonthCents: number
   expensesMonthCents: number
   averageTicketCents: number
+  receivableCents: number
+  overdueCents: number
   cashBalanceCents: number
   clientsToday: number
   totalClients: number

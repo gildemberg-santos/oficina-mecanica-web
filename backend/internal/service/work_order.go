@@ -21,12 +21,14 @@ type ItemInput struct {
 }
 
 type WorkOrderInput struct {
-	ClientID  string      `json:"clientId"`
-	VehicleID string      `json:"vehicleId"`
-	Type      string      `json:"type"`
-	Mileage   int         `json:"mileage"`
-	Notes     string      `json:"notes"`
-	Items     []ItemInput `json:"items"`
+	ClientID  string `json:"clientId"`
+	VehicleID string `json:"vehicleId"`
+	Type      string `json:"type"`
+	Mileage   int    `json:"mileage"`
+	// ValidUntil vale só para orçamento; vazio usa a validade padrão.
+	ValidUntil string      `json:"validUntil"`
+	Notes      string      `json:"notes"`
+	Items      []ItemInput `json:"items"`
 }
 
 // WorkOrderView é a OS com os dados de exibição do cliente e do veículo.
@@ -35,10 +37,21 @@ type WorkOrderView struct {
 	ClientName   string `json:"clientName"`
 	VehiclePlate string `json:"vehiclePlate"`
 	VehicleName  string `json:"vehicleName"`
+	// Expired indica orçamento pendente com a validade vencida.
+	Expired bool `json:"expired"`
+	// PaidCents soma os pagamentos, já descontadas as devoluções. BalanceCents é o que o
+	// cliente ainda deve; UncoveredCents, a parte dele que não está em parcelas.
+	PaidCents      domain.MoneyCents `json:"paidCents"`
+	BalanceCents   domain.MoneyCents `json:"balanceCents"`
+	UncoveredCents domain.MoneyCents `json:"uncoveredCents"`
+	// Só no detalhe da OS.
+	Payments    []domain.CashMovement `json:"payments,omitempty"`
+	Receivables []ReceivableView      `json:"receivables,omitempty"`
 }
 
 type WorkOrderFilter struct {
 	Status     string
+	Type       string
 	ClientName string
 	Plate      string
 	From, To   string // AAAA-MM-DD no fuso da operação
@@ -58,6 +71,9 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]Work
 	created := repository.Filter{}
 	if f.Status != "" {
 		filter["status"] = f.Status
+	}
+	if f.Type != "" {
+		filter["type"] = f.Type
 	}
 	// "Entregues hoje" filtra pelo fechamento; os demais, pela abertura.
 	dateField := "createdAt"
@@ -116,8 +132,9 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]Work
 }
 
 func (s *Service) views(ctx context.Context, orders []domain.WorkOrder) ([]WorkOrderView, error) {
-	clientIDs, vehicleIDs := []string{}, []string{}
+	orderIDs, clientIDs, vehicleIDs := []string{}, []string{}, []string{}
 	for _, o := range orders {
+		orderIDs = append(orderIDs, o.ID)
 		clientIDs = append(clientIDs, o.ClientID)
 		vehicleIDs = append(vehicleIDs, o.VehicleID)
 	}
@@ -126,6 +143,10 @@ func (s *Service) views(ctx context.Context, orders []domain.WorkOrder) ([]WorkO
 		return nil, err
 	}
 	vehicles, err := s.store.Vehicles.Find(ctx, repository.Filter{"_id": repository.Filter{"$in": vehicleIDs}}, "")
+	if err != nil {
+		return nil, err
+	}
+	settlements, err := s.settlements(ctx, orderIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -140,8 +161,14 @@ func (s *Service) views(ctx context.Context, orders []domain.WorkOrder) ([]WorkO
 	out := make([]WorkOrderView, 0, len(orders))
 	for _, o := range orders {
 		v := byID[o.VehicleID]
-		out = append(out, WorkOrderView{WorkOrder: o, ClientName: names[o.ClientID], VehiclePlate: v.Plate,
-			VehicleName: strings.TrimSpace(v.Brand + " " + v.Model)})
+		paid := settlements[o.ID]
+		view := WorkOrderView{WorkOrder: o, ClientName: names[o.ClientID], VehiclePlate: v.Plate,
+			VehicleName: strings.TrimSpace(v.Brand + " " + v.Model), Expired: s.expired(o),
+			PaidCents: paid.total()}
+		if o.Status != domain.StatusCancelled {
+			view.BalanceCents, view.UncoveredCents = o.TotalCents-paid.total(), paid.uncovered(o)
+		}
+		out = append(out, view)
 	}
 	return out, nil
 }
@@ -159,7 +186,16 @@ func (s *Service) GetWorkOrder(ctx context.Context, id string) (WorkOrderView, e
 	if err != nil {
 		return WorkOrderView{}, err
 	}
-	return views[0], nil
+	v := views[0]
+	if v.Payments, err = s.store.Movements.Find(ctx, repository.Filter{"workOrderId": id}, "createdAt"); err != nil {
+		return WorkOrderView{}, err
+	}
+	receivables, err := s.store.Receivables.Find(ctx, repository.Filter{"workOrderId": id}, "installment")
+	if err != nil {
+		return WorkOrderView{}, err
+	}
+	v.Receivables, err = s.receivableViews(ctx, receivables)
+	return v, err
 }
 
 // build valida a entrada e monta a OS. previous mantém descrição e preço de itens já lançados.
@@ -210,10 +246,12 @@ func (s *Service) build(ctx context.Context, in WorkOrderInput, previous []domai
 			return o, domain.Invalid("Tipo de item inválido")
 		case i >= 0:
 			item.Description, item.UnitPriceCents = previous[i].Description, previous[i].UnitPriceCents
+			item.CostCents = previous[i].CostCents
 		case it.Type == domain.ItemProduct:
 			var p domain.Product
 			p, err = s.store.Products.Get(ctx, it.RefID)
 			item.Description, item.UnitPriceCents = p.Description, p.SalePriceCents
+			item.CostCents = &p.CostCents
 		default:
 			var sv domain.Service
 			sv, err = s.store.Services.Get(ctx, it.RefID)
@@ -250,6 +288,11 @@ func (s *Service) CreateWorkOrder(ctx context.Context, in WorkOrderInput) (WorkO
 	if err != nil {
 		return WorkOrderView{}, err
 	}
+	if o.Type == domain.TypeBudget {
+		if o.ValidUntil, err = s.budgetValidity(in.ValidUntil); err != nil {
+			return WorkOrderView{}, err
+		}
+	}
 	now := s.now()
 	o.ID, o.Status, o.CreatedBy = s.newID(), domain.StatusOpen, domain.ActorFrom(ctx).ID
 	o.OpenedAt, o.CreatedAt, o.UpdatedAt = now, now, now
@@ -276,13 +319,34 @@ func (s *Service) UpdateWorkOrder(ctx context.Context, id string, in WorkOrderIn
 		if err != nil {
 			return err
 		}
-		if err := s.store.Orders.Update(tx, repository.Filter{"_id": id}, repository.Filter{
-			"clientId": o.ClientID, "vehicleId": o.VehicleID, "type": o.Type, "mileage": o.Mileage, "notes": o.Notes,
-			"items": o.Items, "totalCents": o.TotalCents, "updatedAt": s.now(),
-		}); err != nil {
+		o.Number, o.Status = current.Number, current.Status
+		settlements, err := s.settlements(tx, []string{id})
+		if err != nil {
 			return err
 		}
-		o.Number, o.Status = current.Number, current.Status
+		if paid := settlements[id].total(); o.TotalCents < paid || (paid > 0 && o.Type == domain.TypeBudget && current.Type != o.Type) {
+			return domain.Conflict("O cliente já pagou %s. Devolva o valor antes desta alteração", formatMoney(paid))
+		}
+		if current.Type != o.Type {
+			if current.Type == domain.TypeBudget {
+				return domain.Conflict("Orçamento só vira OS de serviço com a aprovação")
+			}
+			if current.Status != domain.StatusOpen || current.Decision != nil {
+				return domain.Conflict("Esta OS não pode mais virar orçamento")
+			}
+		}
+		set := repository.Filter{
+			"clientId": o.ClientID, "vehicleId": o.VehicleID, "type": o.Type, "mileage": o.Mileage, "notes": o.Notes,
+			"items": o.Items, "totalCents": o.TotalCents, "updatedAt": s.now(),
+		}
+		if o.PendingBudget() {
+			if set["validUntil"], err = s.budgetValidity(in.ValidUntil); err != nil {
+				return err
+			}
+		}
+		if err := s.store.Orders.Update(tx, repository.Filter{"_id": id}, set); err != nil {
+			return err
+		}
 		return s.store.Audit.Insert(tx, s.auditEntry(tx, "work_order", id, "update", orderSnapshot(current), orderSnapshot(o)))
 	})
 	if err != nil {
@@ -291,16 +355,23 @@ func (s *Service) UpdateWorkOrder(ctx context.Context, id string, in WorkOrderIn
 	return s.GetWorkOrder(ctx, id)
 }
 
-// ChangeStatus aplica a transição. A entrega lança no caixa e baixa estoque de forma atômica.
-func (s *Service) ChangeStatus(ctx context.Context, id, status, paymentMethod string) (WorkOrderView, error) {
+// StatusInput pede uma mudança de status. Na entrega, Payments e Installments dividem o saldo
+// da OS; sem nenhum dos dois, o saldo é pago por inteiro em PaymentMethod.
+type StatusInput struct {
+	Status        string             `json:"status"`
+	PaymentMethod string             `json:"paymentMethod"`
+	Payments      []PaymentInput     `json:"payments"`
+	Installments  []InstallmentInput `json:"installments"`
+}
+
+// ChangeStatus aplica a transição. A entrega recebe, parcela e baixa estoque de forma atômica.
+func (s *Service) ChangeStatus(ctx context.Context, id string, in StatusInput) (WorkOrderView, error) {
+	status := in.Status
 	if !slices.Contains(domain.Statuses, status) {
 		return WorkOrderView{}, domain.Invalid("Status inválido")
 	}
-	if paymentMethod == "" {
-		paymentMethod = domain.PaymentCash
-	}
-	if !slices.Contains(domain.PaymentMethods, paymentMethod) {
-		return WorkOrderView{}, domain.Invalid("Forma de pagamento inválida")
+	if err := s.validateSettlement(&in); err != nil {
+		return WorkOrderView{}, err
 	}
 	err := s.store.WithTx(ctx, func(tx context.Context) error {
 		o, err := s.activeOrder(tx, id)
@@ -310,15 +381,19 @@ func (s *Service) ChangeStatus(ctx context.Context, id, status, paymentMethod st
 		if !domain.CanTransition(o.Status, status) {
 			return domain.Conflict("Transição de status não permitida")
 		}
+		if o.PendingBudget() && status != domain.StatusCancelled {
+			return domain.Conflict("Aprove o orçamento antes de iniciar o serviço")
+		}
 		now := s.now()
 		set := repository.Filter{"status": status, "updatedAt": now}
 		if domain.IsFinal(status) {
 			set["closedAt"] = now
 		}
 		if status == domain.StatusDelivered {
-			if err := s.applyDelivery(tx, o, paymentMethod, now); err != nil {
+			if err := s.applyDelivery(tx, o, in, now); err != nil {
 				return err
 			}
+			set["items"] = o.Items
 		}
 		// O filtro pelo status anterior impede que duas requisições apliquem os efeitos.
 		if err := s.store.Orders.Update(tx, repository.Filter{"_id": id, "status": o.Status}, set); err != nil {
@@ -333,27 +408,26 @@ func (s *Service) ChangeStatus(ctx context.Context, id, status, paymentMethod st
 	return s.GetWorkOrder(ctx, id)
 }
 
-func (s *Service) applyDelivery(tx context.Context, o domain.WorkOrder, paymentMethod string, now time.Time) error {
+// applyDelivery registra pagamentos e parcelas, baixa o estoque e fixa em o.Items o custo vigente das peças.
+func (s *Service) applyDelivery(tx context.Context, o domain.WorkOrder, in StatusInput, now time.Time) error {
 	if len(o.Items) == 0 {
 		return nil
 	}
-	register, err := s.store.LockRegister(tx, nil)
-	if errors.Is(err, domain.ErrNotFound) {
-		return domain.ErrCashRegisterClosed
-	} else if err != nil {
+	if err := s.settle(tx, o, in); err != nil {
 		return err
 	}
-	if err := s.insertOrderMovement(tx, register.ID, o, paymentMethod, now); err != nil {
-		return err
-	}
-	for _, item := range o.Items {
+	for i, item := range o.Items {
 		if item.Type != domain.ItemProduct {
 			continue
 		}
-		err := s.store.AdjustStock(tx, item.RefID, -item.Quantity, now)
+		p, err := s.store.Products.Get(tx, item.RefID)
 		if errors.Is(err, domain.ErrNotFound) {
 			continue // produto excluído do cadastro: não há estoque a baixar
 		} else if err != nil {
+			return err
+		}
+		o.Items[i].CostCents = &p.CostCents
+		if err := s.store.AdjustStock(tx, item.RefID, -item.Quantity, now); err != nil {
 			return err
 		}
 		if err := s.store.Stock.Insert(tx, domain.StockMovement{ID: s.newID(), ProductID: item.RefID, Type: domain.StockOut,
@@ -364,29 +438,27 @@ func (s *Service) applyDelivery(tx context.Context, o domain.WorkOrder, paymentM
 	return nil
 }
 
-func (s *Service) insertOrderMovement(tx context.Context, registerID string, o domain.WorkOrder, paymentMethod string, now time.Time) error {
-	client, err := s.store.Clients.Get(tx, o.ClientID)
-	if err != nil && !errors.Is(err, domain.ErrNotFound) {
-		return err
-	}
-	description := fmt.Sprintf("OS #%d", o.Number)
-	if client.Name != "" {
-		description += " - " + client.Name
-	}
-	return s.store.Movements.Insert(tx, domain.CashMovement{ID: s.newID(), CashRegisterID: registerID, Type: domain.MovementIn,
-		Category: domain.CategoryServiceSale, Description: description, AmountCents: o.TotalCents,
-		PaymentMethod: paymentMethod, WorkOrderID: o.ID, CreatedAt: now})
-}
-
 // DeleteWorkOrder faz exclusão lógica, preservando a rastreabilidade financeira.
 func (s *Service) DeleteWorkOrder(ctx context.Context, id string) error {
-	o, err := s.activeOrder(ctx, id)
-	if err != nil {
-		return err
-	}
-	if err := s.store.Orders.Update(ctx, repository.Filter{"_id": id, "deletedAt": nil}, repository.Filter{"deletedAt": s.now()}); err != nil {
-		return err
-	}
-	s.audit(ctx, "work_order", id, "delete", orderSnapshot(o), nil)
-	return nil
+	return s.store.WithTx(ctx, func(tx context.Context) error {
+		o, err := s.activeOrder(tx, id)
+		if err != nil {
+			return err
+		}
+		settlements, err := s.settlements(tx, []string{id})
+		if err != nil {
+			return err
+		}
+		paid := settlements[id]
+		if paid.scheduled > paid.installments {
+			return domain.Conflict("OS com parcelas a receber não pode ser excluída")
+		}
+		if !domain.IsFinal(o.Status) && paid.total() > 0 {
+			return domain.Conflict("Devolva o sinal ou cancele a OS antes de excluir")
+		}
+		if err := s.store.Orders.Update(tx, repository.Filter{"_id": id}, repository.Filter{"deletedAt": s.now()}); err != nil {
+			return err
+		}
+		return s.store.Audit.Insert(tx, s.auditEntry(tx, "work_order", id, "delete", orderSnapshot(o), nil))
+	})
 }
