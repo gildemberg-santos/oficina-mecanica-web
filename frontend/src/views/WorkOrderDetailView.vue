@@ -6,7 +6,15 @@ import DeliveryDialog from '@/components/DeliveryDialog.vue'
 import OrderPayments from '@/components/OrderPayments.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { useAction } from '@/composables/useAction'
-import { DECISION_LABEL, isFinal, isPendingBudget, ITEM_LABEL, STATUS_ACTIONS, TYPE_LABEL } from '@/features/labels'
+import {
+  DECISION_LABEL,
+  isFinal,
+  isPendingBudget,
+  ITEM_LABEL,
+  STATUS_ACTIONS,
+  STATUS_LABEL,
+  TYPE_LABEL,
+} from '@/features/labels'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/useUiStore'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
@@ -68,34 +76,37 @@ async function print() {
 
 <template>
   <p v-if="!order" class="muted">{{ store.error || 'Carregando...' }}</p>
-  <article v-else class="max-w-3xl space-y-4">
-    <header class="flex flex-wrap items-center justify-between gap-3">
+  <article v-else class="max-w-3xl space-y-4 print:max-w-none print:space-y-3">
+    <!-- No papel, o destaque é dos itens e valores; o cabeçalho e os dados do cliente ficam compactos. -->
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 print:flex-nowrap print:border-b print:border-gray-400 print:pb-2"
+    >
       <img
         v-if="auth.logoUrl"
         ref="logo"
         :src="auth.logoUrl"
         alt="Logo da empresa"
-        class="hidden max-h-24 max-w-60 print:block"
+        class="hidden max-h-12 max-w-36 print:block"
       />
-      <div class="print:min-w-0 print:flex-1">
-        <div class="muted hidden text-sm print:block">
-          <p class="font-semibold">{{ auth.user?.company?.name }}</p>
-          <p>
-            {{
-              [auth.user?.company?.document, auth.user?.company?.phone, auth.user?.company?.address]
-                .filter(Boolean)
-                .join(' · ')
-            }}
-          </p>
-          <p>{{ order.type === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço' }}</p>
-        </div>
-        <h2 class="text-2xl font-bold">OS #{{ order.number }}</h2>
-        <p class="muted text-sm">{{ TYPE_LABEL[order.type] }}</p>
+      <div class="muted hidden min-w-0 flex-1 text-xs print:block">
+        <p class="font-semibold">{{ auth.user?.company?.name }}</p>
+        <p>{{ [auth.user?.company?.document, auth.user?.company?.phone].filter(Boolean).join(' · ') }}</p>
+        <p>{{ auth.user?.company?.address }}</p>
       </div>
-      <StatusBadge :status="order.status" />
+      <div class="print:text-right">
+        <h2 class="text-2xl font-bold print:whitespace-nowrap print:text-base">
+          <span class="print:hidden">OS #{{ order.number }}</span>
+          <span class="hidden print:inline">
+            {{ order.type === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço' }} nº {{ order.number }}
+          </span>
+        </h2>
+        <p class="muted text-sm print:hidden">{{ TYPE_LABEL[order.type] }}</p>
+        <p class="muted hidden text-xs print:block">{{ STATUS_LABEL[order.status] }}</p>
+      </div>
+      <StatusBadge class="no-print" :status="order.status" />
     </header>
 
-    <div class="card text-sm">
+    <div class="card text-sm print:columns-2 print:border-0 print:p-0 print:text-xs">
       <p><strong>Cliente:</strong> {{ order.clientName || 'Cliente não encontrado' }}</p>
       <p>
         <strong>Veículo:</strong>
@@ -115,8 +126,8 @@ async function print() {
       <p v-if="order.closedAt"><strong>Fechamento:</strong> {{ formatDate(order.closedAt) }}</p>
     </div>
 
-    <div class="card overflow-x-auto !p-0">
-      <table class="table">
+    <div class="card overflow-x-auto !p-0 print:overflow-visible print:border-0">
+      <table class="table print-items">
         <thead>
           <tr>
             <th>Descrição</th>
@@ -136,7 +147,7 @@ async function print() {
             <td>{{ formatMoney(item.unitPriceCents) }}</td>
             <td>{{ formatMoney(item.totalCents) }}</td>
           </tr>
-          <tr>
+          <tr class="print-total">
             <td colspan="4" class="text-right font-semibold">Total geral</td>
             <td class="font-bold">{{ formatMoney(order.totalCents) }}</td>
           </tr>
