@@ -77,6 +77,7 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 				a.workOrderRoutes(r)
 				a.cashRoutes(r)
 				a.receivableRoutes(r)
+				r.Get("/company/logo", a.getLogo)
 				r.Get("/dashboard/summary", func(w http.ResponseWriter, r *http.Request) {
 					v, err := svc.Dashboard(r.Context())
 					respond(w, r, http.StatusOK, v, err)
@@ -87,6 +88,8 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 						v, err := svc.SetCardFees(r.Context(), in)
 						respond(w, r, http.StatusOK, v, err)
 					}))
+					r.Put("/company/logo", a.putLogo)
+					r.Delete("/company/logo", a.deleteLogo)
 					r.Get("/users", func(w http.ResponseWriter, r *http.Request) {
 						v, err := svc.ListUsers(r.Context())
 						respond(w, r, http.StatusOK, v, err)

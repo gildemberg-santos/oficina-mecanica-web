@@ -7,7 +7,8 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 
 | Coleção | Campos principais | Índices |
 |---|---|---|
-| `companies` | name, document, phone, address, active, cardFees{creditBps, debitBps} | — |
+| `companies` | name, document, phone, address, active, cardFees{creditBps, debitBps}, logoId | — |
+| `company_logos` | data (PNG de até 1 MB) | companyId único |
 | `users` | name, email, passwordHash, role, active | email único |
 | `sessions` | userId, tokenHash, csrfHash, expiresAt, idleExpiresAt | tokenHash único; TTL em expiresAt |
 | `clients` | name, document, phone, whatsapp, email, address | name |

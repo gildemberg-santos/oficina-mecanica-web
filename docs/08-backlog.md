@@ -12,6 +12,7 @@
 - Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
 - Listagens paginadas, log por requisição e tempo limite no frontend.
 - Grupos de produtos e código interno; busca de peças e serviços na OS por nome ou código.
+- Logo da empresa na impressão da OS.
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente

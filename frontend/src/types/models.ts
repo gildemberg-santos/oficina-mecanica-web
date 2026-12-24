@@ -21,6 +21,8 @@ export interface Company {
   active: boolean
   /** Taxas da maquininha em centésimos de por cento (250 = 2,50%). */
   cardFees: CardFees
+  /** Muda a cada envio; vazio quando não há logo. */
+  logoId: string
 }
 export interface CardFees {
   creditBps: number

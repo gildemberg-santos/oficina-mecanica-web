@@ -52,7 +52,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Impressão por HTML próprio | Impressão do navegador na tela da OS | Mesmo conteúdo |
 
 | Uma oficina por aparelho | Várias empresas isoladas; regras valem por empresa | Atender outras oficinas |
-| Cabeçalho "Oficina Mecânica" na impressão | Nome e dados da empresa | Cada oficina imprime o seu |
+| Cabeçalho "Oficina Mecânica" na impressão | Logo, nome e dados da empresa | Cada oficina imprime o seu |
 
 A movimentação manual de estoque existia no store do app, sem tela; na web tem tela.
 

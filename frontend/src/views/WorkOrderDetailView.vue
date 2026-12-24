@@ -58,14 +58,26 @@ async function remove() {
   })
   if (ok && (await run(() => store.remove(id), 'OS excluída'))) await router.push('/work-orders')
 }
-const print = () => window.print()
+const logo = ref<HTMLImageElement>()
+async function print() {
+  // Espera a logo carregar; se ela falhar, imprime sem.
+  await logo.value?.decode().catch(() => {})
+  window.print()
+}
 </script>
 
 <template>
   <p v-if="!order" class="muted">{{ store.error || 'Carregando...' }}</p>
   <article v-else class="max-w-3xl space-y-4">
     <header class="flex flex-wrap items-center justify-between gap-3">
-      <div>
+      <img
+        v-if="auth.logoUrl"
+        ref="logo"
+        :src="auth.logoUrl"
+        alt="Logo da empresa"
+        class="hidden max-h-24 max-w-60 print:block"
+      />
+      <div class="print:min-w-0 print:flex-1">
         <div class="muted hidden text-sm print:block">
           <p class="font-semibold">{{ auth.user?.company?.name }}</p>
           <p>

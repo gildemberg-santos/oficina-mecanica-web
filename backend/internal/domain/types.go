@@ -93,6 +93,17 @@ type Company struct {
 	Active    bool      `bson:"active" json:"active"`
 	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
 	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
+
+	// LogoID muda a cada envio; vazio quando a empresa não tem logo.
+	LogoID string `bson:"logoId" json:"logoId"`
+}
+
+// CompanyLogo é a imagem PNG impressa na OS. Fica fora de Company, que é lida a cada requisição.
+type CompanyLogo struct {
+	Owned     `bson:",inline"`
+	ID        string    `bson:"_id"`
+	Data      []byte    `bson:"data"`
+	CreatedAt time.Time `bson:"createdAt"`
 }
 
 // CardFees são as taxas da maquininha, em centésimos de por cento (250 = 2,50%).

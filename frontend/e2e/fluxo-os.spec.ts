@@ -47,6 +47,20 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page, ownerEmail, 'Dashboard')
 
+  // Um JPEG gerado na página faz as vezes da logo enviada pelo dono.
+  await page.goto('/settings')
+  const jpeg = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1200
+    canvas.height = 400
+    canvas.getContext('2d')!.fillRect(0, 0, 1200, 400)
+    return canvas.toDataURL('image/jpeg').split(',')[1]
+  })
+  await page
+    .getByLabel('Arquivo da logo')
+    .setInputFiles({ name: 'logo.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') })
+  await expect(page.getByRole('img', { name: 'Logo da empresa' })).toHaveJSProperty('naturalWidth', 600)
+
   const client = `Cliente ${run}`
   await add(page, '/clients', 'Adicionar cliente', { name: client })
   await add(page, '/vehicles', 'Adicionar veículo', { clientId: client, plate: 'abc1d23', model: 'Gol' })
@@ -113,6 +127,14 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await delivery.getByRole('button', { name: 'Confirmar entrega' }).click()
   await expect(delivery).toBeHidden()
   await expect(page.getByRole('article').getByText('Entregue', { exact: true })).toBeVisible()
+
+  // A logo só aparece na impressão.
+  const logo = page.getByAltText('Logo da empresa')
+  await expect(logo).toBeHidden()
+  await page.emulateMedia({ media: 'print' })
+  await expect(logo).toBeVisible()
+  await expect(logo).toHaveJSProperty('naturalWidth', 600)
+  await page.emulateMedia({ media: null })
 
   await page.goto('/receivables')
   for (const left of [1, 0]) {
