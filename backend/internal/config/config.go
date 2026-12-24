@@ -34,20 +34,23 @@ type Config struct {
 // Load recusa configuração inválida: é melhor não subir do que subir errado.
 func Load() (Config, error) {
 	cfg := Config{
-		AppEnv:            getenv("APP_ENV", "development"),
-		Port:              getenv("PORT", "8080"),
-		MongoURI:          os.Getenv("MONGO_URI"),
-		MongoDB:           os.Getenv("MONGO_DB"),
-		CORSAllowedOrigin: os.Getenv("CORS_ALLOWED_ORIGIN"),
-		CookieDomain:      os.Getenv("AUTH_COOKIE_DOMAIN"),
-		BootstrapName:     os.Getenv("ADMIN_BOOTSTRAP_NAME"),
-		BootstrapEmail:    os.Getenv("ADMIN_BOOTSTRAP_EMAIL"),
+		AppEnv: getenv("APP_ENV", "development"),
+		Port:   getenv("PORT", "8080"),
+		// MONGODB_URI é o nome usado pelo Atlas e pelo brocados-lanches.
+		MongoURI:          getenv("MONGO_URI", getenv("MONGODB_URI", "")),
+		MongoDB:           getenv("MONGO_DB", ""),
+		CORSAllowedOrigin: getenv("CORS_ALLOWED_ORIGIN", ""),
+		CookieDomain:      getenv("AUTH_COOKIE_DOMAIN", ""),
+		BootstrapName:     getenv("ADMIN_BOOTSTRAP_NAME", ""),
+		BootstrapEmail:    getenv("ADMIN_BOOTSTRAP_EMAIL", ""),
 		BootstrapPassword: os.Getenv("ADMIN_BOOTSTRAP_PASSWORD"),
 	}
 	isProduction := cfg.AppEnv == production
 	if !isProduction {
 		// Em produção não há padrão, para nunca usar por engano o banco de desenvolvimento.
-		cfg.MongoURI = getenv("MONGO_URI", "mongodb://localhost:27017/?directConnection=true")
+		if cfg.MongoURI == "" {
+			cfg.MongoURI = "mongodb://localhost:27017/?directConnection=true"
+		}
 		cfg.MongoDB = getenv("MONGO_DB", "oficina_mecanica_dev")
 		cfg.CORSAllowedOrigin = getenv("CORS_ALLOWED_ORIGIN", "http://localhost:5173")
 	}
@@ -80,7 +83,7 @@ func (c Config) validate() error {
 	port, err := strconv.Atoi(c.Port)
 	check(err == nil && port > 0 && port <= 65535, "PORT deve ser uma porta válida")
 	check(strings.HasPrefix(c.MongoURI, "mongodb://") || strings.HasPrefix(c.MongoURI, "mongodb+srv://"),
-		"MONGO_URI é obrigatória e deve começar com mongodb:// ou mongodb+srv:// (sem aspas)")
+		"MONGO_URI (ou MONGODB_URI) é obrigatória e deve começar com mongodb:// ou mongodb+srv:// (sem aspas)")
 	check(c.MongoDB != "", "MONGO_DB é obrigatória em produção")
 	check(c.CORSAllowedOrigin == "" || validOrigin(c.CORSAllowedOrigin, isProduction),
 		"CORS_ALLOWED_ORIGIN deve ser só a origem, em minúsculas e sem barra no final (https em produção); deixe vazia se site e API têm o mesmo endereço")
@@ -121,8 +124,9 @@ func positiveInt(key string, fallback int) (int, error) {
 	return n, nil
 }
 
+// getenv ignora espaços nas pontas, comuns ao colar valores no painel da hospedagem.
 func getenv(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
 		return v
 	}
 	return fallback

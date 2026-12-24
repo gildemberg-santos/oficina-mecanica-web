@@ -3,7 +3,9 @@ package repository
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/oficina-mecanica/web/internal/domain"
 )
@@ -33,5 +35,15 @@ func TestScopeDoesNotChangeTheOriginalFilter(t *testing.T) {
 	got, err := scope(ctx, original)
 	if err != nil || got["companyId"] != "c1" || original["companyId"] != "outra" {
 		t.Fatalf("got %v, original %v, err %v", got, original, err)
+	}
+}
+
+// O log precisa dizer o que conferir, sem expor a senha.
+func TestConnectExplainsFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+	defer cancel()
+	_, _, err := Connect(ctx, "mongodb://u:segredo@127.0.0.1:1/", "x")
+	if err == nil || !strings.Contains(err.Error(), "Network Access") || strings.Contains(err.Error(), "segredo") {
+		t.Fatalf("got %v", err)
 	}
 }

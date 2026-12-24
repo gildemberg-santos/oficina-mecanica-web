@@ -241,7 +241,7 @@ func Connect(ctx context.Context, uri, dbName string) (*mongo.Database, func(con
 	defer cancel()
 	if err := client.Ping(pingCtx, readpref.Primary()); err != nil {
 		_ = client.Disconnect(context.Background())
-		return nil, nil, err
+		return nil, nil, fmt.Errorf("sem conexão com o MongoDB: confira usuário e senha da MONGO_URI e, no Atlas, o IP em Network Access: %w", err)
 	}
 	return client.Database(dbName), client.Disconnect, nil
 }
