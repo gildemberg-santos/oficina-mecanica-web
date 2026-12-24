@@ -51,9 +51,14 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await add(page, '/clients', 'Adicionar cliente', { name: client })
   await add(page, '/vehicles', 'Adicionar veículo', { clientId: client, plate: 'abc1d23', model: 'Gol' })
   await add(page, '/product-groups', 'Adicionar grupo', { name: 'Filtros', prefix: 'fil' })
+  await add(page, '/product-groups', 'Adicionar grupo', {
+    name: 'Óleo',
+    parentId: 'Filtros (FIL)',
+    prefix: 'ole',
+  })
   await add(page, '/products', 'Adicionar peça', {
     description: `Filtro ${run}`,
-    groupId: 'Filtros (FIL)',
+    groupId: 'Filtros › Óleo (FIL-OLE)',
     salePriceCents: '35,00',
     stockQty: '10',
   })
@@ -73,11 +78,11 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await page.goto('/work-orders/new')
   await page.locator('[name="clientId"]').selectOption({ label: client })
   await page.locator('[name="vehicleId"]').selectOption({ index: 1 })
-  // A peça pelo SKU gerado, só com o teclado; o serviço pelo nome.
+  // A peça pelo código interno, só com o teclado; o serviço pelo nome.
   const search = page.getByRole('combobox', { name: 'Adicionar peça ou serviço' })
-  await search.fill('fil-0001')
+  await search.fill('fil-ole-0001')
   await search.press('Enter')
-  await expect(page.getByText('(Peça · FIL-0001)')).toBeVisible()
+  await expect(page.getByText('(Peça · FIL-OLE-0001)')).toBeVisible()
   await search.fill('lavagem')
   await page.getByRole('option', { name: new RegExp(`Lavagem ${run}`) }).click()
   await page.locator('[name="type"]').selectOption('orcamento')

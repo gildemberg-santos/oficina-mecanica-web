@@ -9,79 +9,107 @@ import (
 	"github.com/oficina-mecanica/web/internal/domain"
 )
 
-func (c *client) product(fields M) M {
+func (c *client) newGroup(name, prefix, parent string) M {
 	c.t.Helper()
-	body := M{"salePriceCents": 100}
-	for k, v := range fields {
-		body[k] = v
-	}
-	return c.do("POST", "/products", body, 201)
+	return c.do("POST", "/product-groups", M{"name": name, "prefix": prefix, "parentId": parent}, 201)
 }
 
-func TestSKUIsGeneratedAndUnique(t *testing.T) {
+func (c *client) newProduct(group, description string) M {
+	c.t.Helper()
+	return c.do("POST", "/products", M{"groupId": group, "description": description, "salePriceCents": 100}, 201)
+}
+
+func TestSKUFollowsTheGroupPath(t *testing.T) {
 	e := setup(t)
-	group := e.do("POST", "/product-groups", M{"name": "Filtros", "prefix": " fil "}, 201)
-	if group["prefix"] != "FIL" {
-		t.Fatalf("prefix = %v", group["prefix"])
+	main := e.newGroup("Filtros", " fil ", "")
+	mainID := main["id"].(string)
+	sub := e.newGroup("Óleo", "OLE", mainID)
+	subID := sub["id"].(string)
+	if main["code"] != "FIL" || sub["code"] != "FIL-OLE" {
+		t.Fatalf("codes = %v, %v", main["code"], sub["code"])
 	}
-	id := group["id"].(string)
 	want := func(p M, sku string) {
 		t.Helper()
 		if p["sku"] != sku {
 			t.Errorf("sku = %v, want %s", p["sku"], sku)
 		}
 	}
-	first := e.product(M{"description": "Filtro de óleo", "groupId": id})
-	want(first, "FIL-0001")
-	want(e.product(M{"description": "Digitado", "sku": "fil-0002"}), "FIL-0002")
-	want(e.product(M{"description": "Pula o digitado", "groupId": id}), "FIL-0003")
-	want(e.product(M{"description": "Sem grupo"}), "PRD-0001")
+	first := e.newProduct(subID, "Filtro de óleo")
+	want(first, "FIL-OLE-0001")
+	want(e.newProduct(subID, "Outro"), "FIL-OLE-0002")
+	want(e.newProduct(mainID, "Filtro de ar"), "FIL-0001")
 
 	path := "/products/" + first["id"].(string)
-	body := M{"description": "Filtro", "salePriceCents": 100}
-	want(e.do("PUT", path, body, 200), "FIL-0001") // sem sku, mantém o atual
-	body["sku"] = "FIL-0002"
-	e.do("PUT", path, body, 409)
-	body["sku"] = "com espaço"
-	e.do("PUT", path, body, 400)
-	e.do("POST", "/products", M{"description": "X", "salePriceCents": 1, "sku": "FIL-0002"}, 409)
-	e.do("POST", "/products", M{"description": "X", "salePriceCents": 1, "groupId": "nao-existe"}, 400)
+	body := M{"groupId": subID, "description": "Filtro", "salePriceCents": 200}
+	want(e.do("PUT", path, body, 200), "FIL-OLE-0001")
+	body["groupId"] = mainID
+	want(e.do("PUT", path, body, 200), "FIL-0002") // trocar de grupo gera outro
+	body["sku"] = "MEU-1"
+	e.do("PUT", path, body, 400) // não é digitável
+	for _, group := range []string{"", "nao-existe"} {
+		e.do("POST", "/products", M{"description": "X", "salePriceCents": 1, "groupId": group}, 400)
+	}
+
+	// O filtro pelo grupo principal inclui os subgrupos.
+	if a, b := len(e.list("/products?groupId="+mainID)), len(e.list("/products?groupId="+subID)); a != 3 || b != 1 {
+		t.Errorf("by group = %d, by subgroup = %d", a, b)
+	}
 
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			e.send("POST", "/products", M{"description": "Simultânea", "salePriceCents": 1, "groupId": id})
+			e.send("POST", "/products", M{"description": "Simultânea", "salePriceCents": 1, "groupId": subID})
 		}()
 	}
 	wg.Wait()
-	if n := len(e.list("/products?q=simultanea&groupId=" + id)); n != 8 {
+	if n := len(e.list("/products?q=simultanea")); n != 8 {
 		t.Errorf("concurrent products = %d", n)
 	}
 }
 
 func TestProductGroupRules(t *testing.T) {
 	e := setup(t)
-	id := e.do("POST", "/product-groups", M{"name": "Filtros", "prefix": "FIL"}, 201)["id"].(string)
-	for _, prefix := range []string{"", "F", "FILTRO", "F-1", "PRD"} {
+	for _, prefix := range []string{"", "F", "FILTRO", "F-1"} {
 		e.do("POST", "/product-groups", M{"name": "X", "prefix": prefix}, 400)
 	}
 	e.do("POST", "/product-groups", M{"name": "", "prefix": "XX"}, 400)
+	id := e.newGroup("Filtros", "FIL", "")["id"].(string)
 	e.do("POST", "/product-groups", M{"name": "Repetido", "prefix": "FIL"}, 409)
-	p := e.product(M{"description": "Filtro", "groupId": id})
+	other := e.newGroup("Freios", "FRE", "")["id"].(string)
+	sub := e.newGroup("Ar", "AR", id)["id"].(string)
+	e.newGroup("Ar", "AR", other) // a mesma sigla cabe em outro grupo
+	e.do("POST", "/product-groups", M{"name": "Terceiro nível", "prefix": "XX", "parentId": sub}, 400)
+	e.do("POST", "/product-groups", M{"name": "X", "prefix": "XX", "parentId": "nao-existe"}, 400)
+	alone := e.newGroup("Só", "SO", "")["id"].(string)
+	e.do("PUT", "/product-groups/"+alone, M{"name": "Só", "prefix": "SO", "parentId": alone}, 400)
+	if got := e.do("PUT", "/product-groups/"+alone, M{"name": "Só", "prefix": "SOH", "parentId": id}, 200)["code"]; got != "FIL-SOH" {
+		t.Errorf("code = %v", got)
+	}
 
-	// O prefixo novo não altera o SKU existente.
-	e.do("PUT", "/product-groups/"+id, M{"name": "Filtros", "prefix": "FLT"}, 200)
-	if got := e.do("GET", "/products/"+p["id"].(string), nil, 200)["sku"]; got != "FIL-0001" {
+	// Com peças ou subgrupos, só o nome muda.
+	p := e.newProduct(sub, "Filtro de ar")["id"].(string)
+	for group, prefix := range map[string]string{id: "FIL", sub: "AR"} {
+		parent := ""
+		if group == sub {
+			parent = id
+		}
+		e.do("PUT", "/product-groups/"+group, M{"name": "Novo nome", "prefix": prefix, "parentId": parent}, 200)
+		e.do("PUT", "/product-groups/"+group, M{"name": "X", "prefix": "ZZ", "parentId": parent}, 409)
+		e.do("DELETE", "/product-groups/"+group, nil, 409)
+	}
+	e.do("PUT", "/product-groups/"+sub, M{"name": "X", "prefix": "AR", "parentId": other}, 409)
+
+	// Um grupo recriado continua a numeração.
+	e.do("DELETE", "/products/"+p, nil, 204)
+	e.do("DELETE", "/product-groups/"+sub, nil, 204)
+	if got := e.newProduct(e.newGroup("Ar", "AR", id)["id"].(string), "Filtro")["sku"]; got != "FIL-AR-0002" {
 		t.Errorf("sku = %v", got)
 	}
-	e.do("DELETE", "/product-groups/"+id, nil, 409)
-	e.do("DELETE", "/products/"+p["id"].(string), nil, 204)
-	e.do("DELETE", "/product-groups/"+id, nil, 204)
 }
 
-// Peças anteriores ao SKU convivem com o índice único e ganham um ao serem salvas.
+// Peças anteriores aos grupos convivem com o índice único e ganham SKU ao receber um grupo.
 func TestProductsWithoutSKU(t *testing.T) {
 	e := setup(t)
 	companies, err := e.store.Companies.Find(context.Background(), nil, "")
@@ -94,22 +122,24 @@ func TestProductsWithoutSKU(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got := e.do("PUT", "/products/a", M{"description": "Antiga", "salePriceCents": 1}, 200)["sku"]; got != "PRD-0001" {
+	e.do("PUT", "/products/a", M{"description": "Antiga", "salePriceCents": 1}, 400)
+	if got := e.do("PUT", "/products/a", M{"description": "Antiga", "salePriceCents": 1, "groupId": e.group()}, 200)["sku"]; got != "TST-0001" {
 		t.Errorf("sku = %v", got)
 	}
 }
 
 func TestSearchItemsForWorkOrder(t *testing.T) {
 	e := setup(t)
-	oil := e.product(M{"description": "Filtro de Óleo", "sku": "FIL-1", "code": "W 712/95"})
-	e.product(M{"description": "Arruela", "sku": "FIL-10"})
+	oil := e.do("POST", "/products", M{"groupId": e.group(), "description": "Filtro de Óleo", "code": "W 712/95", "salePriceCents": 100}, 201)
+	washer := M{"groupId": e.group(), "description": "Arruela", "code": "compatível com TST-0001", "salePriceCents": 100}
+	e.do("POST", "/products", washer, 201)
 	e.do("POST", "/services", M{"description": "Troca de óleo", "priceCents": 5000}, 201)
 
 	for q, want := range map[string][]string{
 		"":            {"Arruela", "Filtro de Óleo", "Troca de óleo"},
 		"oleo":        {"Filtro de Óleo", "Troca de óleo"},
 		"OLEO filtro": {"Filtro de Óleo"},
-		"fil-1":       {"Filtro de Óleo", "Arruela"}, // SKU exato antes da ordem alfabética
+		"tst-0001":    {"Filtro de Óleo", "Arruela"}, // SKU exato antes da ordem alfabética
 		"w 712/95":    {"Filtro de Óleo"},
 		".*":          {},
 	} {
@@ -133,10 +163,11 @@ func TestSearchItemsForWorkOrder(t *testing.T) {
 	// A OS guarda o SKU do lançamento.
 	clientID := e.do("POST", "/clients", M{"name": "Ana"}, 201)["id"].(string)
 	order := e.order(clientID, product(oil["id"].(string), 1))
-	e.do("PUT", "/products/"+oil["id"].(string), M{"description": "Filtro", "salePriceCents": 1, "sku": "NOVO-1"}, 200)
+	other := e.newGroup("Outro", "OUT", "")["id"].(string)
+	e.do("PUT", "/products/"+oil["id"].(string), M{"groupId": other, "description": "Filtro", "salePriceCents": 1}, 200)
 	body := M{"clientId": clientID, "items": []M{product(oil["id"].(string), 2)}}
 	saved := e.do("PUT", "/work-orders/"+order, body, 200)["items"].([]any)[0].(M)
-	if saved["sku"] != "FIL-1" {
+	if saved["sku"] != "TST-0001" {
 		t.Errorf("item sku = %v", saved["sku"])
 	}
 }

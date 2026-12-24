@@ -43,19 +43,14 @@ export const vehicleSchema = z
   })
   .refine((v) => v.plate || v.model, { message: 'Preencha ao menos a placa ou o modelo', path: ['plate'] })
 
-const upper = text.transform((v) => v.toUpperCase())
-
 export const productGroupSchema = z.object({
   name: text.min(1, 'Nome é obrigatório'),
-  prefix: upper.pipe(z.string().regex(/^[A-Z0-9]{2,5}$/, 'Use de 2 a 5 letras ou números, sem acento')),
+  parentId: text,
+  prefix: text.toUpperCase().regex(/^[A-Z0-9]{2,5}$/, 'Use de 2 a 5 letras ou números, sem acento'),
 })
 
 export const productSchema = z.object({
-  // Vazio: o servidor gera o SKU ou mantém o atual.
-  sku: upper.pipe(
-    z.string().regex(/^([A-Z0-9][A-Z0-9./_-]{0,29})?$/, 'Use até 30 letras sem acento, números, hífen, ponto ou barra'),
-  ),
-  groupId: text,
+  groupId: text.min(1, 'Escolha o grupo'),
   code: text,
   description: text.min(1, 'Descrição é obrigatória'),
   // Só na criação; depois o estoque muda por movimentação.

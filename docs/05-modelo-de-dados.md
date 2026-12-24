@@ -12,7 +12,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `sessions` | userId, tokenHash, csrfHash, expiresAt, idleExpiresAt | tokenHash único; TTL em expiresAt |
 | `clients` | name, document, phone, whatsapp, email, address | name |
 | `vehicles` | clientId, plate (sem hífen), brand, model, year, color, mileage | clientId; plate |
-| `product_groups` | name, prefix | (companyId, prefix) único |
+| `product_groups` | name, parentId, prefix, code (`FIL-OLE`) | (companyId, code) único; parentId |
 | `products` | sku, groupId, code, description, stockQty, minStockQty, costCents, salePriceCents | (companyId, sku) único quando preenchido; description; groupId |
 | `services` | description, priceCents | — |
 | `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], closedAt, deletedAt | (companyId, number) único; clientId; status |
@@ -21,7 +21,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `receivables` | workOrderId, orderNumber, clientId, installment, count, dueDate, amountCents | workOrderId; dueDate |
 | `stock_movements` | productId, type (`entrada`, `saida`; `ajuste` só em registros antigos), quantity, reason | productId |
 | `audit_logs` | entity, entityId, action, actorId, before, after | createdAt |
-| `counters` | seq (`_id` = empresa:nome; `work_order_number` ou `sku:PREFIXO`) | — |
+| `counters` | seq (`_id` = empresa:nome; `work_order_number` ou `sku:` + código do grupo) | — |
 
 Item da OS: `type` (`produto`/`servico`), `refId`, `sku`, `description`, `quantity`, `unitPriceCents`,
 `totalCents`, `costCents`. SKU, descrição, preço e custo são copiados do cadastro no lançamento; na

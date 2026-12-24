@@ -56,12 +56,15 @@ export interface Vehicle {
 export interface ProductGroup {
   id: string
   name: string
-  /** Início do SKU gerado para as peças do grupo. */
+  /** Grupo principal; vazio quando este é o principal. */
+  parentId: string
   prefix: string
+  /** Caminho até o grupo, como FIL-OLE; inicia o código interno das peças. */
+  code: string
 }
 export interface Product {
   id: string
-  /** Vazio só em cadastros anteriores ao SKU. */
+  /** Código interno, gerado pelo servidor a partir do grupo; vazio só em cadastros antigos. */
   sku: string
   groupId: string
   code: string
@@ -90,7 +93,7 @@ export interface CatalogItem {
 export interface WorkOrderItem {
   type: ItemType
   refId: string
-  /** SKU da peça no lançamento; ausente em serviços e em OS antigas. */
+  /** Código interno da peça no lançamento; ausente em serviços e em OS antigas. */
   sku?: string
   description: string
   quantity: number

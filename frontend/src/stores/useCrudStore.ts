@@ -25,6 +25,8 @@ export const useClientStore = defineCrudStore<Client>('clients', crudApi<Client>
 export const useVehicleStore = defineCrudStore<Vehicle>('vehicles', crudApi<Vehicle>('/vehicles'))
 export const useProductStore = defineCrudStore<Product>('products', productsApi)
 export const useProductGroupStore = defineCrudStore<ProductGroup>('productGroups', productGroupsApi)
+/** Todos os grupos, sem paginação, para as opções dos formulários. */
+export const useAllProductGroupsStore = defineCrudStore<ProductGroup>('allProductGroups', productGroupsApi)
 export const useServiceStore = defineCrudStore<ServiceItem>('services', crudApi<ServiceItem>('/services'))
 export const useUserStore = defineCrudStore<User>('users', usersApi)
 export const useCompanyStore = defineCrudStore<Company>('companies', companiesApi)

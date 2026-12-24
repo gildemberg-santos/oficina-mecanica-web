@@ -26,7 +26,7 @@ func TestListsArePaginated(t *testing.T) {
 	for i := range 4 {
 		e.do("POST", "/clients", M{"name": fmt.Sprintf("Cliente %d", i)}, 201)
 		// Descrições iguais: o desempate pelo id evita repetir ou pular itens entre páginas.
-		e.do("POST", "/products", M{"description": "Vela", "stockQty": i, "minStockQty": 2, "salePriceCents": 100}, 201)
+		e.do("POST", "/products", M{"groupId": e.group(), "description": "Vela", "stockQty": i, "minStockQty": 2, "salePriceCents": 100}, 201)
 		e.do("POST", "/services", M{"description": "Alinhamento", "priceCents": 100}, 201)
 		e.do("POST", "/vehicles", M{"clientId": clientID, "model": "Uno"}, 201)
 		e.order(clientID, M{"type": "servico", "refId": e.do("POST", "/services", M{"description": "Balanceamento", "priceCents": 100}, 201)["id"], "quantity": 1})

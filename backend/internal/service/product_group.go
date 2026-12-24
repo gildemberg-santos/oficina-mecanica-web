@@ -8,16 +8,16 @@ import (
 	"github.com/oficina-mecanica/web/internal/repository"
 )
 
-// duplicated troca o erro de índice único por uma mensagem que diz o que se repetiu.
-func duplicated(err error, format string, args ...any) error {
+// groupError troca o erro de índice único por uma mensagem que diz o que se repetiu.
+func groupError(err error, code string) error {
 	if errors.Is(err, domain.ErrConflict) {
-		return domain.Conflict(format, args...)
+		return domain.Conflict("Já existe um grupo com o código %s", code)
 	}
 	return err
 }
 
 func (s *Service) ListProductGroups(ctx context.Context, q string, page domain.Page) (domain.List[domain.ProductGroup], error) {
-	return s.store.Groups.FindPage(ctx, repository.ContainsWords(q, "name", "prefix"), "name", page)
+	return s.store.Groups.FindPage(ctx, repository.ContainsWords(q, "name", "code"), "code", page)
 }
 
 func (s *Service) GetProductGroup(ctx context.Context, id string) (domain.ProductGroup, error) {
@@ -25,41 +25,72 @@ func (s *Service) GetProductGroup(ctx context.Context, id string) (domain.Produc
 }
 
 func groupSnapshot(g domain.ProductGroup) map[string]any {
-	return map[string]any{"name": g.Name, "prefix": g.Prefix}
+	return map[string]any{"name": g.Name, "code": g.Code}
 }
 
-// SaveProductGroup cria (id vazio) ou atualiza um grupo. Mudar o prefixo só afeta os
-// próximos SKUs: os já gerados podem estar em etiquetas e em OS.
+// groupInUse informa se há subgrupos ou peças que dependem do código do grupo.
+func (s *Service) groupInUse(ctx context.Context, id string) (bool, error) {
+	children, err := s.store.Groups.Count(ctx, repository.Filter{"parentId": id})
+	if err != nil || children > 0 {
+		return children > 0, err
+	}
+	products, err := s.store.Products.Count(ctx, repository.Filter{"groupId": id})
+	return products > 0, err
+}
+
+// SaveProductGroup cria (id vazio) ou atualiza um grupo. O código só muda enquanto nada
+// depende dele, para que o SKU sempre mostre o caminho até a peça.
 func (s *Service) SaveProductGroup(ctx context.Context, id string, g domain.ProductGroup) (domain.ProductGroup, error) {
 	if err := clean(100, &g.Name); err != nil {
 		return g, err
+	}
+	var before domain.ProductGroup
+	if id != "" {
+		var err error
+		if before, err = s.store.Groups.Get(ctx, id); err != nil {
+			return g, err
+		}
 	}
 	g.Prefix = domain.NormalizeSKU(g.Prefix)
 	switch {
 	case g.Name == "":
 		return g, domain.Invalid("Nome é obrigatório")
 	case !domain.ValidSKUPrefix(g.Prefix):
-		return g, domain.Invalid("O prefixo deve ter de 2 a 5 letras ou números, sem acento")
-	case g.Prefix == domain.DefaultSKUPrefix:
-		return g, domain.Invalid("O prefixo %s é usado nas peças sem grupo", domain.DefaultSKUPrefix)
+		return g, domain.Invalid("A sigla deve ter de 2 a 5 letras ou números, sem acento")
+	}
+	g.Code = g.Prefix
+	if g.ParentID != "" {
+		parent, err := s.store.Groups.Get(ctx, g.ParentID)
+		if errors.Is(err, domain.ErrNotFound) {
+			return g, domain.Invalid("Grupo principal não encontrado")
+		} else if err != nil {
+			return g, err
+		}
+		if parent.ParentID != "" || parent.ID == id {
+			return g, domain.Invalid("Um subgrupo precisa ficar dentro de um grupo principal")
+		}
+		g.Code = parent.Code + "-" + g.Prefix
 	}
 	g.UpdatedAt = s.now()
 	if id == "" {
 		g.ID, g.CreatedAt = s.newID(), g.UpdatedAt
 		if err := s.store.Groups.Insert(ctx, g); err != nil {
-			return g, duplicated(err, "Já existe um grupo com o prefixo %s", g.Prefix)
+			return g, groupError(err, g.Code)
 		}
 		s.audit(ctx, "product_group", g.ID, "create", nil, groupSnapshot(g))
 		return g, nil
 	}
-	before, err := s.store.Groups.Get(ctx, id)
-	if err != nil {
-		return g, err
+	if g.ParentID != before.ParentID || g.Code != before.Code {
+		if used, err := s.groupInUse(ctx, id); err != nil {
+			return g, err
+		} else if used {
+			return g, domain.Conflict("O grupo possui peças ou subgrupos: só o nome pode mudar")
+		}
 	}
 	if err := s.store.Groups.Update(ctx, repository.Filter{"_id": id}, repository.Filter{
-		"name": g.Name, "prefix": g.Prefix, "updatedAt": g.UpdatedAt,
+		"name": g.Name, "parentId": g.ParentID, "prefix": g.Prefix, "code": g.Code, "updatedAt": g.UpdatedAt,
 	}); err != nil {
-		return g, duplicated(err, "Já existe um grupo com o prefixo %s", g.Prefix)
+		return g, groupError(err, g.Code)
 	}
 	s.audit(ctx, "product_group", id, "update", groupSnapshot(before), groupSnapshot(g))
 	return s.store.Groups.Get(ctx, id)
@@ -70,12 +101,10 @@ func (s *Service) DeleteProductGroup(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	n, err := s.store.Products.Count(ctx, repository.Filter{"groupId": id})
-	if err != nil {
+	if used, err := s.groupInUse(ctx, id); err != nil {
 		return err
-	}
-	if n > 0 {
-		return domain.Conflict("O grupo possui peças e não pode ser excluído")
+	} else if used {
+		return domain.Conflict("O grupo possui peças ou subgrupos e não pode ser excluído")
 	}
 	if err := s.store.Groups.Delete(ctx, id); err != nil {
 		return err
@@ -84,44 +113,33 @@ func (s *Service) DeleteProductGroup(ctx context.Context, id string) error {
 	return nil
 }
 
-// assignSKU valida o grupo e o SKU informado. Sem SKU, mantém o atual da peça ou gera um
-// com o prefixo do grupo.
+// assignSKU define o SKU pelo grupo da peça. Ele só muda quando a peça troca de grupo.
 func (s *Service) assignSKU(ctx context.Context, id string, p *domain.Product) error {
-	prefix := domain.DefaultSKUPrefix
-	if p.GroupID != "" {
-		g, err := s.store.Groups.Get(ctx, p.GroupID)
-		if errors.Is(err, domain.ErrNotFound) {
-			return domain.Invalid("Grupo não encontrado")
-		} else if err != nil {
+	var before domain.Product
+	if id != "" {
+		var err error
+		if before, err = s.store.Products.Get(ctx, id); err != nil {
 			return err
 		}
-		prefix = g.Prefix
 	}
-	if p.SKU = domain.NormalizeSKU(p.SKU); p.SKU == "" && id != "" {
-		before, err := s.store.Products.Get(ctx, id)
-		if err != nil {
-			return err
-		}
+	if p.GroupID == "" {
+		return domain.Invalid("Escolha o grupo da peça")
+	}
+	g, err := s.store.Groups.Get(ctx, p.GroupID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return domain.Invalid("Grupo não encontrado")
+	} else if err != nil {
+		return err
+	}
+	if before.SKU != "" && before.GroupID == p.GroupID {
 		p.SKU = before.SKU
-	}
-	if p.SKU != "" {
-		if !domain.ValidSKU(p.SKU) {
-			return domain.Invalid("SKU inválido: use até 30 letras sem acento, números, hífen, ponto, barra ou sublinhado")
-		}
 		return nil
 	}
-	for {
-		n, err := s.store.NextNumber(ctx, "sku:"+prefix)
-		if err != nil {
-			return err
-		}
-		p.SKU = domain.FormatSKU(prefix, n)
-		// Pula números já usados em SKUs digitados.
-		used, err := s.store.Products.Count(ctx, repository.Filter{"sku": p.SKU})
-		if err != nil || used == 0 {
-			return err
-		}
-	}
+	// A numeração segue o código, e não o id: um grupo recriado não repete SKUs que já
+	// estão em etiquetas e em OS.
+	n, err := s.store.NextNumber(ctx, "sku:"+g.Code)
+	p.SKU = domain.FormatSKU(g.Code, n)
+	return err
 }
 
 func productSearch(q string) repository.Filter {

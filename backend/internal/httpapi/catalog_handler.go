@@ -55,12 +55,12 @@ type vehicleRequest struct {
 }
 
 type productGroupRequest struct {
-	Name   string `json:"name"`
-	Prefix string `json:"prefix"`
+	Name     string `json:"name"`
+	ParentID string `json:"parentId"`
+	Prefix   string `json:"prefix"`
 }
 
 type productRequest struct {
-	SKU         string `json:"sku"`
 	GroupID     string `json:"groupId"`
 	Code        string `json:"code"`
 	Description string `json:"description"`
@@ -113,7 +113,7 @@ func (a *api) catalogRoutes(r chi.Router) {
 		},
 		s.GetProduct,
 		func(ctx context.Context, id string, in productRequest) (domain.Product, error) {
-			p := domain.Product{SKU: in.SKU, GroupID: in.GroupID, Code: in.Code, Description: in.Description, MinStockQty: in.MinStockQty,
+			p := domain.Product{GroupID: in.GroupID, Code: in.Code, Description: in.Description, MinStockQty: in.MinStockQty,
 				CostCents: in.CostCents, SalePriceCents: in.SalePriceCents}
 			if in.StockQty != nil {
 				if id != "" {
@@ -130,7 +130,7 @@ func (a *api) catalogRoutes(r chi.Router) {
 		},
 		s.GetProductGroup,
 		func(ctx context.Context, id string, in productGroupRequest) (domain.ProductGroup, error) {
-			return s.SaveProductGroup(ctx, id, domain.ProductGroup{Name: in.Name, Prefix: in.Prefix})
+			return s.SaveProductGroup(ctx, id, domain.ProductGroup{Name: in.Name, ParentID: in.ParentID, Prefix: in.Prefix})
 		},
 		s.DeleteProductGroup)
 	crud(r, "/services",

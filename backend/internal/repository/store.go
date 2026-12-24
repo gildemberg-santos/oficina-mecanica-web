@@ -405,7 +405,7 @@ func (s *Store) EnsureIndexes(ctx context.Context) error {
 			{Keys: keys("sku"), Options: unique().SetPartialFilterExpression(bson.M{"sku": bson.M{"$gt": ""}})},
 			{Keys: keys("groupId")},
 		},
-		s.Groups.col:   {{Keys: keys("prefix"), Options: unique()}},
+		s.Groups.col:   {{Keys: keys("code"), Options: unique()}, {Keys: keys("parentId")}},
 		s.Services.col: {{Keys: keys("description")}},
 		s.Orders.col: {
 			{Keys: keys("number"), Options: unique()},

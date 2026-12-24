@@ -74,7 +74,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       role="combobox"
       autocomplete="off"
       aria-autocomplete="list"
-      placeholder="Nome, SKU ou código"
+      placeholder="Nome, código interno ou do fabricante"
       :aria-expanded="open"
       :aria-controls="`${id}-list`"
       :aria-activedescendant="active >= 0 ? `${id}-${active}` : undefined"

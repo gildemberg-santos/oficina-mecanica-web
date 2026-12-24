@@ -209,7 +209,16 @@ type ProductFilter struct {
 func (s *Service) ListProducts(ctx context.Context, f ProductFilter, page domain.Page) (domain.List[domain.Product], error) {
 	filter := productSearch(f.Q)
 	if f.GroupID != "" {
-		filter["groupId"] = f.GroupID
+		// Filtrar pelo grupo principal inclui os subgrupos.
+		children, err := s.store.Groups.Find(ctx, repository.Filter{"parentId": f.GroupID}, "")
+		if err != nil {
+			return domain.List[domain.Product]{}, err
+		}
+		ids := []string{f.GroupID}
+		for _, g := range children {
+			ids = append(ids, g.ID)
+		}
+		filter["groupId"] = repository.Filter{"$in": ids}
 	}
 	if f.LowStock {
 		// A mesma regra de Product.LowStock, no banco para a contagem das páginas ser exata.
@@ -228,7 +237,7 @@ func productSnapshot(p domain.Product) map[string]any {
 		"costCents": p.CostCents, "salePriceCents": p.SalePriceCents}
 }
 
-// SaveProduct cria (id vazio) ou atualiza uma peça. Sem SKU, mantém o atual ou gera um. O estoque só é definido na criação;
+// SaveProduct cria (id vazio) ou atualiza uma peça. O SKU vem do grupo. O estoque só é definido na criação;
 // depois muda por movimentação, para que a edição não desfaça uma baixa concorrente.
 func (s *Service) SaveProduct(ctx context.Context, id string, p domain.Product) (domain.Product, error) {
 	if err := clean(200, &p.Code, &p.Description); err != nil {
@@ -251,7 +260,7 @@ func (s *Service) SaveProduct(ctx context.Context, id string, p domain.Product) 
 	if id == "" {
 		p.ID, p.CreatedAt = s.newID(), p.UpdatedAt
 		if err := s.store.Products.Insert(ctx, p); err != nil {
-			return p, duplicated(err, "Já existe uma peça com o SKU %s", p.SKU)
+			return p, err
 		}
 		s.audit(ctx, "product", p.ID, "create", nil, productSnapshot(p))
 		return p, nil
@@ -266,7 +275,7 @@ func (s *Service) SaveProduct(ctx context.Context, id string, p domain.Product) 
 			"code": p.Code, "description": p.Description, "minStockQty": p.MinStockQty,
 			"costCents": p.CostCents, "salePriceCents": p.SalePriceCents, "updatedAt": p.UpdatedAt,
 		}); err != nil {
-			return duplicated(err, "Já existe uma peça com o SKU %s", p.SKU)
+			return err
 		}
 		p.StockQty = before.StockQty
 		return s.store.Audit.Insert(tx, s.auditEntry(tx, "product", id, "update", productSnapshot(before), productSnapshot(p)))

@@ -72,6 +72,10 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	group, err = svc.SaveProductGroup(ctx, "", domain.ProductGroup{Name: "Óleo", Prefix: "OLE", ParentID: group.ID})
+	if err != nil {
+		return err
+	}
 	if _, err := svc.SaveProduct(ctx, "", domain.Product{GroupID: group.ID, Code: "PEC-001", Description: "Filtro de óleo", StockQty: 10, MinStockQty: 2, CostCents: 1500, SalePriceCents: 3500}); err != nil {
 		return err
 	}

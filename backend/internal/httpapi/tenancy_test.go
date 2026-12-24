@@ -59,7 +59,8 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b.do("PUT", "/product-groups/"+group, M{"name": "Invasor", "prefix": "INV"}, 404)
 	b.do("DELETE", "/product-groups/"+group, nil, 404)
 	b.do("POST", "/products", M{"description": "X", "salePriceCents": 1, "groupId": group}, 400)
-	// Prefixo e numeração do SKU são por empresa.
+	b.do("POST", "/product-groups", M{"name": "X", "prefix": "XX", "parentId": group}, 400)
+	// O código do grupo é único só dentro da empresa.
 	b.do("DELETE", "/product-groups/"+b.do("POST", "/product-groups", M{"name": "Filtros", "prefix": "FIL"}, 201)["id"].(string), nil, 204)
 	b.do("PUT", "/services/"+sv, M{"description": "Invasor"}, 404)
 	b.do("PATCH", "/work-orders/"+order+"/status", M{"status": "cancelado"}, 404)

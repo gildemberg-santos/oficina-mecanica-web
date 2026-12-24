@@ -53,15 +53,19 @@ registro de outra empresa responde 404.
 |---|---|---|
 | `clients` | name, document, phone, whatsapp, email, address | q, withWorkOrders |
 | `vehicles` | clientId, plate, model, brand, year, color, mileage | clientId, q, inShop |
-| `product-groups` | name, prefix | q |
-| `products` | sku, groupId, code, description, stockQty, minStockQty, costCents, salePriceCents | q, groupId, lowStock |
+| `product-groups` | name, parentId, prefix | q |
+| `products` | groupId, code, description, stockQty, minStockQty, costCents, salePriceCents | q, groupId, lowStock |
 | `services` | description, priceCents | q |
 
 `stockQty` só é aceito no `POST` (estoque inicial); no `PUT` responde 400. Depois da criação, use:
 
-`prefix` tem de 2 a 5 letras ou números e é único; grupo com peças não pode ser excluído (409). `sku` é
-único (409) e gravado em maiúsculas. Sem ele, o `POST` gera `PREFIXO-0001` (`PRD` sem grupo) e o `PUT`
-mantém o atual. Ver [ADR 0007](adr/0007-sku-e-grupos.md).
+Grupos: `prefix` tem de 2 a 5 letras ou números; `parentId` vazio é grupo principal, preenchido é subgrupo
+(só dois níveis). A resposta traz `code` (`FIL` ou `FIL-OLE`), único. Com peças ou subgrupos, só o nome muda
+e a exclusão responde 409.
+
+Produtos: `groupId` é obrigatório. A resposta traz `sku`, o código interno (`FIL-OLE-0001`), gerado pelo
+servidor e refeito só na troca de grupo; não é aceito no corpo. O filtro `groupId` inclui os subgrupos. Ver
+[ADR 0007](adr/0007-codigo-interno-e-grupos.md).
 
 Em `products`, `product-groups` e `services`, `q` exige todas as palavras, em qualquer ordem e sem
 diferenciar acentos. Em `products`, procura em descrição, SKU e código.

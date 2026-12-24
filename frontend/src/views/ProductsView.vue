@@ -4,27 +4,32 @@ import { z } from 'zod'
 import CrudPage from '@/components/CrudPage.vue'
 import FormModal from '@/components/FormModal.vue'
 import type { Field } from '@/components/fields'
+import { groupOptions, groupPath } from '@/features/productGroups'
 import { productSchema } from '@/features/schemas'
 import { productsApi } from '@/services/endpoints'
-import { useProductGroupStore, useProductStore } from '@/stores/useCrudStore'
+import { useAllProductGroupsStore, useProductStore } from '@/stores/useCrudStore'
 import type { Product } from '@/types/models'
 import { centsToInput, formatMoney, formatQuantity, parseQuantity } from '@/utils/format'
 
 const store = useProductStore()
-const groups = useProductGroupStore()
+const groups = useAllProductGroupsStore()
 onMounted(() => groups.fetch({}))
-const groupOptions = computed(() => groups.items.map((g) => ({ value: g.id, label: `${g.name} (${g.prefix})` })))
-const groupName = (id: string) => groups.items.find((g) => g.id === id)?.name ?? '-'
+const options = computed(() => groupOptions(groups.items))
 const fields = computed<Field[]>(() => [
   { key: 'description', label: 'Descrição', required: true, wide: true },
   {
     key: 'groupId',
     label: 'Grupo',
     type: 'select',
-    options: [{ value: '', label: 'Sem grupo' }, ...groupOptions.value],
+    required: true,
+    wide: true,
+    options: [
+      { value: '', label: options.value.length ? 'Escolha...' : 'Cadastre antes em Grupos de produtos' },
+      ...options.value,
+    ],
+    hint: 'Define o código interno, como FIL-OLE-0001. Trocar o grupo gera outro código.',
   },
-  { key: 'sku', label: 'SKU', hint: 'Deixe vazio para gerar pelo grupo, como FIL-0001.' },
-  { key: 'code', label: 'Código', hint: 'Do fabricante ou de barras.' },
+  { key: 'code', label: 'Código do fabricante', hint: 'Ou o código de barras.' },
   { key: 'salePriceCents', label: 'Preço de venda (R$)', inputmode: 'decimal', required: true },
   { key: 'costCents', label: 'Preço de custo (R$)', inputmode: 'decimal' },
   { key: 'stockQty', label: 'Estoque inicial', inputmode: 'decimal', createOnly: true },
@@ -32,10 +37,10 @@ const fields = computed<Field[]>(() => [
 ])
 const low = (p: Product) => p.minStockQty > 0 && p.stockQty <= p.minStockQty
 const columns = [
-  { label: 'SKU', value: (p: Product) => p.sku || '-' },
-  { label: 'Código', value: (p: Product) => p.code || '-' },
+  { label: 'Código interno', value: (p: Product) => p.sku || '-' },
+  { label: 'Cód. fabricante', value: (p: Product) => p.code || '-' },
   { label: 'Descrição', value: (p: Product) => p.description },
-  { label: 'Grupo', value: (p: Product) => groupName(p.groupId) },
+  { label: 'Grupo', value: (p: Product) => groupPath(groups.items, p.groupId) },
   { label: 'Estoque', value: (p: Product) => formatQuantity(p.stockQty), highlight: low },
   { label: 'Mínimo', value: (p: Product) => formatQuantity(p.minStockQty) },
   { label: 'Venda', value: (p: Product) => formatMoney(p.salePriceCents) },
@@ -43,7 +48,6 @@ const columns = [
 const toForm = (p?: Product) => ({
   description: p?.description ?? '',
   groupId: p?.groupId ?? '',
-  sku: p?.sku ?? '',
   code: p?.code ?? '',
   salePriceCents: p ? centsToInput(p.salePriceCents) : '',
   costCents: p ? centsToInput(p.costCents) : '',
@@ -89,7 +93,7 @@ async function move(value: unknown) {
     :schema="productSchema"
     :toForm="toForm"
     :toggle="{ param: 'lowStock', label: 'Estoque baixo' }"
-    :choice="{ param: 'groupId', label: 'Grupo', options: groupOptions }"
+    :choice="{ param: 'groupId', label: 'Grupo', options }"
   >
     <template #actions="{ item }">
       <button type="button" class="link" @click="moving = item">Movimentar</button>

@@ -26,7 +26,7 @@ export function addItem(items: DraftItem[], { type, refId, sku, description, uni
   else items.push({ type, refId, sku, description, quantity: '1', price: centsToInput(unitPriceCents) })
 }
 
-/** Item que o Enter adiciona sem escolha na lista: SKU ou código igual ao texto, ou resultado único. */
+/** Item que o Enter adiciona sem escolha na lista: código interno ou do fabricante igual ao texto, ou resultado único. */
 export function directMatch(results: CatalogItem[], text: string): CatalogItem | undefined {
   const wanted = text.trim().toLowerCase()
   if (!wanted) return undefined

@@ -11,7 +11,7 @@
 - Orçamento com validade, aprovação total ou por item e conversão em OS.
 - Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
 - Listagens paginadas, log por requisição e tempo limite no frontend.
-- SKU e grupos de produtos; busca de peças e serviços na OS por nome, SKU ou código.
+- Grupos de produtos e código interno; busca de peças e serviços na OS por nome ou código.
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
