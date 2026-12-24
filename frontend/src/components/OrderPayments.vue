@@ -29,9 +29,9 @@ const submit = (value: unknown) => store[form.value!](props.order.id, value as P
 </script>
 
 <template>
-  <section v-if="visible" class="card space-y-2 text-sm" aria-labelledby="payments-title">
+  <section v-if="visible" class="card space-y-2 text-sm print:break-inside-avoid" aria-labelledby="payments-title">
     <h3 id="payments-title" class="font-semibold">Pagamentos</h3>
-    <p>
+    <p class="print:text-base">
       Pago: <strong>{{ formatMoney(order.paidCents) }}</strong>
       <template v-if="order.status !== 'cancelado'">
         · Saldo: <strong data-testid="order-balance">{{ formatMoney(order.balanceCents) }}</strong>
