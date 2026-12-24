@@ -48,6 +48,13 @@ MongoDB fica no Atlas.
 Não defina `PORT` (o Render define) nem `CORS_ALLOWED_ORIGIN` (site e API têm o mesmo endereço). Se a
 API não subir, o log diz qual variável está errada. `make test-image` testa a imagem localmente.
 
+## Atenção
+
+Bancos criados pela versão anterior da API (IDs como ObjectID) não são compatíveis: apague o
+volume com `docker compose down -v`.
+
+## Deploy no Render que não inicia
+
 Se o endereço não responde ou o deploy não termina, a API parou ao iniciar. Procure `api stopped` em
 **Logs**:
 
@@ -56,13 +63,8 @@ Se o endereço não responde ou o deploy não termina, a API parou ao iniciar. P
 | `MONGO_URI (ou MONGODB_URI) é obrigatória` | Preencher a variável, sem aspas |
 | `MONGO_DB é obrigatória` | Definir `oficina_mecanica` |
 | `CORS_ALLOWED_ORIGIN deve ser só a origem` | Apagar a variável (sobra do serviço antigo da API) |
-| `sem conexão com o MongoDB` | Conferir usuário e senha do banco e o passo 3; cluster gratuito parado precisa ser retomado no Atlas |
+| `sem conexão com o MongoDB` | Conferir usuário e senha do banco e o passo 3 do deploy; cluster gratuito parado precisa ser retomado no Atlas |
 | `error parsing uri` | Codificar os caracteres especiais da senha (`@` vira `%40`, `/` vira `%2F`) |
 | `ADMIN_BOOTSTRAP_...` ou senha curta | Preencher as três, com senha de 12 caracteres ou mais |
 
 Um serviço criado antes do contêiner único precisa do **Root Directory** vazio e do `Dockerfile` da raiz.
-
-## Atenção
-
-Bancos criados pela versão anterior da API (IDs como ObjectID) não são compatíveis: apague o
-volume com `docker compose down -v`.
