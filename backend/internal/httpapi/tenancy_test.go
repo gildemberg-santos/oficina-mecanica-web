@@ -11,6 +11,7 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	movement := M{"type": "entrada", "category": "Outros", "description": "Aporte", "amountCents": 500, "paymentMethod": "pix"}
 	m := e.do("POST", "/cash-registers/"+register+"/movements", movement, 201)["id"].(string)
 	order := e.order(cl, product(p, 1))
+	group := e.do("POST", "/product-groups", M{"name": "Filtros", "prefix": "FIL"}, 201)["id"].(string)
 	budget := e.do("POST", "/work-orders", M{"clientId": cl, "type": "orcamento", "items": []M{product(p, 1)}}, 201)
 	delivered := e.order(cl, product(p, 1))
 	e.toReady(delivered)
@@ -26,7 +27,7 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b := login(t, e.url, "b@example.com")
 	b.t = t
 
-	for _, path := range []string{"/clients", "/vehicles", "/products", "/services", "/work-orders", "/cash-registers", "/receivables",
+	for _, path := range []string{"/clients", "/vehicles", "/products", "/product-groups", "/catalog-items", "/catalog-items?q=filtro", "/services", "/work-orders", "/cash-registers", "/receivables",
 		"/cash-registers/pending-work-orders", "/products/" + p + "/stock-movements"} {
 		if n := len(b.list(path)); n != 0 {
 			t.Errorf("%s: %d registros de outra empresa", path, n)
@@ -49,12 +50,17 @@ func TestCompaniesAreIsolated(t *testing.T) {
 		t.Errorf("audit = %d", n)
 	}
 
-	for _, path := range []string{"/clients/" + cl, "/vehicles/" + v, "/products/" + p, "/services/" + sv,
+	for _, path := range []string{"/clients/" + cl, "/vehicles/" + v, "/products/" + p, "/product-groups/" + group, "/services/" + sv,
 		"/work-orders/" + order, "/cash-registers/" + register} {
 		b.do("GET", path, nil, 404)
 	}
 	b.do("PUT", "/clients/"+cl, M{"name": "Invasor"}, 404)
 	b.do("PUT", "/products/"+p, M{"description": "Invasor", "salePriceCents": 1}, 404)
+	b.do("PUT", "/product-groups/"+group, M{"name": "Invasor", "prefix": "INV"}, 404)
+	b.do("DELETE", "/product-groups/"+group, nil, 404)
+	b.do("POST", "/products", M{"description": "X", "salePriceCents": 1, "groupId": group}, 400)
+	// Prefixo e numeração do SKU são por empresa.
+	b.do("DELETE", "/product-groups/"+b.do("POST", "/product-groups", M{"name": "Filtros", "prefix": "FIL"}, 201)["id"].(string), nil, 204)
 	b.do("PUT", "/services/"+sv, M{"description": "Invasor"}, 404)
 	b.do("PATCH", "/work-orders/"+order+"/status", M{"status": "cancelado"}, 404)
 	b.do("POST", "/work-orders/"+budget["id"].(string)+"/approve", M{"approvedItems": []int{0}, "updatedAt": budget["updatedAt"]}, 404)

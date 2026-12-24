@@ -53,8 +53,17 @@ export interface Vehicle {
   color: string
   mileage: number
 }
+export interface ProductGroup {
+  id: string
+  name: string
+  /** Início do SKU gerado para as peças do grupo. */
+  prefix: string
+}
 export interface Product {
   id: string
+  /** Vazio só em cadastros anteriores ao SKU. */
+  sku: string
+  groupId: string
   code: string
   description: string
   stockQty: number
@@ -67,9 +76,22 @@ export interface ServiceItem {
   description: string
   priceCents: number
 }
+/** Peça ou serviço encontrado na busca de itens da OS. */
+export interface CatalogItem {
+  type: ItemType
+  refId: string
+  sku: string
+  code: string
+  description: string
+  unitPriceCents: number
+  /** Só em peças. */
+  stockQty?: number
+}
 export interface WorkOrderItem {
   type: ItemType
   refId: string
+  /** SKU da peça no lançamento; ausente em serviços e em OS antigas. */
+  sku?: string
   description: string
   quantity: number
   unitPriceCents: number

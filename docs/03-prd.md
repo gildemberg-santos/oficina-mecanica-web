@@ -18,6 +18,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 
 - Regras do [mapeamento funcional](01-mapeamento-funcional.md), calculadas no servidor.
 - Dinheiro em centavos inteiros.
+- Peças com SKU único e grupos; busca por nome, SKU ou código na OS.
 - Entrega de OS atômica e aplicada uma única vez.
 - Orçamento com validade e aprovação total ou por item, convertido em OS.
 - Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.

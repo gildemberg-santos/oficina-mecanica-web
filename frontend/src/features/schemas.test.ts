@@ -4,6 +4,8 @@ import { closeCashSchema, fieldErrors, productSchema, vehicleSchema } from './sc
 describe('schemas', () => {
   it('converte dinheiro em centavos', () => {
     const v = productSchema.parse({
+      sku: ' fil-1 ',
+      groupId: '',
       code: '',
       description: ' Filtro ',
       stockQty: '2,5',
@@ -11,11 +13,25 @@ describe('schemas', () => {
       costCents: '',
       salePriceCents: '1.000,10',
     })
-    expect(v).toMatchObject({ description: 'Filtro', stockQty: 2.5, minStockQty: 0, salePriceCents: 100010 })
+    expect(v).toMatchObject({
+      sku: 'FIL-1',
+      description: 'Filtro',
+      stockQty: 2.5,
+      minStockQty: 0,
+      salePriceCents: 100010,
+    })
   })
 
   it('omite o estoque na edição da peça', () => {
-    const v = productSchema.parse({ code: '', description: 'F', minStockQty: '', costCents: '', salePriceCents: '1' })
+    const v = productSchema.parse({
+      sku: '',
+      groupId: '',
+      code: '',
+      description: 'F',
+      minStockQty: '',
+      costCents: '',
+      salePriceCents: '1',
+    })
     expect(JSON.parse(JSON.stringify(v))).not.toHaveProperty('stockQty')
   })
 

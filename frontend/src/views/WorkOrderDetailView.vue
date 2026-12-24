@@ -116,7 +116,9 @@ const print = () => window.print()
         </thead>
         <tbody>
           <tr v-for="(item, index) in order.items" :key="index">
-            <td>{{ item.description }}</td>
+            <td>
+              {{ item.description }}<span v-if="item.sku" class="muted block text-xs">{{ item.sku }}</span>
+            </td>
             <td>{{ ITEM_LABEL[item.type] }}</td>
             <td>{{ formatQuantity(item.quantity) }}</td>
             <td>{{ formatMoney(item.unitPriceCents) }}</td>

@@ -170,9 +170,23 @@ type Vehicle struct {
 	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
 }
 
+// ProductGroup agrupa peças. Prefix inicia o SKU gerado para as peças do grupo.
+type ProductGroup struct {
+	Owned     `bson:",inline"`
+	ID        string    `bson:"_id" json:"id"`
+	Name      string    `bson:"name" json:"name"`
+	Prefix    string    `bson:"prefix" json:"prefix"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
+}
+
 type Product struct {
-	Owned          `bson:",inline"`
-	ID             string     `bson:"_id" json:"id"`
+	Owned `bson:",inline"`
+	ID    string `bson:"_id" json:"id"`
+	// SKU identifica a peça na empresa; vazio só em cadastros anteriores a ele.
+	SKU     string `bson:"sku" json:"sku"`
+	GroupID string `bson:"groupId" json:"groupId"`
+	// Code é livre: código do fabricante ou de barras.
 	Code           string     `bson:"code" json:"code"`
 	Description    string     `bson:"description" json:"description"`
 	StockQty       float64    `bson:"stockQty" json:"stockQty"`
@@ -198,6 +212,7 @@ type Service struct {
 type WorkOrderItem struct {
 	Type           string     `bson:"type" json:"type"`
 	RefID          string     `bson:"refId" json:"refId"`
+	SKU            string     `bson:"sku,omitempty" json:"sku,omitempty"`
 	Description    string     `bson:"description" json:"description"`
 	Quantity       float64    `bson:"quantity" json:"quantity"`
 	UnitPriceCents MoneyCents `bson:"unitPriceCents" json:"unitPriceCents"`

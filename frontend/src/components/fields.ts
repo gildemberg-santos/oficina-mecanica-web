@@ -6,6 +6,8 @@ export interface Field {
   autocomplete?: string
   options?: { value: string; label: string }[]
   required?: boolean
+  /** Ajuda exibida abaixo do campo. */
+  hint?: string
   wide?: boolean
   /** Exibido só ao adicionar. */
   createOnly?: boolean

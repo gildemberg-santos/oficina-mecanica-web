@@ -247,12 +247,12 @@ func (s *Service) build(ctx context.Context, in WorkOrderInput, previous []domai
 			return o, domain.Invalid("Tipo de item inválido")
 		case i >= 0:
 			item.Description, item.UnitPriceCents = previous[i].Description, previous[i].UnitPriceCents
-			item.CostCents = previous[i].CostCents
+			item.SKU, item.CostCents = previous[i].SKU, previous[i].CostCents
 		case it.Type == domain.ItemProduct:
 			var p domain.Product
 			p, err = s.store.Products.Get(ctx, it.RefID)
 			item.Description, item.UnitPriceCents = p.Description, p.SalePriceCents
-			item.CostCents = &p.CostCents
+			item.SKU, item.CostCents = p.SKU, &p.CostCents
 		default:
 			var sv domain.Service
 			sv, err = s.store.Services.Get(ctx, it.RefID)

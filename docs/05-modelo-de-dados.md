@@ -12,7 +12,8 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `sessions` | userId, tokenHash, csrfHash, expiresAt, idleExpiresAt | tokenHash único; TTL em expiresAt |
 | `clients` | name, document, phone, whatsapp, email, address | name |
 | `vehicles` | clientId, plate (sem hífen), brand, model, year, color, mileage | clientId; plate |
-| `products` | code, description, stockQty, minStockQty, costCents, salePriceCents | — |
+| `product_groups` | name, prefix | (companyId, prefix) único |
+| `products` | sku, groupId, code, description, stockQty, minStockQty, costCents, salePriceCents | (companyId, sku) único quando preenchido; description; groupId |
 | `services` | description, priceCents | — |
 | `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], closedAt, deletedAt | (companyId, number) único; clientId; status |
 | `cash_registers` | status, openingBalanceCents, closingBalanceCents, expectedCashCents, countedCashCents, differenceCents, openedAt, closedAt | um `status=open` por empresa |
@@ -20,10 +21,10 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `receivables` | workOrderId, orderNumber, clientId, installment, count, dueDate, amountCents | workOrderId; dueDate |
 | `stock_movements` | productId, type (`entrada`, `saida`; `ajuste` só em registros antigos), quantity, reason | productId |
 | `audit_logs` | entity, entityId, action, actorId, before, after | createdAt |
-| `counters` | seq (`_id` = empresa:nome) | — |
+| `counters` | seq (`_id` = empresa:nome; `work_order_number` ou `sku:PREFIXO`) | — |
 
-Item da OS: `type` (`produto`/`servico`), `refId`, `description`, `quantity`, `unitPriceCents`,
-`totalCents`, `costCents`. Descrição, preço e custo são copiados do cadastro no lançamento; na
+Item da OS: `type` (`produto`/`servico`), `refId`, `sku`, `description`, `quantity`, `unitPriceCents`,
+`totalCents`, `costCents`. SKU, descrição, preço e custo são copiados do cadastro no lançamento; na
 entrega o custo é atualizado para o vigente. `costCents` é unitário e não existe em serviços nem em
 OS entregues antes do campo.
 
