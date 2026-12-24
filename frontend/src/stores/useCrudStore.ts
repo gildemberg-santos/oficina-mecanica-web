@@ -1,42 +1,23 @@
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
 import { companiesApi, crudApi, productsApi, usersApi } from '@/services/endpoints'
 import type { Client, Company, Product, ServiceItem, User, Vehicle } from '@/types/models'
+import { pagedList } from './pagedList'
 
 type Api<T> = ReturnType<typeof crudApi<T>>
 
 function defineCrudStore<T>(name: string, api: Api<T>) {
   return defineStore(name, () => {
-    const items = shallowRef<T[]>([])
-    const loading = ref(false)
-    const error = ref('')
-    let lastParams: object = {}
-    let sequence = 0
-
-    async function fetch(params: object = lastParams) {
-      lastParams = params
-      const current = ++sequence
-      loading.value = true
-      error.value = ''
-      try {
-        const result = await api.list(params)
-        if (current === sequence) items.value = result
-      } catch (e) {
-        if (current === sequence) error.value = (e as Error).message
-      } finally {
-        if (current === sequence) loading.value = false
-      }
-    }
+    const list = pagedList(api.list)
     async function save(id: string | null, body: unknown) {
       const saved = id ? await api.update(id, body) : await api.create(body)
-      await fetch()
+      await list.fetch()
       return saved
     }
     async function remove(id: string) {
       await api.remove(id)
-      await fetch()
+      await list.fetch()
     }
-    return { items, loading, error, fetch, save, remove }
+    return { ...list, save, remove }
   })
 }
 

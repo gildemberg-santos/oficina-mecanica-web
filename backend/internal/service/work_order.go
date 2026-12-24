@@ -66,7 +66,7 @@ func startOfDay(t time.Time) time.Time {
 // staleLimit é o início do dia seguinte a "hoje - 7 dias".
 func (s *Service) staleLimit() time.Time { return startOfDay(s.now()).AddDate(0, 0, -6) }
 
-func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]WorkOrderView, error) {
+func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter, page domain.Page) (domain.List[WorkOrderView], error) {
 	filter := repository.Filter{"deletedAt": nil}
 	created := repository.Filter{}
 	if f.Status != "" {
@@ -89,7 +89,7 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]Work
 		}
 		d, err := time.ParseInLocation(time.DateOnly, bound.value, Location)
 		if err != nil {
-			return nil, domain.Invalid("Data inválida")
+			return domain.List[WorkOrderView]{}, domain.Invalid("Data inválida")
 		}
 		created[bound.op] = d.AddDate(0, 0, bound.days)
 	}
@@ -105,7 +105,7 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]Work
 	if f.ClientName != "" {
 		clients, err := s.store.Clients.Find(ctx, repository.Filter{"name": repository.Contains(f.ClientName)}, "")
 		if err != nil {
-			return nil, err
+			return domain.List[WorkOrderView]{}, err
 		}
 		ids := []string{}
 		for _, c := range clients {
@@ -116,7 +116,7 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]Work
 	if f.Plate != "" {
 		vehicles, err := s.store.Vehicles.Find(ctx, repository.Filter{"plate": repository.Contains(normalizePlate(f.Plate))}, "")
 		if err != nil {
-			return nil, err
+			return domain.List[WorkOrderView]{}, err
 		}
 		ids := []string{}
 		for _, v := range vehicles {
@@ -124,11 +124,12 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter) ([]Work
 		}
 		filter["vehicleId"] = repository.Filter{"$in": ids}
 	}
-	orders, err := s.store.Orders.Find(ctx, filter, "-number")
+	orders, err := s.store.Orders.FindPage(ctx, filter, "-number", page)
 	if err != nil {
-		return nil, err
+		return domain.List[WorkOrderView]{}, err
 	}
-	return s.views(ctx, orders)
+	views, err := s.views(ctx, orders.Items)
+	return domain.List[WorkOrderView]{Items: views, Total: orders.Total}, err
 }
 
 func (s *Service) views(ctx context.Context, orders []domain.WorkOrder) ([]WorkOrderView, error) {

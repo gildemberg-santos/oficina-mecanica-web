@@ -11,15 +11,12 @@ import (
 
 // crud registra as cinco rotas de um cadastro. In é o corpo aceito na escrita.
 func crud[T, In any](r chi.Router, path string,
-	list func(*http.Request) ([]T, error),
+	list func(*http.Request, domain.Page) (domain.List[T], error),
 	get func(context.Context, string) (T, error),
 	save func(context.Context, string, In) (T, error),
 	remove func(context.Context, string) error,
 ) {
-	r.Get(path, func(w http.ResponseWriter, r *http.Request) {
-		v, err := list(r)
-		respond(w, r, http.StatusOK, v, err)
-	})
+	r.Get(path, listHandler(list))
 	r.Get(path+"/{id}", func(w http.ResponseWriter, r *http.Request) {
 		v, err := get(r.Context(), chi.URLParam(r, "id"))
 		respond(w, r, http.StatusOK, v, err)
@@ -81,9 +78,9 @@ type stockRequest struct {
 func (a *api) catalogRoutes(r chi.Router) {
 	s := a.svc
 	crud(r, "/clients",
-		func(r *http.Request) ([]domain.Client, error) {
+		func(r *http.Request, page domain.Page) (domain.List[domain.Client], error) {
 			q := r.URL.Query()
-			return s.ListClients(r.Context(), q.Get("q"), q.Get("withWorkOrders") == "true")
+			return s.ListClients(r.Context(), q.Get("q"), q.Get("withWorkOrders") == "true", page)
 		},
 		s.GetClient,
 		func(ctx context.Context, id string, in clientRequest) (domain.Client, error) {
@@ -92,9 +89,9 @@ func (a *api) catalogRoutes(r chi.Router) {
 		},
 		s.DeleteClient)
 	crud(r, "/vehicles",
-		func(r *http.Request) ([]domain.Vehicle, error) {
+		func(r *http.Request, page domain.Page) (domain.List[domain.Vehicle], error) {
 			q := r.URL.Query()
-			return s.ListVehicles(r.Context(), service.VehicleFilter{ClientID: q.Get("clientId"), Q: q.Get("q"), InShop: q.Get("inShop") == "true"})
+			return s.ListVehicles(r.Context(), service.VehicleFilter{ClientID: q.Get("clientId"), Q: q.Get("q"), InShop: q.Get("inShop") == "true"}, page)
 		},
 		s.GetVehicle,
 		func(ctx context.Context, id string, in vehicleRequest) (domain.Vehicle, error) {
@@ -103,9 +100,9 @@ func (a *api) catalogRoutes(r chi.Router) {
 		},
 		s.DeleteVehicle)
 	crud(r, "/products",
-		func(r *http.Request) ([]domain.Product, error) {
+		func(r *http.Request, page domain.Page) (domain.List[domain.Product], error) {
 			q := r.URL.Query()
-			return s.ListProducts(r.Context(), q.Get("q"), q.Get("lowStock") == "true")
+			return s.ListProducts(r.Context(), q.Get("q"), q.Get("lowStock") == "true", page)
 		},
 		s.GetProduct,
 		func(ctx context.Context, id string, in productRequest) (domain.Product, error) {
@@ -121,8 +118,8 @@ func (a *api) catalogRoutes(r chi.Router) {
 		},
 		s.DeleteProduct)
 	crud(r, "/services",
-		func(r *http.Request) ([]domain.Service, error) {
-			return s.ListServices(r.Context(), r.URL.Query().Get("q"))
+		func(r *http.Request, page domain.Page) (domain.List[domain.Service], error) {
+			return s.ListServices(r.Context(), r.URL.Query().Get("q"), page)
 		},
 		s.GetService,
 		func(ctx context.Context, id string, in serviceRequest) (domain.Service, error) {

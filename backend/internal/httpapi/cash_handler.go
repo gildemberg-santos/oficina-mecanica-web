@@ -25,10 +25,9 @@ type launchRequest struct {
 
 func (a *api) cashRoutes(r chi.Router) {
 	s := a.svc
-	r.Get("/cash-registers", func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.ClosedCash(r.Context())
-		respond(w, r, http.StatusOK, v, err)
-	})
+	r.Get("/cash-registers", listHandler(func(r *http.Request, page domain.Page) (domain.List[domain.CashRegister], error) {
+		return s.ClosedCash(r.Context(), page)
+	}))
 	r.Get("/cash-registers/current", func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.CurrentCash(r.Context())
 		respond(w, r, http.StatusOK, v, err)

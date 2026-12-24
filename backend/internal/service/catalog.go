@@ -11,7 +11,7 @@ import (
 
 // ---- Clientes (sem PII na auditoria) ----
 
-func (s *Service) ListClients(ctx context.Context, q string, withWorkOrders bool) ([]domain.Client, error) {
+func (s *Service) ListClients(ctx context.Context, q string, withWorkOrders bool, page domain.Page) (domain.List[domain.Client], error) {
 	filter := repository.Filter{}
 	if q != "" {
 		c := repository.Contains(q)
@@ -20,7 +20,7 @@ func (s *Service) ListClients(ctx context.Context, q string, withWorkOrders bool
 	if withWorkOrders {
 		orders, err := s.store.Orders.Find(ctx, repository.Filter{"deletedAt": nil}, "")
 		if err != nil {
-			return nil, err
+			return domain.List[domain.Client]{}, err
 		}
 		ids := []string{}
 		for _, o := range orders {
@@ -28,7 +28,7 @@ func (s *Service) ListClients(ctx context.Context, q string, withWorkOrders bool
 		}
 		filter["_id"] = repository.Filter{"$in": ids}
 	}
-	return s.store.Clients.Find(ctx, filter, "name")
+	return s.store.Clients.FindPage(ctx, filter, "name", page)
 }
 
 func (s *Service) GetClient(ctx context.Context, id string) (domain.Client, error) {
@@ -98,7 +98,7 @@ type VehicleFilter struct {
 	InShop   bool
 }
 
-func (s *Service) ListVehicles(ctx context.Context, f VehicleFilter) ([]domain.Vehicle, error) {
+func (s *Service) ListVehicles(ctx context.Context, f VehicleFilter, page domain.Page) (domain.List[domain.Vehicle], error) {
 	filter := repository.Filter{}
 	if f.ClientID != "" {
 		filter["clientId"] = f.ClientID
@@ -114,7 +114,7 @@ func (s *Service) ListVehicles(ctx context.Context, f VehicleFilter) ([]domain.V
 	if f.InShop {
 		orders, err := s.store.Orders.Find(ctx, repository.Filter{"deletedAt": nil, "status": repository.Filter{"$in": domain.PendingStatuses}}, "")
 		if err != nil {
-			return nil, err
+			return domain.List[domain.Vehicle]{}, err
 		}
 		ids := []string{}
 		for _, o := range orders {
@@ -122,7 +122,7 @@ func (s *Service) ListVehicles(ctx context.Context, f VehicleFilter) ([]domain.V
 		}
 		filter["_id"] = repository.Filter{"$in": ids}
 	}
-	return s.store.Vehicles.Find(ctx, filter, "plate")
+	return s.store.Vehicles.FindPage(ctx, filter, "plate", page)
 }
 
 func (s *Service) GetVehicle(ctx context.Context, id string) (domain.Vehicle, error) {
@@ -200,23 +200,18 @@ func (s *Service) DeleteVehicle(ctx context.Context, id string) error {
 
 // ---- Produtos e estoque ----
 
-func (s *Service) ListProducts(ctx context.Context, q string, lowStock bool) ([]domain.Product, error) {
+func (s *Service) ListProducts(ctx context.Context, q string, lowStock bool, page domain.Page) (domain.List[domain.Product], error) {
 	filter := repository.Filter{}
 	if q != "" {
 		c := repository.Contains(q)
 		filter["$or"] = []repository.Filter{{"description": c}, {"code": c}}
 	}
-	items, err := s.store.Products.Find(ctx, filter, "description")
-	if err != nil || !lowStock {
-		return items, err
+	if lowStock {
+		// A mesma regra de Product.LowStock, no banco para a contagem das páginas ser exata.
+		filter["minStockQty"] = repository.Filter{"$gt": 0}
+		filter["$expr"] = repository.Filter{"$lte": []string{"$stockQty", "$minStockQty"}}
 	}
-	low := []domain.Product{}
-	for _, p := range items {
-		if p.LowStock() {
-			low = append(low, p)
-		}
-	}
-	return low, nil
+	return s.store.Products.FindPage(ctx, filter, "description", page)
 }
 
 func (s *Service) GetProduct(ctx context.Context, id string) (domain.Product, error) {
@@ -319,12 +314,12 @@ func (s *Service) MoveStock(ctx context.Context, productID, kind string, qty flo
 
 // ---- Serviços ----
 
-func (s *Service) ListServices(ctx context.Context, q string) ([]domain.Service, error) {
+func (s *Service) ListServices(ctx context.Context, q string, page domain.Page) (domain.List[domain.Service], error) {
 	filter := repository.Filter{}
 	if q != "" {
 		filter["description"] = repository.Contains(q)
 	}
-	return s.store.Services.Find(ctx, filter, "description")
+	return s.store.Services.FindPage(ctx, filter, "description", page)
 }
 
 func (s *Service) GetService(ctx context.Context, id string) (domain.Service, error) {

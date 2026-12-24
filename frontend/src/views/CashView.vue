@@ -5,6 +5,7 @@ import ModalDialog from '@/components/ModalDialog.vue'
 import type { Field } from '@/components/fields'
 import CashByMethod from '@/components/CashByMethod.vue'
 import MovementTable from '@/components/MovementTable.vue'
+import PaginationNav from '@/components/PaginationNav.vue'
 import { useAction } from '@/composables/useAction'
 import { CASH_CATEGORIES, PAYMENT_LABEL, PAYMENT_OPTIONS } from '@/features/labels'
 import { closeCashSchema, movementSchema } from '@/features/schemas'
@@ -223,6 +224,12 @@ async function launch(registerId: string) {
           </tbody>
         </table>
       </div>
+      <PaginationNav
+        :page="store.closedPage"
+        :total="store.closedMeta.total"
+        :loading="store.closedLoading"
+        @go="store.goToClosed"
+      />
       <ModalDialog v-if="store.selected" title="Movimentos do caixa" @close="store.selected = null">
         <CashByMethod class="mb-3" :summary="store.selected.summary" />
         <MovementTable :movements="store.selected.movements" :editable="false" />

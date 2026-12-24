@@ -10,12 +10,13 @@
   retiradas.
 - Orçamento com validade, aprovação total ou por item e conversão em OS.
 - Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
+- Listagens paginadas, log por requisição e tempo limite no frontend.
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
 
-- Implantação em produção (HTTPS, autenticação no MongoDB, backup).
-- Paginação das listagens.
+- Backup automático e primeiro teste de restauração em produção ([guia](12-backup-e-restauracao.md)).
+- Busca nas opções de cliente, veículo, peça e serviço da OS, em vez de carregar todas.
 - Limite de login compartilhado, caso haja mais de uma instância da API.
 - Validação de CPF/CNPJ, aviso de placa repetida e transferência de veículo entre clientes.
 - Limites para o `operator` alterar preços e cancelar OS.

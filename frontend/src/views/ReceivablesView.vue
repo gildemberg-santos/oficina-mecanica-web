@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DataState from '@/components/DataState.vue'
 import type { Field } from '@/components/fields'
 import FormModal from '@/components/FormModal.vue'
+import PaginationNav from '@/components/PaginationNav.vue'
 import { PAYMENT_OPTIONS, RECEIVABLE_LABEL } from '@/features/labels'
 import { dueDateSchema, paymentSchema } from '@/features/schemas'
+import { firstPage } from '@/stores/pagedList'
 import { useReceivableStore } from '@/stores/useReceivableStore'
 import type { PaymentInput, Receivable } from '@/types/models'
 import { centsToInput, formatDay, formatMoney } from '@/utils/format'
@@ -15,14 +17,13 @@ const route = useRoute()
 const filters = reactive({ status: String(route.query.status ?? 'pendente'), clientName: '' })
 const receiving = ref<Receivable | null>(null)
 const moving = ref<Receivable | null>(null)
-const total = computed(() => store.items.reduce((sum, r) => sum + r.balanceCents, 0))
 
 let timer: ReturnType<typeof setTimeout>
 watch(filters, () => {
   clearTimeout(timer)
-  timer = setTimeout(() => store.fetch(filters), 300)
+  timer = setTimeout(() => store.fetch(firstPage(filters)), 300)
 })
-onMounted(() => store.fetch(filters))
+onMounted(() => store.fetch(firstPage(filters)))
 
 const payFields: Field[] = [
   { key: 'amountCents', label: 'Valor (R$)', inputmode: 'decimal', required: true },
@@ -47,7 +48,7 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
       </label>
       <label class="text-sm">Cliente<input v-model="filters.clientName" class="input" /></label>
       <p class="pb-2 text-sm">
-        Total a receber: <strong>{{ formatMoney(total) }}</strong>
+        Total a receber: <strong>{{ formatMoney(store.meta.balanceCents ?? 0) }}</strong>
       </p>
     </div>
     <DataState :loading="store.loading" :error="store.error" :empty="!store.items.length" emptyText="Nenhuma parcela.">
@@ -87,6 +88,7 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
         </table>
       </div>
     </DataState>
+    <PaginationNav :page="store.page" :total="store.meta.total" :loading="store.loading" @go="store.goTo" />
     <FormModal
       v-if="receiving"
       :title="`Receber parcela ${receiving.installment}/${receiving.count} da OS #${receiving.orderNumber}`"

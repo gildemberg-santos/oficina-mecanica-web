@@ -122,11 +122,11 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		}
 	}
 
-	receivables, err := s.ListReceivables(ctx, ReceivableFilter{Status: receivablePending})
+	receivables, _, err := s.ListReceivables(ctx, ReceivableFilter{Status: receivablePending}, domain.Page{})
 	if err != nil {
 		return d, err
 	}
-	for _, r := range receivables {
+	for _, r := range receivables.Items {
 		d.ReceivableCents += r.BalanceCents
 		if r.Status == domain.ReceivableOverdue {
 			d.OverdueCents += r.BalanceCents

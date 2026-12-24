@@ -56,11 +56,8 @@ func (s *Service) AuditLogs(ctx context.Context, entity string) ([]domain.AuditL
 	if entity != "" {
 		filter["entity"] = entity
 	}
-	logs, err := s.store.Audit.Find(ctx, filter, "-createdAt")
-	if len(logs) > 500 {
-		logs = logs[:500]
-	}
-	return logs, err
+	logs, err := s.store.Audit.FindPage(ctx, filter, "-createdAt", domain.Page{Number: 1, Size: 500})
+	return logs.Items, err
 }
 
 // Migrate converte um banco anterior às empresas e informa se havia dados.

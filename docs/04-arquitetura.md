@@ -48,12 +48,21 @@ inteiros (quantidade em milésimos), arredondando meio centavo para cima.
 - A API não sobe com configuração inválida; em produção, `MONGO_URI` e `MONGO_DB` não têm padrão.
 - Logs sem URL, corpo ou dados pessoais.
 
+## Logs
+
+A API escreve uma linha JSON por requisição: `requestId`, `method`, `route` (o padrão, como
+`/api/v1/clients/{id}`), `status` e `durationMs`. Respostas 5xx saem como `ERROR`; health checks com
+sucesso não são registrados. O `requestId` volta no cabeçalho `X-Request-ID` e, no erro 500, aparece
+na mensagem da tela: busque esse código no log para achar a causa. O nginx não registra acessos.
+
 ## Frontend
 
 `view → store → service`. Zod valida formulários e converte texto em centavos; o servidor
-revalida tudo. Tokens visuais em `design-system/tokens.css`.
+revalida tudo. O cliente HTTP desiste de consultas em 20 s e de gravações em 60 s, acima dos 30 s
+do servidor, para não deixar dúvida sobre o que foi salvo. Tokens visuais em `design-system/tokens.css`.
 
 ## Limites conhecidos
 
-Listagens e dashboard carregam os documentos sem paginação. É suficiente para uma oficina; se o
-volume crescer, paginar e agregar no banco.
+As telas de listagem são paginadas. O dashboard, as contas a receber (a situação da parcela é
+calculada a partir do caixa) e as opções dos formulários ainda carregam todos os documentos. É
+suficiente para uma oficina; se o volume crescer, agregar no banco e buscar as opções ao digitar.

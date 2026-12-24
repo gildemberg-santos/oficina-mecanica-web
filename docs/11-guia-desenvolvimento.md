@@ -48,6 +48,8 @@ MongoDB fica no Atlas.
 Não defina `PORT` (o Render define) nem `CORS_ALLOWED_ORIGIN` (site e API têm o mesmo endereço). Se a
 API não subir, o log diz qual variável está errada. `make test-image` testa a imagem localmente.
 
+Antes de usar com dados reais, configure o [backup](12-backup-e-restauracao.md).
+
 ## Atenção
 
 Bancos criados pela versão anterior da API (IDs como ObjectID) não são compatíveis: apague o

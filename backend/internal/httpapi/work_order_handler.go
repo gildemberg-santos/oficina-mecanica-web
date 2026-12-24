@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/oficina-mecanica/web/internal/domain"
 	"github.com/oficina-mecanica/web/internal/service"
 )
 
@@ -13,12 +14,11 @@ type refuseRequest struct {
 
 func (a *api) workOrderRoutes(r chi.Router) {
 	s := a.svc
-	r.Get("/work-orders", func(w http.ResponseWriter, r *http.Request) {
+	r.Get("/work-orders", listHandler(func(r *http.Request, page domain.Page) (domain.List[service.WorkOrderView], error) {
 		q := r.URL.Query()
-		v, err := s.ListWorkOrders(r.Context(), service.WorkOrderFilter{Status: q.Get("status"), Type: q.Get("type"), ClientName: q.Get("clientName"),
-			Plate: q.Get("plate"), From: q.Get("from"), To: q.Get("to"), Stale: q.Get("stale") == "true"})
-		respond(w, r, http.StatusOK, v, err)
-	})
+		return s.ListWorkOrders(r.Context(), service.WorkOrderFilter{Status: q.Get("status"), Type: q.Get("type"), ClientName: q.Get("clientName"),
+			Plate: q.Get("plate"), From: q.Get("from"), To: q.Get("to"), Stale: q.Get("stale") == "true"}, page)
+	}))
 	r.Get("/work-orders/{id}", func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.GetWorkOrder(r.Context(), chi.URLParam(r, "id"))
 		respond(w, r, http.StatusOK, v, err)

@@ -87,6 +87,21 @@ func (c Collection[T]) Get(ctx context.Context, id string) (T, error) {
 
 // Find lista documentos; sort usa "campo" (crescente) ou "-campo" (decrescente).
 func (c Collection[T]) Find(ctx context.Context, filter Filter, sort string) ([]T, error) {
+	return c.find(ctx, filter, sort, domain.Page{})
+}
+
+// FindPage lista uma página e conta o total do filtro.
+func (c Collection[T]) FindPage(ctx context.Context, filter Filter, sort string, page domain.Page) (domain.List[T], error) {
+	items, err := c.find(ctx, filter, sort, page)
+	out := domain.List[T]{Items: items, Total: int64(len(items))}
+	if err != nil || page.Size == 0 {
+		return out, err
+	}
+	out.Total, err = c.Count(ctx, filter)
+	return out, err
+}
+
+func (c Collection[T]) find(ctx context.Context, filter Filter, sort string, page domain.Page) ([]T, error) {
 	filter, err := c.filter(ctx, filter)
 	if err != nil {
 		return nil, err
@@ -103,6 +118,9 @@ func (c Collection[T]) Find(ctx context.Context, filter Filter, sort string) ([]
 			dir, sort = -1, sort[1:]
 		}
 		opts.SetSort(bson.D{{Key: sort, Value: dir}, {Key: "_id", Value: dir}})
+	}
+	if page.Size > 0 {
+		opts.SetSkip(int64(page.Number-1) * int64(page.Size)).SetLimit(int64(page.Size))
 	}
 	cur, err := c.col.Find(ctx, filter, opts)
 	if err != nil {

@@ -1,3 +1,5 @@
+import type { ListMeta, ListResult } from '@/types/models'
+
 const BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
 export class ApiError extends Error {
@@ -26,25 +28,72 @@ export function query(params: object): string {
   return s ? `?${s}` : ''
 }
 
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+/** Consultas podem ser repetidas; ao desistir delas, basta tentar de novo. */
+const READ_TIMEOUT_MS = 20_000
+/** Maior que o limite do servidor (30 s): desistir antes deixaria em dúvida o que foi gravado. */
+const WRITE_TIMEOUT_MS = 60_000
+
+function connectionError(e: unknown, write: boolean): unknown {
+  const name = (e as Error)?.name
+  const check = write ? ' Confira se a alteração foi salva antes de repetir.' : ''
+  if (name === 'TimeoutError')
+    return new ApiError(`O servidor demorou a responder.${check || ' Tente de novo em instantes.'}`, 'TIMEOUT', 0)
+  // O fetch usa TypeError para falhas de rede, com mensagem em inglês.
+  if (name === 'TypeError') return new ApiError(`Sem conexão com o servidor.${check}`, 'NETWORK_ERROR', 0)
+  return e
+}
+
+interface Payload<T> {
+  data: T
+  meta?: ListMeta
+}
+
+async function request<T>(path: string, method = 'GET', body?: unknown): Promise<Payload<T>> {
+  const write = method !== 'GET'
   const headers: Record<string, string> = {}
-  if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken()
+  if (write) headers['X-CSRF-Token'] = csrfToken()
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers,
-    credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
-  if (res.status === 204) return undefined as T
-  const payload = await res.json().catch(() => null)
+  let res: Response
+  let text: string
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      headers,
+      credentials: 'include',
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(write ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS),
+    })
+    // O limite vale também para a leitura do corpo.
+    text = await res.text()
+  } catch (e) {
+    throw connectionError(e, write)
+  }
+  if (res.status === 204) return { data: undefined as T }
+  const payload = parse(text)
   if (!res.ok) {
     if (res.status === 401 && path !== '/auth/login') onUnauthorized()
-    throw new ApiError(
-      payload?.error?.message || 'Falha na requisição',
-      payload?.error?.code || 'HTTP_ERROR',
-      res.status,
-    )
+    const { message = 'Falha na requisição', code = 'HTTP_ERROR', requestId } = payload?.error ?? {}
+    // O código permite achar o erro no log do servidor.
+    throw new ApiError(requestId ? `${message} (código ${requestId})` : message, code, res.status)
   }
-  return payload.data as T
+  if (!payload) throw new ApiError('Resposta inválida do servidor', 'INVALID_RESPONSE', res.status)
+  return payload
+}
+
+function parse(text: string) {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  return (await request<T>(path, method, body)).data
+}
+
+/** Listagem com o total do filtro; `page` e `pageSize` nos parâmetros trazem só uma página. */
+export async function apiList<T>(path: string, params: object = {}): Promise<ListResult<T>> {
+  const { data, meta } = await request<T[]>(`${path}${query(params)}`)
+  return { items: data, meta: meta ?? { total: data.length } }
 }
