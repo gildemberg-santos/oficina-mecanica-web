@@ -8,7 +8,7 @@ import (
 // setEnv parte de um ambiente limpo, para o .env de quem roda não interferir.
 func setEnv(t *testing.T, env map[string]string) {
 	t.Helper()
-	for _, k := range []string{"APP_ENV", "PORT", "MONGO_URI", "MONGO_DB", "CORS_ALLOWED_ORIGIN", "AUTH_COOKIE_SECURE",
+	for _, k := range []string{"APP_ENV", "PORT", "MONGO_URI", "MONGODB_URI", "MONGO_DB", "CORS_ALLOWED_ORIGIN", "AUTH_COOKIE_SECURE",
 		"AUTH_COOKIE_DOMAIN", "AUTH_SESSION_TTL_HOURS", "AUTH_SESSION_IDLE_MINUTES", "TRUST_PROXY",
 		"ADMIN_BOOTSTRAP_NAME", "ADMIN_BOOTSTRAP_EMAIL", "ADMIN_BOOTSTRAP_PASSWORD"} {
 		t.Setenv(k, env[k])
@@ -40,6 +40,19 @@ func TestLoadProduction(t *testing.T) {
 	setEnv(t, prod("CORS_ALLOWED_ORIGIN", "https://oficina.example.com"))
 	if _, err := Load(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestLoadMongoURI(t *testing.T) {
+	for _, c := range []struct{ uri, alias, want string }{
+		{"", "mongodb+srv://alias/", "mongodb+srv://alias/"},
+		{"mongodb://principal/", "mongodb://alias/", "mongodb://principal/"},
+		{" mongodb://principal/\n", "", "mongodb://principal/"},
+	} {
+		setEnv(t, prod("MONGO_URI", c.uri, "MONGODB_URI", c.alias))
+		if cfg, err := Load(); err != nil || cfg.MongoURI != c.want {
+			t.Errorf("%+v: got %q %v", c, cfg.MongoURI, err)
+		}
 	}
 }
 

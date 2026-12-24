@@ -41,12 +41,26 @@ MongoDB fica no Atlas.
 
 1. No Render, **New > Blueprint** e escolha o repositório. À mão: **Web Service**, Docker, **Root
    Directory** vazio e health check em `/healthz`.
-2. Preencha `MONGO_URI` (Atlas) e `ADMIN_BOOTSTRAP_*`. Segredos ficam só no painel.
+2. Preencha `MONGO_URI` (Atlas; `MONGODB_URI` também serve) e `ADMIN_BOOTSTRAP_*`. Segredos ficam só no painel.
 3. No Atlas, libere em **Network Access** os IPs de **Connect > Outbound** do serviço.
 4. `/readyz` deve responder `ready`. Depois do primeiro login, apague `ADMIN_BOOTSTRAP_*`.
 
 Não defina `PORT` (o Render define) nem `CORS_ALLOWED_ORIGIN` (site e API têm o mesmo endereço). Se a
 API não subir, o log diz qual variável está errada. `make test-image` testa a imagem localmente.
+
+Se o endereço não responde ou o deploy não termina, a API parou ao iniciar. Procure `api stopped` em
+**Logs**:
+
+| Mensagem | O que fazer |
+|---|---|
+| `MONGO_URI (ou MONGODB_URI) é obrigatória` | Preencher a variável, sem aspas |
+| `MONGO_DB é obrigatória` | Definir `oficina_mecanica` |
+| `CORS_ALLOWED_ORIGIN deve ser só a origem` | Apagar a variável (sobra do serviço antigo da API) |
+| `sem conexão com o MongoDB` | Conferir usuário e senha do banco e o passo 3; cluster gratuito parado precisa ser retomado no Atlas |
+| `error parsing uri` | Codificar os caracteres especiais da senha (`@` vira `%40`, `/` vira `%2F`) |
+| `ADMIN_BOOTSTRAP_...` ou senha curta | Preencher as três, com senha de 12 caracteres ou mais |
+
+Um serviço criado antes do contêiner único precisa do **Root Directory** vazio e do `Dockerfile` da raiz.
 
 ## Atenção
 
