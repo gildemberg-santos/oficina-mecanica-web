@@ -53,8 +53,20 @@ export interface Vehicle {
   color: string
   mileage: number
 }
+export interface ProductGroup {
+  id: string
+  name: string
+  /** Grupo principal; vazio quando este é o principal. */
+  parentId: string
+  prefix: string
+  /** Caminho até o grupo, como FIL-OLE; inicia o código interno das peças. */
+  code: string
+}
 export interface Product {
   id: string
+  /** Código interno, gerado pelo servidor a partir do grupo; vazio só em cadastros antigos. */
+  sku: string
+  groupId: string
   code: string
   description: string
   stockQty: number
@@ -67,9 +79,22 @@ export interface ServiceItem {
   description: string
   priceCents: number
 }
+/** Peça ou serviço encontrado na busca de itens da OS. */
+export interface CatalogItem {
+  type: ItemType
+  refId: string
+  sku: string
+  code: string
+  description: string
+  unitPriceCents: number
+  /** Só em peças. */
+  stockQty?: number
+}
 export interface WorkOrderItem {
   type: ItemType
   refId: string
+  /** Código interno da peça no lançamento; ausente em serviços e em OS antigas. */
+  sku?: string
   description: string
   quantity: number
   unitPriceCents: number

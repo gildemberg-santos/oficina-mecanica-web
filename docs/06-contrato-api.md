@@ -53,10 +53,25 @@ registro de outra empresa responde 404.
 |---|---|---|
 | `clients` | name, document, phone, whatsapp, email, address | q, withWorkOrders |
 | `vehicles` | clientId, plate, model, brand, year, color, mileage | clientId, q, inShop |
-| `products` | code, description, stockQty, minStockQty, costCents, salePriceCents | q, lowStock |
+| `product-groups` | name, parentId, prefix | q |
+| `products` | groupId, code, description, stockQty, minStockQty, costCents, salePriceCents | q, groupId, lowStock |
 | `services` | description, priceCents | q |
 
 `stockQty` só é aceito no `POST` (estoque inicial); no `PUT` responde 400. Depois da criação, use:
+
+Grupos: `prefix` tem de 2 a 5 letras ou números; `parentId` vazio é grupo principal, preenchido é subgrupo
+(só dois níveis). A resposta traz `code` (`FIL` ou `FIL-OLE`), único. Com peças ou subgrupos, só o nome muda
+e a exclusão responde 409.
+
+Produtos: `groupId` é obrigatório. A resposta traz `sku`, o código interno (`FIL-OLE-0001`), gerado pelo
+servidor e refeito só na troca de grupo; não é aceito no corpo. O filtro `groupId` inclui os subgrupos. Ver
+[ADR 0007](adr/0007-codigo-interno-e-grupos.md).
+
+Em `products`, `product-groups` e `services`, `q` exige todas as palavras, em qualquer ordem e sem
+diferenciar acentos. Em `products`, procura em descrição, SKU e código.
+
+`GET /catalog-items?q=` — itens para a OS: até 10 peças e 10 serviços, mais as peças de SKU ou código igual a
+`q`, que vêm primeiro. Cada um traz `{type, refId, sku, code, description, unitPriceCents, stockQty?}`.
 
 `GET|POST /products/{id}/stock-movements` — `{type: entrada|saida, quantity, reason}`.
 
@@ -67,7 +82,7 @@ registro de outra empresa responde 404.
 - `POST /work-orders`, `PUT /work-orders/{id}` —
   `{clientId, vehicleId, type, mileage, notes, validUntil?, items:[{type, refId, quantity, unitPriceCents?}]}`.
   Cria sempre como `aberto`. OS finalizada não é editável.
-- `GET /work-orders/{id}` — itens de peça trazem `costCents` (custo unitário), definido pelo servidor
+- `GET /work-orders/{id}` — itens de peça trazem `sku` e `costCents` (custo unitário), definidos pelo servidor
 - `PATCH /work-orders/{id}/status` — `{status, paymentMethod?, payments?, installments?}`. Na entrega,
   `payments:[{amountCents, paymentMethod}]` e `installments:[{dueDate, amountCents}]` devem somar o saldo;
   sem os dois, o saldo é recebido por inteiro em `paymentMethod`

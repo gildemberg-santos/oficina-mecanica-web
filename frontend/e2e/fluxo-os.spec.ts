@@ -50,8 +50,15 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   const client = `Cliente ${run}`
   await add(page, '/clients', 'Adicionar cliente', { name: client })
   await add(page, '/vehicles', 'Adicionar veículo', { clientId: client, plate: 'abc1d23', model: 'Gol' })
+  await add(page, '/product-groups', 'Adicionar grupo', { name: 'Filtros', prefix: 'fil' })
+  await add(page, '/product-groups', 'Adicionar grupo', {
+    name: 'Óleo',
+    parentId: 'Filtros (FIL)',
+    prefix: 'ole',
+  })
   await add(page, '/products', 'Adicionar peça', {
     description: `Filtro ${run}`,
+    groupId: 'Filtros › Óleo (FIL-OLE)',
     salePriceCents: '35,00',
     stockQty: '10',
   })
@@ -71,8 +78,13 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await page.goto('/work-orders/new')
   await page.locator('[name="clientId"]').selectOption({ label: client })
   await page.locator('[name="vehicleId"]').selectOption({ index: 1 })
-  await page.locator('[name="product"]').selectOption({ label: `Filtro ${run} (R$\u00a035,00)` })
-  await page.locator('[name="service"]').selectOption({ label: `Lavagem ${run} (R$\u00a050,00)` })
+  // A peça pelo código interno, só com o teclado; o serviço pelo nome.
+  const search = page.getByRole('combobox', { name: 'Adicionar peça ou serviço' })
+  await search.fill('fil-ole-0001')
+  await search.press('Enter')
+  await expect(page.getByText('(Peça · FIL-OLE-0001)')).toBeVisible()
+  await search.fill('lavagem')
+  await page.getByRole('option', { name: new RegExp(`Lavagem ${run}`) }).click()
   await page.locator('[name="type"]').selectOption('orcamento')
   await expect(page.locator('[name="validUntil"]')).not.toHaveValue('')
   await page.getByRole('button', { name: 'Salvar OS' }).click()

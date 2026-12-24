@@ -168,10 +168,19 @@ func (c *client) raw(method, path string, body any, want int) any {
 
 type M = map[string]any
 
+// group devolve o grupo de peças usado nos testes.
+func (c *client) group() string {
+	c.t.Helper()
+	if found := c.list("/product-groups?q=TST"); len(found) > 0 {
+		return found[0].(M)["id"].(string)
+	}
+	return c.do("POST", "/product-groups", M{"name": "Testes", "prefix": "TST"}, 201)["id"].(string)
+}
+
 func (c *client) fixtures() (clientID, vehicleID, productID, serviceID string) {
 	clientID = c.do("POST", "/clients", M{"name": "Ana"}, 201)["id"].(string)
 	vehicleID = c.do("POST", "/vehicles", M{"clientId": clientID, "plate": "abc-1d23", "model": "Gol"}, 201)["id"].(string)
-	productID = c.do("POST", "/products", M{"description": "Filtro", "stockQty": 10, "minStockQty": 2, "salePriceCents": 100}, 201)["id"].(string)
+	productID = c.do("POST", "/products", M{"groupId": c.group(), "description": "Filtro", "stockQty": 10, "minStockQty": 2, "salePriceCents": 100}, 201)["id"].(string)
 	serviceID = c.do("POST", "/services", M{"description": "Troca de óleo", "priceCents": 5000}, 201)["id"].(string)
 	return
 }
@@ -283,7 +292,7 @@ func TestUpdateKeepsStoredPrice(t *testing.T) {
 	e := setup(t)
 	cl, _, p, _ := e.fixtures()
 	id := e.order(cl, product(p, 1))
-	e.do("PUT", "/products/"+p, M{"description": "Filtro novo", "salePriceCents": 999}, 200)
+	e.do("PUT", "/products/"+p, M{"groupId": e.group(), "description": "Filtro novo", "salePriceCents": 999}, 200)
 	got := e.do("PUT", "/work-orders/"+id, M{"clientId": cl, "notes": "x", "items": []M{product(p, 0.29)}}, 200)
 	if got["totalCents"] != 29.0 {
 		t.Fatalf("total = %v", got["totalCents"])
@@ -295,8 +304,8 @@ func TestProductEditDoesNotChangeStock(t *testing.T) {
 	_, _, p, _ := e.fixtures()
 	e.do("POST", "/products/"+p+"/stock-movements", M{"type": "saida", "quantity": 3}, 201)
 	// Um formulário aberto antes da baixa não pode restaurar o estoque antigo.
-	e.do("PUT", "/products/"+p, M{"description": "Filtro", "stockQty": 10, "salePriceCents": 100}, 400)
-	got := e.do("PUT", "/products/"+p, M{"description": "Filtro novo", "salePriceCents": 100}, 200)
+	e.do("PUT", "/products/"+p, M{"groupId": e.group(), "description": "Filtro", "stockQty": 10, "salePriceCents": 100}, 400)
+	got := e.do("PUT", "/products/"+p, M{"groupId": e.group(), "description": "Filtro novo", "salePriceCents": 100}, 200)
 	if got["stockQty"] != 7.0 || got["description"] != "Filtro novo" {
 		t.Fatalf("product = %v", got)
 	}
@@ -309,7 +318,7 @@ func TestOrderKeepsPartCost(t *testing.T) {
 	e := setup(t)
 	cl, _, p, sv := e.fixtures()
 	edit := func(cost int) {
-		e.do("PUT", "/products/"+p, M{"description": "Filtro", "costCents": cost, "salePriceCents": 100}, 200)
+		e.do("PUT", "/products/"+p, M{"groupId": e.group(), "description": "Filtro", "costCents": cost, "salePriceCents": 100}, 200)
 	}
 	cost := func(id string, item int) any {
 		return e.do("GET", "/work-orders/"+id, nil, 200)["items"].([]any)[item].(M)["costCents"]

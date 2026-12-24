@@ -54,7 +54,14 @@ type vehicleRequest struct {
 	Mileage  int    `json:"mileage"`
 }
 
+type productGroupRequest struct {
+	Name     string `json:"name"`
+	ParentID string `json:"parentId"`
+	Prefix   string `json:"prefix"`
+}
+
 type productRequest struct {
+	GroupID     string `json:"groupId"`
 	Code        string `json:"code"`
 	Description string `json:"description"`
 	// StockQty é o estoque inicial, aceito só na criação.
@@ -102,11 +109,11 @@ func (a *api) catalogRoutes(r chi.Router) {
 	crud(r, "/products",
 		func(r *http.Request, page domain.Page) (domain.List[domain.Product], error) {
 			q := r.URL.Query()
-			return s.ListProducts(r.Context(), q.Get("q"), q.Get("lowStock") == "true", page)
+			return s.ListProducts(r.Context(), service.ProductFilter{Q: q.Get("q"), GroupID: q.Get("groupId"), LowStock: q.Get("lowStock") == "true"}, page)
 		},
 		s.GetProduct,
 		func(ctx context.Context, id string, in productRequest) (domain.Product, error) {
-			p := domain.Product{Code: in.Code, Description: in.Description, MinStockQty: in.MinStockQty,
+			p := domain.Product{GroupID: in.GroupID, Code: in.Code, Description: in.Description, MinStockQty: in.MinStockQty,
 				CostCents: in.CostCents, SalePriceCents: in.SalePriceCents}
 			if in.StockQty != nil {
 				if id != "" {
@@ -117,6 +124,15 @@ func (a *api) catalogRoutes(r chi.Router) {
 			return s.SaveProduct(ctx, id, p)
 		},
 		s.DeleteProduct)
+	crud(r, "/product-groups",
+		func(r *http.Request, page domain.Page) (domain.List[domain.ProductGroup], error) {
+			return s.ListProductGroups(r.Context(), r.URL.Query().Get("q"), page)
+		},
+		s.GetProductGroup,
+		func(ctx context.Context, id string, in productGroupRequest) (domain.ProductGroup, error) {
+			return s.SaveProductGroup(ctx, id, domain.ProductGroup{Name: in.Name, ParentID: in.ParentID, Prefix: in.Prefix})
+		},
+		s.DeleteProductGroup)
 	crud(r, "/services",
 		func(r *http.Request, page domain.Page) (domain.List[domain.Service], error) {
 			return s.ListServices(r.Context(), r.URL.Query().Get("q"), page)
@@ -127,6 +143,10 @@ func (a *api) catalogRoutes(r chi.Router) {
 		},
 		s.DeleteService)
 
+	r.Get("/catalog-items", func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.SearchItems(r.Context(), r.URL.Query().Get("q"))
+		respond(w, r, http.StatusOK, v, err)
+	})
 	r.Get("/products/{id}/stock-movements", func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.StockMovements(r.Context(), chi.URLParam(r, "id"))
 		respond(w, r, http.StatusOK, v, err)

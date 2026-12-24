@@ -170,9 +170,28 @@ type Vehicle struct {
 	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
 }
 
+// ProductGroup agrupa peças em até dois níveis: grupo e subgrupo.
+type ProductGroup struct {
+	Owned `bson:",inline"`
+	ID    string `bson:"_id" json:"id"`
+	Name  string `bson:"name" json:"name"`
+	// ParentID é o grupo principal; vazio quando este é o principal.
+	ParentID string `bson:"parentId" json:"parentId"`
+	Prefix   string `bson:"prefix" json:"prefix"`
+	// Code é o caminho até o grupo (FIL ou FIL-OLE) e inicia o SKU das peças dele.
+	Code      string    `bson:"code" json:"code"`
+	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time `bson:"updatedAt" json:"updatedAt"`
+}
+
 type Product struct {
-	Owned          `bson:",inline"`
-	ID             string     `bson:"_id" json:"id"`
+	Owned `bson:",inline"`
+	ID    string `bson:"_id" json:"id"`
+	// SKU é o "código interno" da tela: vai do grupo até a peça (FIL-OLE-0001). Só o servidor
+	// o define; vazio apenas em cadastros anteriores a ele.
+	SKU     string `bson:"sku" json:"sku"`
+	GroupID string `bson:"groupId" json:"groupId"`
+	// Code é livre: código do fabricante ou de barras.
 	Code           string     `bson:"code" json:"code"`
 	Description    string     `bson:"description" json:"description"`
 	StockQty       float64    `bson:"stockQty" json:"stockQty"`
@@ -198,6 +217,7 @@ type Service struct {
 type WorkOrderItem struct {
 	Type           string     `bson:"type" json:"type"`
 	RefID          string     `bson:"refId" json:"refId"`
+	SKU            string     `bson:"sku,omitempty" json:"sku,omitempty"`
 	Description    string     `bson:"description" json:"description"`
 	Quantity       float64    `bson:"quantity" json:"quantity"`
 	UnitPriceCents MoneyCents `bson:"unitPriceCents" json:"unitPriceCents"`

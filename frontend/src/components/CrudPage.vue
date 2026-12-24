@@ -30,6 +30,8 @@ const props = defineProps<{
   toForm: (item?: T) => Record<string, unknown>
   /** Filtro booleano opcional, também aceito na URL (?lowStock=true). */
   toggle?: { param: string; label: string }
+  /** Filtro de escolha opcional; vazio mostra todos. */
+  choice?: { param: string; label: string; options: { value: string; label: string }[] }
 }>()
 
 const route = useRoute()
@@ -37,13 +39,18 @@ const ui = useUiStore()
 const { run } = useAction()
 const filters = reactive({
   q: '',
+  choice: '',
   toggled: !!props.toggle && route.query[props.toggle.param] === 'true',
 })
 const editing = ref<{ id: string | null; initial: Record<string, unknown> } | null>(null)
 
 function load() {
   return props.store.fetch(
-    firstPage({ q: filters.q, ...(props.toggle ? { [props.toggle.param]: filters.toggled } : {}) }),
+    firstPage({
+      q: filters.q,
+      ...(props.toggle ? { [props.toggle.param]: filters.toggled } : {}),
+      ...(props.choice ? { [props.choice.param]: filters.choice } : {}),
+    }),
   )
 }
 let timer: ReturnType<typeof setTimeout>
@@ -54,7 +61,7 @@ watch(
     timer = setTimeout(load, 300)
   },
 )
-watch(() => filters.toggled, load)
+watch(() => [filters.toggled, filters.choice], load)
 onMounted(load)
 
 async function remove(item: T) {
@@ -73,6 +80,10 @@ async function remove(item: T) {
     </div>
     <div class="mb-3 flex flex-wrap items-center gap-3">
       <input v-model="filters.q" class="input max-w-sm" placeholder="Buscar..." aria-label="Buscar" />
+      <select v-if="choice" v-model="filters.choice" class="input max-w-52" :aria-label="choice.label">
+        <option value="">{{ choice.label }}: todos</option>
+        <option v-for="o in choice.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+      </select>
       <label v-if="toggle" class="flex items-center gap-2 text-sm">
         <input v-model="filters.toggled" type="checkbox" /> {{ toggle.label }}
       </label>

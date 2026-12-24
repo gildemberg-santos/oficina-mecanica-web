@@ -12,6 +12,7 @@ const shopLinks = [
   { to: '/clients', label: 'Clientes' },
   { to: '/vehicles', label: 'Veículos' },
   { to: '/products', label: 'Produtos' },
+  { to: '/product-groups', label: 'Grupos de produtos' },
   { to: '/services', label: 'Serviços' },
   { to: '/cash', label: 'Caixa' },
   { to: '/receivables', label: 'Contas a receber' },

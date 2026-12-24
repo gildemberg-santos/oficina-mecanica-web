@@ -20,6 +20,7 @@ const router = createRouter({
         { path: 'clients', component: () => import('@/views/ClientsView.vue') },
         { path: 'vehicles', component: () => import('@/views/VehiclesView.vue') },
         { path: 'products', component: () => import('@/views/ProductsView.vue') },
+        { path: 'product-groups', component: () => import('@/views/ProductGroupsView.vue') },
         { path: 'services', component: () => import('@/views/ServicesView.vue') },
         { path: 'cash', component: () => import('@/views/CashView.vue') },
         { path: 'receivables', component: () => import('@/views/ReceivablesView.vue') },

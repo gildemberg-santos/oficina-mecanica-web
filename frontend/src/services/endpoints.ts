@@ -6,12 +6,14 @@ import type {
   CardFees,
   CashDetail,
   CashRegister,
+  CatalogItem,
   Dashboard,
   MovementInput,
   PasswordChange,
   PaymentInput,
   PaymentMethod,
   Product,
+  ProductGroup,
   Receivable,
   SettlementInput,
   User,
@@ -43,6 +45,12 @@ export const productsApi = {
   ...crudApi<Product>('/products'),
   moveStock: (id: string, body: { type: string; quantity: number; reason: string }) =>
     api<Product>(`/products/${id}/stock-movements`, 'POST', body),
+}
+
+export const productGroupsApi = crudApi<ProductGroup>('/product-groups')
+
+export const catalogApi = {
+  search: (q: string) => api<CatalogItem[]>(`/catalog-items?q=${encodeURIComponent(q)}`),
 }
 
 export const workOrdersApi = {

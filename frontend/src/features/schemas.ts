@@ -43,7 +43,14 @@ export const vehicleSchema = z
   })
   .refine((v) => v.plate || v.model, { message: 'Preencha ao menos a placa ou o modelo', path: ['plate'] })
 
+export const productGroupSchema = z.object({
+  name: text.min(1, 'Nome é obrigatório'),
+  parentId: text,
+  prefix: text.toUpperCase().regex(/^[A-Z0-9]{2,5}$/, 'Use de 2 a 5 letras ou números, sem acento'),
+})
+
 export const productSchema = z.object({
+  groupId: text.min(1, 'Escolha o grupo'),
   code: text,
   description: text.min(1, 'Descrição é obrigatória'),
   // Só na criação; depois o estoque muda por movimentação.

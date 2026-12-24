@@ -1,9 +1,10 @@
-import type { ItemType, WorkOrderItem } from '@/types/models'
+import type { CatalogItem, ItemType, WorkOrderItem } from '@/types/models'
 import { centsToInput, parseMoney, parseQuantity } from '@/utils/format'
 
 export interface DraftItem {
   type: ItemType
   refId: string
+  sku?: string
   description: string
   quantity: string
   price: string
@@ -12,16 +13,26 @@ export interface DraftItem {
 export const toDraft = (i: WorkOrderItem): DraftItem => ({
   type: i.type,
   refId: i.refId,
+  sku: i.sku,
   description: i.description,
   quantity: String(i.quantity).replace('.', ','),
   price: centsToInput(i.unitPriceCents),
 })
 
 /** Adicionar um item já lançado soma 1 à quantidade, como no app original. */
-export function addItem(items: DraftItem[], type: ItemType, refId: string, description: string, cents: number) {
+export function addItem(items: DraftItem[], { type, refId, sku, description, unitPriceCents }: CatalogItem) {
   const existing = items.find((i) => i.type === type && i.refId === refId)
   if (existing) existing.quantity = String((parseQuantity(existing.quantity) ?? 0) + 1).replace('.', ',')
-  else items.push({ type, refId, description, quantity: '1', price: centsToInput(cents) })
+  else items.push({ type, refId, sku, description, quantity: '1', price: centsToInput(unitPriceCents) })
+}
+
+/** Item que o Enter adiciona sem escolha na lista: código interno ou do fabricante igual ao texto, ou resultado único. */
+export function directMatch(results: CatalogItem[], text: string): CatalogItem | undefined {
+  const wanted = text.trim().toLowerCase()
+  if (!wanted) return undefined
+  const exact = results.filter((i) => [i.sku, i.code].some((c) => c.toLowerCase() === wanted))
+  const candidates = exact.length ? exact : results
+  return candidates.length === 1 ? candidates[0] : undefined
 }
 
 /** Converte para o contrato da API; null se algum valor for inválido. */

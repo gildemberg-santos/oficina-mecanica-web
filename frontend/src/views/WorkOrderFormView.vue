@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ItemSearch from '@/components/ItemSearch.vue'
 import { useAction } from '@/composables/useAction'
 import { ITEM_LABEL } from '@/features/labels'
 import { addItem, previewTotal, toDraft, toPayload, type DraftItem } from '@/features/orderItems'
-import { useClientStore, useProductStore, useServiceStore, useVehicleStore } from '@/stores/useCrudStore'
+import { useClientStore, useVehicleStore } from '@/stores/useCrudStore'
 import { useUiStore } from '@/stores/useUiStore'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
 import type { WorkOrderType } from '@/types/models'
@@ -16,8 +17,6 @@ const ui = useUiStore()
 const store = useWorkOrderStore()
 const clients = useClientStore()
 const vehicles = useVehicleStore()
-const products = useProductStore()
-const services = useServiceStore()
 const { busy, run } = useAction()
 
 const id = route.params.id ? String(route.params.id) : null
@@ -35,12 +34,10 @@ const typeLocked = ref(false)
 const budgetOpen = ref(true)
 const inTenDays = todayISO(new Date(Date.now() + 10 * 24 * 60 * 60 * 1000))
 const items = ref<DraftItem[]>([])
-const productId = ref('')
-const serviceId = ref('')
 const clientVehicles = computed(() => vehicles.items.filter((v) => v.clientId === form.clientId))
 
 onMounted(async () => {
-  await Promise.all([clients.fetch({}), vehicles.fetch({}), products.fetch({}), services.fetch({})])
+  await Promise.all([clients.fetch({}), vehicles.fetch({})])
   if (!id) {
     form.validUntil = inTenDays
     return
@@ -61,17 +58,6 @@ onMounted(async () => {
   items.value = o.items.map(toDraft)
   ready.value = true
 })
-
-function addProduct() {
-  const p = products.items.find((x) => x.id === productId.value)
-  if (p) addItem(items.value, 'produto', p.id, p.description, p.salePriceCents)
-  productId.value = ''
-}
-function addService() {
-  const s = services.items.find((x) => x.id === serviceId.value)
-  if (s) addItem(items.value, 'servico', s.id, s.description, s.priceCents)
-  serviceId.value = ''
-}
 
 async function submit() {
   const payload = toPayload(items.value)
@@ -123,30 +109,12 @@ async function submit() {
 
       <div class="card space-y-3">
         <h3 class="font-semibold">Itens</h3>
-        <div class="grid gap-2 sm:grid-cols-2">
-          <label class="text-sm"
-            >Adicionar peça
-            <select v-model="productId" name="product" class="input" @change="addProduct">
-              <option value="">Escolha...</option>
-              <option v-for="p in products.items" :key="p.id" :value="p.id">
-                {{ p.description }} ({{ formatMoney(p.salePriceCents) }})
-              </option>
-            </select>
-          </label>
-          <label class="text-sm"
-            >Adicionar serviço
-            <select v-model="serviceId" name="service" class="input" @change="addService">
-              <option value="">Escolha...</option>
-              <option v-for="s in services.items" :key="s.id" :value="s.id">
-                {{ s.description }} ({{ formatMoney(s.priceCents) }})
-              </option>
-            </select>
-          </label>
-        </div>
+        <ItemSearch @select="(item) => addItem(items, item)" />
         <p v-if="!items.length" class="muted text-sm">Nenhum item adicionado.</p>
         <div v-for="(item, index) in items" :key="item.type + item.refId" class="flex flex-wrap items-end gap-2">
           <div class="min-w-40 flex-1 text-sm">
-            {{ item.description }} <span class="muted">({{ ITEM_LABEL[item.type] }})</span>
+            {{ item.description }}
+            <span class="muted">({{ [ITEM_LABEL[item.type], item.sku].filter(Boolean).join(' · ') }})</span>
           </div>
           <label class="w-24 text-xs">Qtd<input v-model="item.quantity" inputmode="decimal" class="input" /></label>
           <label class="w-32 text-xs"

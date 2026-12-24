@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/oficina-mecanica/web/internal/domain"
@@ -198,6 +199,51 @@ func Contains(text string) bson.M {
 	return bson.M{"$regex": regexp.QuoteMeta(text), "$options": "i"}
 }
 
+// maxSearchWords limita o custo de uma busca.
+const maxSearchWords = 8
+
+// accents lista as variações aceitas de cada letra. As maiúsculas são explícitas para não
+// depender de como o banco trata acentos sem diferenciar maiúsculas.
+var accents = map[rune]string{
+	'a': "aáàâãäÁÀÂÃÄ", 'e': "eéèêëÉÈÊË", 'i': "iíìîïÍÌÎÏ", 'o': "oóòôõöÓÒÔÕÖ", 'u': "uúùûüÚÙÛÜ", 'c': "cçÇ",
+}
+
+// ContainsWords exige que cada palavra do texto apareça em algum dos campos, em qualquer
+// ordem e sem diferenciar maiúsculas ou acentos. Texto vazio não filtra.
+func ContainsWords(text string, fields ...string) Filter {
+	words := strings.Fields(strings.ToLower(text))
+	if len(words) == 0 {
+		return Filter{}
+	}
+	all := []Filter{}
+	for _, word := range words[:min(len(words), maxSearchWords)] {
+		var pattern strings.Builder
+		for _, r := range word {
+			pattern.WriteString(letterPattern(r))
+		}
+		some := []Filter{}
+		for _, f := range fields {
+			some = append(some, Filter{f: bson.M{"$regex": pattern.String(), "$options": "i"}})
+		}
+		all = append(all, Filter{"$or": some})
+	}
+	return Filter{"$and": all}
+}
+
+func letterPattern(r rune) string {
+	for _, variants := range accents {
+		if strings.ContainsRune(variants, r) {
+			return "[" + variants + "]"
+		}
+	}
+	return regexp.QuoteMeta(string(r))
+}
+
+// EqualFold monta um filtro de igualdade sem diferenciar maiúsculas.
+func EqualFold(text string) bson.M {
+	return bson.M{"$regex": "^" + regexp.QuoteMeta(text) + "$", "$options": "i"}
+}
+
 // Store reúne as coleções do sistema.
 type Store struct {
 	db *mongo.Database
@@ -212,6 +258,7 @@ type Store struct {
 	Clients     Collection[domain.Client]
 	Vehicles    Collection[domain.Vehicle]
 	Products    Collection[domain.Product]
+	Groups      Collection[domain.ProductGroup]
 	Services    Collection[domain.Service]
 	Orders      Collection[domain.WorkOrder]
 	Registers   Collection[domain.CashRegister]
@@ -239,6 +286,7 @@ func NewStore(db *mongo.Database) *Store {
 		Clients:     scoped[domain.Client](db, "clients"),
 		Vehicles:    scoped[domain.Vehicle](db, "vehicles"),
 		Products:    scoped[domain.Product](db, "products"),
+		Groups:      scoped[domain.ProductGroup](db, "product_groups"),
 		Services:    scoped[domain.Service](db, "services"),
 		Orders:      scoped[domain.WorkOrder](db, "work_orders"),
 		Registers:   scoped[domain.CashRegister](db, "cash_registers"),
@@ -351,7 +399,13 @@ func (s *Store) EnsureIndexes(ctx context.Context) error {
 		},
 		s.Clients.col:  {{Keys: keys("name")}},
 		s.Vehicles.col: {{Keys: keys("clientId")}, {Keys: keys("plate")}},
-		s.Products.col: {{Keys: keys("description")}},
+		s.Products.col: {
+			{Keys: keys("description")},
+			// Parcial: peças anteriores ao SKU não têm o campo.
+			{Keys: keys("sku"), Options: unique().SetPartialFilterExpression(bson.M{"sku": bson.M{"$gt": ""}})},
+			{Keys: keys("groupId")},
+		},
+		s.Groups.col:   {{Keys: keys("code"), Options: unique()}, {Keys: keys("parentId")}},
 		s.Services.col: {{Keys: keys("description")}},
 		s.Orders.col: {
 			{Keys: keys("number"), Options: unique()},
