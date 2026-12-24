@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import CompanyLogo from '@/components/CompanyLogo.vue'
 import FormModal from '@/components/FormModal.vue'
 import type { Field } from '@/components/fields'
 import { useAction } from '@/composables/useAction'
@@ -94,6 +95,7 @@ onMounted(() => {
     </div>
 
     <template v-if="auth.isOwner">
+      <CompanyLogo v-if="auth.user?.company" />
       <div v-if="auth.user?.company" class="card flex flex-wrap items-center justify-between gap-3 text-sm">
         <div>
           <h3 class="font-semibold">Taxas de cartão</h3>

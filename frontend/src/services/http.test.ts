@@ -15,6 +15,15 @@ describe('api', () => {
     expect(fetch.mock.calls[0][1].headers['X-CSRF-Token']).toBe('abc')
   })
 
+  it('envia arquivos sem converter para JSON', async () => {
+    const fetch = respond(200, { data: 1 })
+    vi.stubGlobal('fetch', fetch)
+    const file = new Blob(['x'], { type: 'image/png' })
+    await api('/x', 'PUT', file)
+    expect(fetch.mock.calls[0][1].body).toBe(file)
+    expect(fetch.mock.calls[0][1].headers['Content-Type']).toBe('image/png')
+  })
+
   it('converte erros e avisa sobre sessão expirada', async () => {
     const handler = vi.fn()
     setUnauthorizedHandler(handler)

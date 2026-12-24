@@ -107,6 +107,14 @@ A OS traz `paidCents`, `balanceCents` e `uncoveredCents` (saldo fora das parcela
 - `PUT /receivables/{id}` — `{dueDate}`
 - `PUT /company/card-fees` — `{creditBps, debitBps}` (owner)
 
+## Logo da empresa
+
+- `GET /company/logo` — a imagem (`image/png`), ou 404 sem logo
+- `PUT /company/logo` — a imagem no corpo, com `Content-Type: image/png`; até 1 MB e 1000 × 1000 pixels (owner)
+- `DELETE /company/logo` (owner)
+
+As escritas devolvem a empresa. `company.logoId` muda a cada envio e fica vazio sem logo.
+
 ## Caixa
 
 - `GET /cash-registers` (fechados), `GET /cash-registers/current` (`null` se fechado), `GET /cash-registers/{id}`

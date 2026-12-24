@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi } from '@/services/endpoints'
-import type { Account, CardFees, PasswordChange } from '@/types/models'
+import type { Account, CardFees, Company, PasswordChange } from '@/types/models'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<Account | null>(null)
@@ -29,10 +29,31 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = null
     }
   }
-  async function setCardFees(fees: CardFees) {
-    const company = await authApi.setCardFees(fees)
+  const logoUrl = computed(() => {
+    const id = user.value?.company?.logoId
+    return id ? authApi.logoUrl(id) : ''
+  })
+
+  function setCompany(company: Company) {
     if (user.value) user.value = { ...user.value, company }
   }
+  const setCardFees = async (fees: CardFees) => setCompany(await authApi.setCardFees(fees))
+  const setLogo = async (png: Blob) => setCompany(await authApi.setLogo(png))
+  const removeLogo = async () => setCompany(await authApi.removeLogo())
   const changePassword = (input: PasswordChange) => authApi.changePassword(input)
-  return { changePassword, setCardFees, user, ready, isOwner, isAdmin, home, load, login, logout }
+  return {
+    changePassword,
+    setCardFees,
+    setLogo,
+    removeLogo,
+    logoUrl,
+    user,
+    ready,
+    isOwner,
+    isAdmin,
+    home,
+    load,
+    login,
+    logout,
+  }
 })

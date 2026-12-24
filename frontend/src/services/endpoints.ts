@@ -21,7 +21,7 @@ import type {
   WorkOrderInput,
   WorkOrderStatus,
 } from '@/types/models'
-import { api, apiList } from './http'
+import { api, apiList, BASE } from './http'
 
 export const authApi = {
   login: (email: string, password: string) => api<Account>('/auth/login', 'POST', { email, password }),
@@ -29,6 +29,10 @@ export const authApi = {
   changePassword: (body: PasswordChange) => api<void>('/auth/password', 'POST', body),
   me: () => api<Account>('/auth/me'),
   setCardFees: (body: CardFees) => api<Company>('/company/card-fees', 'PUT', body),
+  setLogo: (png: Blob) => api<Company>('/company/logo', 'PUT', png),
+  removeLogo: () => api<Company>('/company/logo', 'DELETE'),
+  /** O id na URL faz o navegador buscar de novo quando a logo muda. */
+  logoUrl: (logoId: string) => `${BASE}/company/logo?v=${logoId}`,
 }
 
 export function crudApi<T>(path: string) {

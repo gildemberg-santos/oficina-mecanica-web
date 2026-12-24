@@ -1,6 +1,6 @@
 import type { ListMeta, ListResult } from '@/types/models'
 
-const BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+export const BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
 export class ApiError extends Error {
   constructor(
@@ -52,7 +52,8 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
   const write = method !== 'GET'
   const headers: Record<string, string> = {}
   if (write) headers['X-CSRF-Token'] = csrfToken()
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const file = body instanceof Blob
+  if (body !== undefined) headers['Content-Type'] = file ? body.type : 'application/json'
   let res: Response
   let text: string
   try {
@@ -60,7 +61,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
       method,
       headers,
       credentials: 'include',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || file ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(write ? WRITE_TIMEOUT_MS : READ_TIMEOUT_MS),
     })
     // O limite vale também para a leitura do corpo.
