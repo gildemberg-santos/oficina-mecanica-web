@@ -126,7 +126,10 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await delivery.getByLabel('Parcelas').fill('2')
   await delivery.getByRole('button', { name: 'Confirmar entrega' }).click()
   await expect(delivery).toBeHidden()
-  await expect(page.getByRole('article').getByText('Entregue', { exact: true })).toBeVisible()
+  // O status aparece de novo, oculto, para a impressão.
+  await expect(page.getByRole('article').getByText('Entregue', { exact: true }).filter({ visible: true })).toHaveCount(
+    1,
+  )
 
   // A logo só aparece na impressão.
   const logo = page.getByAltText('Logo da empresa')
