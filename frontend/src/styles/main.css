@@ -4,6 +4,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Sora (SIL OFL), servida pelo próprio site: a política de segurança não aceita fontes externas. */
+@font-face {
+  font-family: 'Sora Variable';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../assets/fonts/sora-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Sora Variable';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../assets/fonts/sora-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-text);
@@ -13,6 +35,7 @@ body {
 /* Cores derivadas dos tokens, para o contraste valer nos modos claro e escuro. */
 :root {
   --link: var(--color-brand-500);
+  --tone-text: 60%;
   /* Verde e laranja dos tokens são claros demais para texto pequeno em fundo branco. */
   --text-success: color-mix(in srgb, var(--color-success) 75%, var(--color-text));
   --text-warning: color-mix(in srgb, var(--color-warning) 75%, var(--color-text));
@@ -21,7 +44,8 @@ body {
   --tabbar: calc(3.75rem + env(safe-area-inset-bottom));
 }
 :root.dark {
-  --link: color-mix(in srgb, var(--color-brand-500) 55%, white);
+  --link: var(--color-brand-400);
+  --tone-text: 45%;
 }
 @media (min-width: 1024px) {
   :root {
@@ -35,6 +59,14 @@ body {
 }
 
 @layer components {
+  /* Brilho azul da NextCore ao fundo do login. */
+  .brand-backdrop {
+    background: radial-gradient(
+      60rem 36rem at 50% -8rem,
+      color-mix(in srgb, var(--color-brand-500) 28%, transparent),
+      transparent
+    );
+  }
   .card {
     border: 1px solid var(--color-border);
     border-radius: calc(var(--radius-md) * 1.5);
@@ -97,7 +129,7 @@ body {
   .badge {
     @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
     background: color-mix(in srgb, var(--tone) 14%, var(--color-surface));
-    color: color-mix(in srgb, var(--tone) 60%, var(--color-text));
+    color: color-mix(in srgb, var(--tone) var(--tone-text), var(--color-text));
   }
   .badge::before {
     @apply h-1.5 w-1.5 rounded-full;
@@ -139,12 +171,12 @@ body {
     @apply min-w-full text-sm;
   }
   .table :where(th) {
-    @apply px-1.5 py-3 text-left text-xs font-semibold md:first:pl-4 md:last:pr-4 xl:whitespace-nowrap xl:px-4;
+    @apply px-1.5 py-3 text-left text-xs font-semibold md:first:pl-3 md:last:pr-3 xl:whitespace-nowrap xl:px-4;
     background: var(--color-surface-2);
     color: var(--color-muted);
   }
   .table :where(td) {
-    @apply px-1.5 py-3 md:first:pl-4 md:last:pr-4 xl:px-4;
+    @apply px-1.5 py-3 md:first:pl-3 md:last:pr-3 xl:px-4;
     border-top: 1px solid var(--color-border);
   }
   .num {
@@ -154,7 +186,7 @@ body {
     @apply whitespace-nowrap;
   }
   .cell-actions > * + * {
-    @apply ml-3 xl:ml-4;
+    @apply ml-2 xl:ml-4;
   }
 }
 
@@ -244,7 +276,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand-500);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 

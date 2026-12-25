@@ -166,12 +166,16 @@ async function launch(registerId: string) {
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <button type="button" class="btn btn-primary" @click="editing = { movement: null }">
+          <button type="button" class="btn btn-primary max-sm:col-span-2" @click="editing = { movement: null }">
             <AppIcon name="plus" />Novo movimento
           </button>
           <button type="button" class="btn" @click="openPending">OS finalizadas</button>
           <button type="button" class="btn btn-danger" @click="closing = store.current">Fechar caixa</button>
-          <select v-model="filter" class="input sm:ml-auto sm:!w-auto" aria-label="Filtrar movimentos">
+          <select
+            v-model="filter"
+            class="input max-sm:col-span-2 sm:ml-auto sm:!w-auto"
+            aria-label="Filtrar movimentos"
+          >
             <option value="">Todos</option>
             <option value="entrada">Entradas</option>
             <option value="saida">Saídas</option>

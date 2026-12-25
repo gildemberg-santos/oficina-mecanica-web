@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import NextCoreCredit from '@/components/NextCoreCredit.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -26,7 +27,7 @@ async function submit() {
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center p-4">
+  <div class="brand-backdrop flex min-h-screen flex-col items-center justify-center gap-4 p-4">
     <form class="card w-full max-w-sm space-y-4 !p-6 shadow-lg sm:!p-8" @submit.prevent="submit">
       <div class="flex flex-col items-center gap-3 pb-2 text-center">
         <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-600 text-white">
@@ -44,5 +45,6 @@ async function submit() {
       <p v-if="error" class="link-danger" role="alert">{{ error }}</p>
       <button class="btn btn-primary w-full" :disabled="loading">{{ loading ? 'Entrando...' : 'Entrar' }}</button>
     </form>
+    <NextCoreCredit />
   </div>
 </template>
