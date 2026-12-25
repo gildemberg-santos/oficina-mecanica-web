@@ -4,17 +4,23 @@ import { useRoute } from 'vue-router'
 import DataState from '@/components/DataState.vue'
 import type { Field } from '@/components/fields'
 import FormModal from '@/components/FormModal.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import PaginationNav from '@/components/PaginationNav.vue'
 import { PAYMENT_OPTIONS, RECEIVABLE_LABEL } from '@/features/labels'
 import { dueDateSchema, paymentSchema } from '@/features/schemas'
 import { firstPage } from '@/stores/pagedList'
 import { useReceivableStore } from '@/stores/useReceivableStore'
-import type { PaymentInput, Receivable } from '@/types/models'
+import type { PaymentInput, Receivable, ReceivableStatus } from '@/types/models'
 import { centsToInput, formatDay, formatMoney } from '@/utils/format'
 
 const store = useReceivableStore()
 const route = useRoute()
 const filters = reactive({ status: String(route.query.status ?? 'pendente'), clientName: '' })
+const tone: Record<ReceivableStatus, string> = {
+  aberta: 'var(--color-brand-500)',
+  vencida: 'var(--color-danger)',
+  paga: 'var(--color-success)',
+}
 const receiving = ref<Receivable | null>(null)
 const moving = ref<Receivable | null>(null)
 
@@ -35,8 +41,8 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
 
 <template>
   <div>
-    <h2 class="mb-4 text-2xl font-bold">Contas a receber</h2>
-    <div class="mb-3 flex flex-wrap items-end gap-3">
+    <PageHeader title="Contas a receber" />
+    <div class="card mb-4 grid grid-cols-2 items-end gap-3 md:grid-cols-4">
       <label class="text-sm"
         >Situação
         <select v-model="filters.status" class="input">
@@ -47,8 +53,11 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
         </select>
       </label>
       <label class="text-sm">Cliente<input v-model="filters.clientName" class="input" /></label>
-      <p class="pb-2 text-sm">
-        Total a receber: <strong>{{ formatMoney(store.meta.balanceCents ?? 0) }}</strong>
+      <p class="col-span-2 text-sm md:text-right">
+        <span class="muted">Total a receber:</span>
+        <strong class="ml-1 text-lg tabular-nums md:ml-0 md:block md:text-xl">{{
+          formatMoney(store.meta.balanceCents ?? 0)
+        }}</strong>
       </p>
     </div>
     <DataState :loading="store.loading" :error="store.error" :empty="!store.items.length" emptyText="Nenhuma parcela.">
@@ -60,24 +69,26 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
               <th>Cliente</th>
               <th>OS</th>
               <th>Parcela</th>
-              <th>Valor</th>
-              <th>Saldo</th>
+              <th class="num">Valor</th>
+              <th class="num">Saldo</th>
               <th>Situação</th>
               <th>Ações</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="r in store.items" :key="r.id">
-              <td>{{ formatDay(r.dueDate) }}</td>
-              <td>{{ r.clientName || '-' }}</td>
-              <td>
+              <td data-label="Vencimento">{{ formatDay(r.dueDate) }}</td>
+              <td class="cell-title">{{ r.clientName || '-' }}</td>
+              <td data-label="OS">
                 <RouterLink :to="`/work-orders/${r.workOrderId}`" class="link">OS #{{ r.orderNumber }}</RouterLink>
               </td>
-              <td>{{ r.installment }}/{{ r.count }}</td>
-              <td>{{ formatMoney(r.amountCents) }}</td>
-              <td class="font-semibold">{{ formatMoney(r.balanceCents) }}</td>
-              <td :class="{ 'link-danger': r.status === 'vencida' }">{{ RECEIVABLE_LABEL[r.status] }}</td>
-              <td class="space-x-3 whitespace-nowrap">
+              <td data-label="Parcela">{{ r.installment }}/{{ r.count }}</td>
+              <td class="num" data-label="Valor">{{ formatMoney(r.amountCents) }}</td>
+              <td class="num font-semibold" data-label="Saldo">{{ formatMoney(r.balanceCents) }}</td>
+              <td data-label="Situação">
+                <span class="badge" :style="{ '--tone': tone[r.status] }">{{ RECEIVABLE_LABEL[r.status] }}</span>
+              </td>
+              <td class="cell-actions">
                 <template v-if="r.status !== 'paga'">
                   <button type="button" class="link" @click="receiving = r">Receber</button>
                   <button type="button" class="link" @click="moving = r">Reagendar</button>

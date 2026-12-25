@@ -29,7 +29,7 @@ const fields = computed<Field[]>(() => [
 ])
 const columns = [
   { label: 'Código', value: (g: ProductGroup) => g.code },
-  { label: 'Grupo', value: (g: ProductGroup) => (g.parentId ? groupPath(all.items, g.id) : g.name) },
+  { label: 'Grupo', value: (g: ProductGroup) => (g.parentId ? groupPath(all.items, g.id) : g.name), title: true },
   { label: 'Código das peças', value: (g: ProductGroup) => `${g.code}-0001, ${g.code}-0002...` },
 ]
 const toForm = (g?: ProductGroup) => ({ name: g?.name ?? '', parentId: g?.parentId ?? '', prefix: g?.prefix ?? '' })

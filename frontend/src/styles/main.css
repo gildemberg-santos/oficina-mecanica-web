@@ -10,32 +10,81 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Cores derivadas dos tokens, para o contraste valer nos modos claro e escuro. */
+:root {
+  --link: var(--color-brand-500);
+  /* Verde e laranja dos tokens são claros demais para texto pequeno em fundo branco. */
+  --text-success: color-mix(in srgb, var(--color-success) 75%, var(--color-text));
+  --text-warning: color-mix(in srgb, var(--color-warning) 75%, var(--color-text));
+  --hover: color-mix(in srgb, var(--color-text) 5%, var(--color-surface));
+  /* Altura da barra inferior do celular; zero quando o menu lateral está fixo. */
+  --tabbar: calc(3.75rem + env(safe-area-inset-bottom));
+}
+:root.dark {
+  --link: color-mix(in srgb, var(--color-brand-500) 55%, white);
+}
+@media (min-width: 1024px) {
+  :root {
+    --tabbar: 0px;
+  }
+}
+
+/* A página não rola por trás de um diálogo ou do menu aberto. */
+:root:has([aria-modal='true']) {
+  overflow: hidden;
+}
+
 @layer components {
   .card {
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    border-radius: calc(var(--radius-md) * 1.5);
     background: var(--color-surface);
     padding: var(--space-4);
   }
+  .page-title {
+    @apply text-xl font-bold tracking-tight sm:text-2xl;
+  }
   .input {
-    @apply w-full rounded border px-3 py-2 text-sm;
-    border-color: var(--color-border);
+    /* 16px no celular: abaixo disso o iOS amplia a página ao focar o campo. */
+    @apply min-h-11 w-full rounded-lg border px-3 py-2 text-base md:min-h-10 md:text-sm;
+    border-color: color-mix(in srgb, var(--color-muted) 45%, var(--color-border));
     background: var(--color-surface);
+  }
+  .input:focus-visible {
+    outline-offset: 0;
+  }
+  .input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+  label > .input {
+    @apply mt-1;
+  }
+  input:is([type='checkbox'], [type='radio']) {
+    @apply h-5 w-5 shrink-0 md:h-4 md:w-4;
+    accent-color: var(--color-brand-500);
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-1 rounded border px-4 py-2 text-sm font-medium disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors sm:px-4 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-10;
     border-color: var(--color-border);
     background: var(--color-surface);
   }
-  .btn-primary {
-    @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-700;
+  .btn:hover:not(:disabled) {
+    background: var(--hover);
+  }
+  .btn-primary,
+  .btn-primary:hover:not(:disabled) {
+    @apply border-brand-600 bg-brand-600 text-white;
+  }
+  .btn-primary:hover:not(:disabled) {
+    @apply bg-brand-700;
   }
   .btn-danger {
     color: var(--color-danger);
-    border-color: var(--color-danger);
+    border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border));
   }
   .link {
-    @apply text-sm text-brand-500 hover:underline;
+    @apply text-sm font-medium hover:underline;
+    color: var(--link);
   }
   .link-danger {
     @apply text-sm hover:underline;
@@ -44,22 +93,168 @@ body {
   .muted {
     color: var(--color-muted);
   }
+  /* A cor vem de --tone; o texto se aproxima da cor do texto para manter o contraste. */
+  .badge {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    background: color-mix(in srgb, var(--tone) 14%, var(--color-surface));
+    color: color-mix(in srgb, var(--tone) 60%, var(--color-text));
+  }
+  .badge::before {
+    @apply h-1.5 w-1.5 rounded-full;
+    content: '';
+    background: var(--tone);
+  }
+  .segmented {
+    @apply inline-flex w-full rounded-lg p-1 sm:w-auto;
+    background: var(--color-surface-2);
+  }
+  .segmented > button {
+    @apply min-h-10 flex-1 whitespace-nowrap rounded-md px-4 text-sm font-medium md:min-h-9;
+    color: var(--color-muted);
+  }
+  .segmented > button[aria-selected='true'] {
+    @apply shadow-sm;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .nav-link {
+    @apply flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors lg:min-h-10;
+  }
+  .nav-link:not(.nav-active):hover {
+    background: var(--hover);
+  }
+  .nav-active {
+    @apply bg-brand-600 text-white;
+  }
+  .tab-link {
+    @apply flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium;
+    color: var(--color-muted);
+  }
+  .tab-active {
+    color: var(--link);
+  }
+
+  /* :where mantém a especificidade baixa, para os utilitários valerem nas células. */
   .table {
     @apply min-w-full text-sm;
   }
-  .table th {
-    @apply p-3 text-left font-semibold;
+  .table :where(th) {
+    @apply px-1.5 py-3 text-left text-xs font-semibold md:first:pl-4 md:last:pr-4 xl:whitespace-nowrap xl:px-4;
     background: var(--color-surface-2);
+    color: var(--color-muted);
   }
-  .table td {
-    @apply p-3;
+  .table :where(td) {
+    @apply px-1.5 py-3 md:first:pl-4 md:last:pr-4 xl:px-4;
     border-top: 1px solid var(--color-border);
+  }
+  .num {
+    @apply whitespace-nowrap tabular-nums md:text-right;
+  }
+  .cell-actions {
+    @apply whitespace-nowrap;
+  }
+  .cell-actions > * + * {
+    @apply ml-3 xl:ml-4;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .table tbody tr:hover {
+    background: var(--hover);
+  }
+}
+
+/* No celular cada linha vira um bloco, com o nome da coluna (data-label) acima do valor. */
+@media screen and (max-width: 767px) {
+  .table,
+  .table tbody {
+    display: block;
+  }
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+  }
+  .table tbody tr + tr {
+    border-top: 1px solid var(--color-border);
+  }
+  .table tbody td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .table td[data-label]::before {
+    display: block;
+    margin-bottom: 0.125rem;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    content: attr(data-label);
+  }
+  .table .cell-title {
+    grid-column: 1 / -1;
+    order: -1;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .table td.cell-title::before {
+    display: none;
+  }
+  .table .cell-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .table .cell-actions:empty {
+    display: none;
+  }
+  .table .cell-actions > * {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  /* O link do título responde ao toque no bloco inteiro. */
+  .row-link::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+  .table tbody .print-total {
+    display: flex;
+    justify-content: space-between;
+    background: var(--color-surface-2);
+    font-size: 1rem;
   }
 }
 
 :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 @media print {

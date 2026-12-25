@@ -1,3 +1,4 @@
+import type { IconName } from '@/components/icons'
 import type { Dashboard } from '@/types/models'
 import { formatMoney } from '@/utils/format'
 
@@ -12,6 +13,7 @@ export interface Card {
   key: keyof Dashboard
   label: string
   section: Section
+  icon: IconName
   money?: boolean
   alert?: (value: number) => boolean
   to: (today: string) => string
@@ -22,30 +24,86 @@ const to = (path: string) => () => path
 const positive = (v: number) => v > 0
 
 export const CARDS: Card[] = [
-  { key: 'openWorkOrders', label: 'OS abertas', section: 'os', to: orders('status=aberto&type=servico') },
+  {
+    key: 'openWorkOrders',
+    icon: 'clipboard',
+    label: 'OS abertas',
+    section: 'os',
+    to: orders('status=aberto&type=servico'),
+  },
   {
     key: 'pendingBudgets',
+    icon: 'edit',
     label: 'Orçamentos pendentes',
     section: 'os',
     to: orders('status=aberto&type=orcamento'),
   },
-  { key: 'inProgressWorkOrders', label: 'Em andamento', section: 'os', to: orders('status=em_andamento') },
-  { key: 'waitingPartsWorkOrders', label: 'Aguard. peça', section: 'os', to: orders('status=aguardando_peca') },
-  { key: 'readyWorkOrders', label: 'Prontas', section: 'os', to: orders('status=pronto') },
+  {
+    key: 'inProgressWorkOrders',
+    icon: 'wrench',
+    label: 'Em andamento',
+    section: 'os',
+    to: orders('status=em_andamento'),
+  },
+  {
+    key: 'waitingPartsWorkOrders',
+    icon: 'box',
+    label: 'Aguard. peça',
+    section: 'os',
+    to: orders('status=aguardando_peca'),
+  },
+  { key: 'readyWorkOrders', icon: 'check', label: 'Prontas', section: 'os', to: orders('status=pronto') },
   {
     key: 'deliveredTodayWorkOrders',
+    icon: 'car',
     label: 'Entregues hoje',
     section: 'os',
     to: (d) => `/work-orders?status=entregue&from=${d}&to=${d}`,
   },
-  { key: 'cancelledWorkOrders', label: 'Canceladas', section: 'os', to: orders('status=cancelado') },
-  { key: 'staleWorkOrders', label: 'Abertas há +7 dias', section: 'os', alert: positive, to: orders('stale=true') },
-  { key: 'revenueDayCents', label: 'Faturamento hoje', section: 'financeiro', money: true, to: to('/cash') },
-  { key: 'revenueWeekCents', label: 'Faturamento semana', section: 'financeiro', money: true, to: to('/cash') },
-  { key: 'revenueMonthCents', label: 'Faturamento mês', section: 'financeiro', money: true, to: to('/cash') },
-  { key: 'expensesMonthCents', label: 'Despesas mês', section: 'financeiro', money: true, to: to('/cash') },
+  { key: 'cancelledWorkOrders', icon: 'close', label: 'Canceladas', section: 'os', to: orders('status=cancelado') },
+  {
+    key: 'staleWorkOrders',
+    icon: 'clock',
+    label: 'Abertas há +7 dias',
+    section: 'os',
+    alert: positive,
+    to: orders('stale=true'),
+  },
+  {
+    key: 'revenueDayCents',
+    icon: 'up',
+    label: 'Faturamento hoje',
+    section: 'financeiro',
+    money: true,
+    to: to('/cash'),
+  },
+  {
+    key: 'revenueWeekCents',
+    icon: 'up',
+    label: 'Faturamento semana',
+    section: 'financeiro',
+    money: true,
+    to: to('/cash'),
+  },
+  {
+    key: 'revenueMonthCents',
+    icon: 'up',
+    label: 'Faturamento mês',
+    section: 'financeiro',
+    money: true,
+    to: to('/cash'),
+  },
+  {
+    key: 'expensesMonthCents',
+    icon: 'down',
+    label: 'Despesas mês',
+    section: 'financeiro',
+    money: true,
+    to: to('/cash'),
+  },
   {
     key: 'averageTicketCents',
+    icon: 'tags',
     label: 'Ticket médio',
     section: 'financeiro',
     money: true,
@@ -53,6 +111,7 @@ export const CARDS: Card[] = [
   },
   {
     key: 'receivableCents',
+    icon: 'calendar',
     label: 'A receber',
     section: 'financeiro',
     money: true,
@@ -60,6 +119,7 @@ export const CARDS: Card[] = [
   },
   {
     key: 'overdueCents',
+    icon: 'alert',
     label: 'Em atraso',
     section: 'financeiro',
     money: true,
@@ -68,18 +128,26 @@ export const CARDS: Card[] = [
   },
   {
     key: 'cashBalanceCents',
+    icon: 'cash',
     label: 'Saldo caixa',
     section: 'financeiro',
     money: true,
     alert: (v) => v < 0,
     to: to('/cash'),
   },
-  { key: 'clientsToday', label: 'Clientes hoje', section: 'cadastros', to: (d) => `/work-orders?from=${d}&to=${d}` },
-  { key: 'totalClients', label: 'Total clientes', section: 'cadastros', to: to('/clients') },
-  { key: 'totalVehicles', label: 'Total veículos', section: 'cadastros', to: to('/vehicles') },
-  { key: 'totalProducts', label: 'Total produtos', section: 'cadastros', to: to('/products') },
+  {
+    key: 'clientsToday',
+    icon: 'users',
+    label: 'Clientes hoje',
+    section: 'cadastros',
+    to: (d) => `/work-orders?from=${d}&to=${d}`,
+  },
+  { key: 'totalClients', icon: 'users', label: 'Total clientes', section: 'cadastros', to: to('/clients') },
+  { key: 'totalVehicles', icon: 'car', label: 'Total veículos', section: 'cadastros', to: to('/vehicles') },
+  { key: 'totalProducts', icon: 'box', label: 'Total produtos', section: 'cadastros', to: to('/products') },
   {
     key: 'lowStockProducts',
+    icon: 'alert',
     label: 'Estoque baixo',
     section: 'cadastros',
     alert: positive,

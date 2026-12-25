@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppIcon from '@/components/AppIcon.vue'
 import BudgetApproval from '@/components/BudgetApproval.vue'
 import DeliveryDialog from '@/components/DeliveryDialog.vue'
 import OrderPayments from '@/components/OrderPayments.vue'
@@ -76,8 +77,7 @@ async function print() {
 
 <template>
   <p v-if="!order" class="muted">{{ store.error || 'Carregando...' }}</p>
-  <article v-else class="max-w-3xl space-y-4 print:max-w-none print:space-y-3">
-    <!-- No papel, o destaque é dos itens e valores; o cabeçalho e os dados do cliente ficam compactos. -->
+  <article v-else class="space-y-4 print:space-y-3">
     <header
       class="flex flex-wrap items-center justify-between gap-3 print:flex-nowrap print:border-b print:border-gray-400 print:pb-2"
     >
@@ -94,7 +94,7 @@ async function print() {
         <p>{{ auth.user?.company?.address }}</p>
       </div>
       <div class="print:text-right">
-        <h2 class="text-2xl font-bold print:whitespace-nowrap print:text-base">
+        <h2 class="page-title print:whitespace-nowrap print:text-base">
           <span class="print:hidden">OS #{{ order.number }}</span>
           <span class="hidden print:inline">
             {{ order.type === 'orcamento' ? 'Orçamento' : 'Ordem de Serviço' }} nº {{ order.number }}
@@ -106,79 +106,110 @@ async function print() {
       <StatusBadge class="no-print" :status="order.status" />
     </header>
 
-    <div class="card text-sm print:columns-2 print:border-0 print:p-0 print:text-xs">
-      <p><strong>Cliente:</strong> {{ order.clientName || 'Cliente não encontrado' }}</p>
-      <p>
-        <strong>Veículo:</strong>
-        {{ [order.vehicleName, formatPlate(order.vehiclePlate)].filter(Boolean).join(' - ') || 'Sem veículo' }}
-      </p>
-      <p><strong>Quilometragem:</strong> {{ order.mileage }} km</p>
-      <p><strong>Abertura:</strong> {{ formatDate(order.openedAt) }}</p>
-      <p v-if="order.type === 'orcamento' && order.validUntil">
-        <strong>Válido até:</strong> {{ formatDay(order.validUntil) }}
-        <span v-if="order.expired" class="link-danger">(vencido)</span>
-      </p>
-      <p v-if="order.decision">
-        <strong>Orçamento:</strong> {{ DECISION_LABEL[order.decision.result] }} em {{ formatDate(order.decision.at) }}
-        <template v-if="order.decision.note"> ({{ order.decision.note }})</template>
-        · Orçado: {{ formatMoney(order.decision.quotedTotalCents) }}
-      </p>
-      <p v-if="order.closedAt"><strong>Fechamento:</strong> {{ formatDate(order.closedAt) }}</p>
+    <div class="no-print grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+      <button
+        v-for="a in actions"
+        :key="a.to"
+        type="button"
+        class="btn btn-primary"
+        :class="{ 'max-sm:col-span-2': actions.length === 1 }"
+        :disabled="busy"
+        @click="advance(a.to)"
+      >
+        {{ a.label }}
+      </button>
+      <RouterLink v-if="!isFinal(order.status)" :to="`/work-orders/${id}/edit`" class="btn">
+        <AppIcon name="edit" />Editar
+      </RouterLink>
+      <button type="button" class="btn" @click="print"><AppIcon name="print" />Imprimir</button>
     </div>
 
-    <div class="card overflow-x-auto !p-0 print:overflow-visible print:border-0">
-      <table class="table print-items">
-        <thead>
-          <tr>
-            <th>Descrição</th>
-            <th>Tipo</th>
-            <th>Qtd</th>
-            <th>Valor unit.</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(item, index) in order.items" :key="index">
-            <td>
-              {{ item.description }}<span v-if="item.sku" class="muted block text-xs">{{ item.sku }}</span>
-            </td>
-            <td>{{ ITEM_LABEL[item.type] }}</td>
-            <td>{{ formatQuantity(item.quantity) }}</td>
-            <td>{{ formatMoney(item.unitPriceCents) }}</td>
-            <td>{{ formatMoney(item.totalCents) }}</td>
-          </tr>
-          <tr class="print-total">
-            <td colspan="4" class="text-right font-semibold">Total geral</td>
-            <td class="font-bold">{{ formatMoney(order.totalCents) }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <!--
+      Duas colunas em telas largas. No celular e no papel os blocos formam uma só, e a ordem
+      (order-*) põe os dados do cliente antes dos itens.
+    -->
+    <div class="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start print:gap-3">
+      <div class="contents xl:block xl:space-y-4">
+        <div class="card order-2 overflow-x-auto !p-0 print:overflow-visible print:border-0">
+          <table class="table print-items">
+            <thead>
+              <tr>
+                <th>Descrição</th>
+                <th>Tipo</th>
+                <th class="num">Qtd</th>
+                <th class="num">Valor unit.</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, index) in order.items" :key="index">
+                <td class="cell-title">
+                  {{ item.description }}<span v-if="item.sku" class="muted block text-xs">{{ item.sku }}</span>
+                </td>
+                <td data-label="Tipo">{{ ITEM_LABEL[item.type] }}</td>
+                <td class="num" data-label="Qtd">{{ formatQuantity(item.quantity) }}</td>
+                <td class="num" data-label="Valor unit.">{{ formatMoney(item.unitPriceCents) }}</td>
+                <td class="num font-semibold" data-label="Total">{{ formatMoney(item.totalCents) }}</td>
+              </tr>
+              <tr class="print-total">
+                <td colspan="4" class="font-semibold md:text-right">Total geral</td>
+                <td class="num font-bold">{{ formatMoney(order.totalCents) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div v-if="order.refusedItems?.length" class="card order-3 text-sm">
+          <h3 class="mb-1 font-semibold">Itens recusados pelo cliente</h3>
+          <ul>
+            <li v-for="(item, index) in order.refusedItems" :key="index">
+              {{ item.description }} · {{ formatQuantity(item.quantity) }} × {{ formatMoney(item.unitPriceCents) }} =
+              {{ formatMoney(item.totalCents) }}
+            </li>
+          </ul>
+        </div>
+
+        <BudgetApproval
+          v-if="pendingBudget"
+          :key="order.updatedAt"
+          class="no-print order-4"
+          :order="order"
+          :busy="busy"
+          @approve="approve"
+          @refuse="refuse"
+        />
+        <p v-if="pendingBudget" class="order-4 hidden pt-10 text-sm print:block">
+          Aprovação do cliente: ______________________________ Data: ____/____/______
+        </p>
+
+        <div v-if="order.notes" class="card order-6 whitespace-pre-line text-sm">{{ order.notes }}</div>
+      </div>
+      <div class="contents xl:block xl:space-y-4">
+        <div
+          class="card order-1 space-y-1.5 text-sm print:space-y-0 print:columns-2 print:border-0 print:p-0 print:text-xs"
+        >
+          <p><strong>Cliente:</strong> {{ order.clientName || 'Cliente não encontrado' }}</p>
+          <p>
+            <strong>Veículo:</strong>
+            {{ [order.vehicleName, formatPlate(order.vehiclePlate)].filter(Boolean).join(' - ') || 'Sem veículo' }}
+          </p>
+          <p><strong>Quilometragem:</strong> {{ order.mileage }} km</p>
+          <p><strong>Abertura:</strong> {{ formatDate(order.openedAt) }}</p>
+          <p v-if="order.type === 'orcamento' && order.validUntil">
+            <strong>Válido até:</strong> {{ formatDay(order.validUntil) }}
+            <span v-if="order.expired" class="link-danger">(vencido)</span>
+          </p>
+          <p v-if="order.decision">
+            <strong>Orçamento:</strong> {{ DECISION_LABEL[order.decision.result] }} em
+            {{ formatDate(order.decision.at) }}
+            <template v-if="order.decision.note"> ({{ order.decision.note }})</template>
+            · Orçado: {{ formatMoney(order.decision.quotedTotalCents) }}
+          </p>
+          <p v-if="order.closedAt"><strong>Fechamento:</strong> {{ formatDate(order.closedAt) }}</p>
+        </div>
+        <OrderPayments v-if="!pendingBudget" class="order-5" :order="order" />
+      </div>
     </div>
-
-    <div v-if="order.refusedItems?.length" class="card text-sm">
-      <h3 class="mb-1 font-semibold">Itens recusados pelo cliente</h3>
-      <ul>
-        <li v-for="(item, index) in order.refusedItems" :key="index">
-          {{ item.description }} · {{ formatQuantity(item.quantity) }} × {{ formatMoney(item.unitPriceCents) }} =
-          {{ formatMoney(item.totalCents) }}
-        </li>
-      </ul>
-    </div>
-
-    <BudgetApproval
-      v-if="pendingBudget"
-      :key="order.updatedAt"
-      class="no-print"
-      :order="order"
-      :busy="busy"
-      @approve="approve"
-      @refuse="refuse"
-    />
-    <p v-if="pendingBudget" class="hidden pt-10 text-sm print:block">
-      Aprovação do cliente: ______________________________ Data: ____/____/______
-    </p>
-
-    <OrderPayments v-if="!pendingBudget" :order="order" />
     <DeliveryDialog
       v-if="delivering"
       :balance="order.balanceCents"
@@ -187,21 +218,7 @@ async function print() {
       @close="delivering = false"
     />
 
-    <div v-if="order.notes" class="card whitespace-pre-line text-sm">{{ order.notes }}</div>
-
-    <div class="no-print flex flex-wrap items-end gap-2">
-      <button
-        v-for="a in actions"
-        :key="a.to"
-        type="button"
-        class="btn btn-primary"
-        :disabled="busy"
-        @click="advance(a.to)"
-      >
-        {{ a.label }}
-      </button>
-      <RouterLink v-if="!isFinal(order.status)" :to="`/work-orders/${id}/edit`" class="btn">Editar</RouterLink>
-      <button type="button" class="btn" @click="print">Imprimir</button>
+    <div class="no-print flex flex-wrap gap-2 pt-2">
       <button v-if="!isFinal(order.status) && !pendingBudget" type="button" class="btn btn-danger" @click="cancel">
         Cancelar OS
       </button>

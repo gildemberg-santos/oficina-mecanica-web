@@ -8,7 +8,7 @@ const emit = defineEmits<{ edit: [movement: CashMovement]; remove: [id: string] 
 </script>
 
 <template>
-  <p v-if="!movements.length" class="muted">Nenhum movimento.</p>
+  <p v-if="!movements.length" class="card muted !py-8 text-center text-sm">Nenhum movimento.</p>
   <div v-else class="card overflow-x-auto !p-0">
     <table class="table">
       <thead>
@@ -17,23 +17,24 @@ const emit = defineEmits<{ edit: [movement: CashMovement]; remove: [id: string] 
           <th>Descrição</th>
           <th>Categoria</th>
           <th>Pagamento</th>
-          <th>Valor</th>
+          <th class="num">Valor</th>
           <th v-if="editable">Ações</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="m in movements" :key="m.id">
-          <td>{{ formatDate(m.createdAt) }}</td>
-          <td>{{ m.description }}</td>
-          <td>{{ m.category }}</td>
-          <td>{{ PAYMENT_LABEL[m.paymentMethod] }}</td>
+          <td data-label="Data">{{ formatDate(m.createdAt) }}</td>
+          <td class="cell-title">{{ m.description }}</td>
+          <td data-label="Categoria">{{ m.category }}</td>
+          <td data-label="Pagamento">{{ PAYMENT_LABEL[m.paymentMethod] }}</td>
           <td
-            class="whitespace-nowrap font-medium"
-            :style="{ color: m.type === 'entrada' ? 'var(--color-success)' : 'var(--color-danger)' }"
+            class="num font-semibold"
+            data-label="Valor"
+            :style="{ color: m.type === 'entrada' ? 'var(--text-success)' : 'var(--color-danger)' }"
           >
             {{ m.type === 'entrada' ? '+' : '-' }}{{ formatMoney(m.amountCents) }}
           </td>
-          <td v-if="editable" class="space-x-3 whitespace-nowrap">
+          <td v-if="editable" class="cell-actions">
             <button v-if="!m.workOrderId && !m.feeOf" type="button" class="link" @click="emit('edit', m)">
               Editar
             </button>

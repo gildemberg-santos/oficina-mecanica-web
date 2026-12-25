@@ -82,13 +82,13 @@ onMounted(() => {
 
 <template>
   <div class="max-w-4xl space-y-4">
-    <h2 class="text-2xl font-bold">Configurações</h2>
+    <h2 class="page-title">Configurações</h2>
     <div class="card text-sm">
       <p>
         <strong>{{ auth.user?.name }}</strong> ({{ auth.user?.email }})
       </p>
       <p v-if="auth.user?.company" class="muted">{{ auth.user.company.name }}</p>
-      <label class="mt-2 flex items-center gap-2">
+      <label class="mt-2 flex min-h-11 items-center gap-2 md:min-h-8">
         <input type="checkbox" :checked="ui.dark" @change="ui.setDark(!ui.dark)" /> Modo escuro
       </label>
       <button type="button" class="btn mt-3" @click="changingPassword = true">Alterar minha senha</button>
@@ -104,12 +104,12 @@ onMounted(() => {
         </div>
         <button type="button" class="btn" @click="editingFees = true">Alterar taxas</button>
       </div>
-      <div class="card">
-        <div class="mb-3 flex items-center justify-between">
+      <div class="card !p-0">
+        <div class="flex flex-wrap gap-3 p-4 items-center justify-between">
           <h3 class="font-semibold">Usuários</h3>
           <button type="button" class="btn btn-primary" @click="editing = { user: null }">Adicionar usuário</button>
         </div>
-        <p v-if="users.error" class="link-danger">{{ users.error }}</p>
+        <p v-if="users.error" class="link-danger px-4 pb-4">{{ users.error }}</p>
         <div class="overflow-x-auto">
           <table class="table">
             <thead>
@@ -123,20 +123,26 @@ onMounted(() => {
             </thead>
             <tbody>
               <tr v-for="u in users.items" :key="u.id">
-                <td>{{ u.name }}</td>
-                <td>{{ u.email }}</td>
-                <td>{{ u.role }}</td>
-                <td>{{ u.active ? 'Ativo' : 'Inativo' }}</td>
-                <td><button type="button" class="link" @click="editing = { user: u }">Editar</button></td>
+                <td class="cell-title">{{ u.name }}</td>
+                <td data-label="E-mail">{{ u.email }}</td>
+                <td data-label="Perfil">{{ u.role }}</td>
+                <td data-label="Situação">
+                  <span class="badge" :style="{ '--tone': u.active ? 'var(--color-success)' : 'var(--color-muted)' }">{{
+                    u.active ? 'Ativo' : 'Inativo'
+                  }}</span>
+                </td>
+                <td class="cell-actions">
+                  <button type="button" class="link" @click="editing = { user: u }">Editar</button>
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <details class="card">
-        <summary class="cursor-pointer font-semibold">Auditoria (últimos registros)</summary>
-        <div class="mt-3 max-h-96 overflow-auto">
+      <details class="card !p-0">
+        <summary class="cursor-pointer p-4 font-semibold">Auditoria (últimos registros)</summary>
+        <div class="max-h-96 overflow-auto">
           <table class="table">
             <thead>
               <tr>
@@ -148,10 +154,10 @@ onMounted(() => {
             </thead>
             <tbody>
               <tr v-for="a in dashboard.audit" :key="a.id">
-                <td>{{ formatDate(a.createdAt) }}</td>
-                <td>{{ users.items.find((u) => u.id === a.actorId)?.name ?? '-' }}</td>
-                <td>{{ a.entity }}</td>
-                <td>{{ a.action }}</td>
+                <td data-label="Quando">{{ formatDate(a.createdAt) }}</td>
+                <td data-label="Quem">{{ users.items.find((u) => u.id === a.actorId)?.name ?? '-' }}</td>
+                <td data-label="O quê">{{ a.entity }}</td>
+                <td data-label="Ação">{{ a.action }}</td>
               </tr>
             </tbody>
           </table>

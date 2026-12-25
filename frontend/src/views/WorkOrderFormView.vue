@@ -71,19 +71,19 @@ async function submit() {
 </script>
 
 <template>
-  <div class="max-w-3xl">
-    <h2 class="mb-4 text-2xl font-bold">{{ id ? 'Editar OS' : 'Nova OS' }}</h2>
+  <div class="mx-auto max-w-4xl">
+    <h2 class="page-title mb-4">{{ id ? 'Editar OS' : 'Nova OS' }}</h2>
     <p v-if="!ready" class="muted">{{ store.error || 'Carregando...' }}</p>
     <form v-else class="space-y-4" @submit.prevent="submit">
-      <div class="card grid gap-3 sm:grid-cols-2">
-        <label class="text-sm"
+      <div class="card grid gap-4 sm:grid-cols-2">
+        <label class="text-sm font-medium"
           >Cliente *
           <select v-model="form.clientId" name="clientId" class="input" @change="form.vehicleId = ''">
             <option value="">Selecione um cliente</option>
             <option v-for="c in clients.items" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </label>
-        <label class="text-sm"
+        <label class="text-sm font-medium"
           >Veículo
           <select v-model="form.vehicleId" name="vehicleId" class="input">
             <option value="">Sem veículo</option>
@@ -92,42 +92,62 @@ async function submit() {
             </option>
           </select>
         </label>
-        <label class="text-sm"
+        <label class="text-sm font-medium"
           >Tipo
           <select v-model="form.type" name="type" class="input" :disabled="typeLocked">
             <option value="servico">Serviço</option>
             <option value="orcamento">Orçamento</option>
           </select>
         </label>
-        <label class="text-sm">Quilometragem<input v-model="form.mileage" inputmode="numeric" class="input" /></label>
-        <label v-if="form.type === 'orcamento' && budgetOpen" class="text-sm"
+        <label class="text-sm font-medium"
+          >Quilometragem<input v-model="form.mileage" inputmode="numeric" class="input"
+        /></label>
+        <label v-if="form.type === 'orcamento' && budgetOpen" class="text-sm font-medium"
           >Válido até
           <input v-model="form.validUntil" name="validUntil" type="date" :min="todayISO()" class="input" />
         </label>
-        <label class="text-sm sm:col-span-2">Observações<textarea v-model="form.notes" class="input" rows="3" /></label>
+        <label class="text-sm font-medium sm:col-span-2"
+          >Observações<textarea v-model="form.notes" class="input" rows="3" />
+        </label>
       </div>
 
       <div class="card space-y-3">
         <h3 class="font-semibold">Itens</h3>
         <ItemSearch @select="(item) => addItem(items, item)" />
         <p v-if="!items.length" class="muted text-sm">Nenhum item adicionado.</p>
-        <div v-for="(item, index) in items" :key="item.type + item.refId" class="flex flex-wrap items-end gap-2">
-          <div class="min-w-40 flex-1 text-sm">
+        <div
+          v-for="(item, index) in items"
+          :key="item.type + item.refId"
+          class="grid grid-cols-2 items-end gap-3 border-t pt-3 sm:grid-cols-[1fr_6rem_8rem_auto]"
+          style="border-color: var(--color-border)"
+        >
+          <div class="min-w-0 text-sm max-sm:col-span-2 sm:self-center">
             {{ item.description }}
             <span class="muted">({{ [ITEM_LABEL[item.type], item.sku].filter(Boolean).join(' · ') }})</span>
           </div>
-          <label class="w-24 text-xs">Qtd<input v-model="item.quantity" inputmode="decimal" class="input" /></label>
-          <label class="w-32 text-xs"
+          <label class="text-xs">Qtd<input v-model="item.quantity" inputmode="decimal" class="input" /></label>
+          <label class="text-xs"
             >Valor unit. (R$)<input v-model="item.price" inputmode="decimal" class="input"
           /></label>
-          <button type="button" class="link-danger pb-2" @click="items.splice(index, 1)">Remover</button>
+          <button
+            type="button"
+            class="link-danger min-h-11 max-sm:col-span-2 md:min-h-10"
+            @click="items.splice(index, 1)"
+          >
+            Remover
+          </button>
         </div>
-        <div class="text-right font-semibold">Total previsto: {{ formatMoney(previewTotal(items)) }}</div>
       </div>
 
-      <div class="flex justify-end gap-2">
-        <button type="button" class="btn" @click="router.back()">Cancelar</button>
-        <button class="btn btn-primary" :disabled="busy">Salvar OS</button>
+      <!-- Total e salvar sempre à vista, mesmo com muitos itens. -->
+      <div
+        class="card sticky bottom-[calc(var(--tabbar)+0.75rem)] z-10 flex flex-wrap items-center justify-end gap-2 !py-3 shadow-lg"
+      >
+        <div class="mr-auto text-sm max-sm:w-full">
+          Total previsto: <strong class="text-lg tabular-nums">{{ formatMoney(previewTotal(items)) }}</strong>
+        </div>
+        <button type="button" class="btn max-sm:flex-1" @click="router.back()">Cancelar</button>
+        <button class="btn btn-primary max-sm:flex-1" :disabled="busy">Salvar OS</button>
       </div>
     </form>
   </div>

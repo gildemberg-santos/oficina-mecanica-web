@@ -64,7 +64,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <div class="relative">
-    <label class="text-sm" :for="id">Adicionar peça ou serviço</label>
+    <label class="mb-1 block text-sm font-medium" :for="id">Adicionar peça ou serviço</label>
     <input
       :id="id"
       v-model="text"
@@ -86,14 +86,14 @@ onBeforeUnmount(() => clearTimeout(timer))
       @keydown.enter.prevent="onEnter"
       @keydown.esc="close"
     />
-    <div v-show="open" class="card absolute z-10 mt-1 max-h-80 w-full overflow-y-auto !p-0 shadow-lg">
+    <div v-show="open" class="card absolute z-20 mt-1 max-h-80 w-full overflow-y-auto !p-0 shadow-lg">
       <ul :id="`${id}-list`" role="listbox" aria-label="Peças e serviços">
         <li
           v-for="(item, index) in results"
           :id="`${id}-${index}`"
           :key="item.type + item.refId"
           role="option"
-          class="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm"
+          class="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-sm"
           :aria-selected="index === active"
           :style="index === active ? { background: 'var(--color-surface-2)' } : {}"
           @mousemove="active = index"
@@ -111,7 +111,7 @@ onBeforeUnmount(() => clearTimeout(timer))
             <span
               v-if="item.stockQty !== undefined"
               class="block text-xs"
-              :style="{ color: item.stockQty > 0 ? 'var(--color-muted)' : 'var(--color-warning)' }"
+              :style="{ color: item.stockQty > 0 ? 'var(--color-muted)' : 'var(--text-warning)' }"
             >
               Estoque: {{ formatQuantity(item.stockQty) }}
             </span>

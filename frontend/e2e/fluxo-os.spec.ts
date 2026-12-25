@@ -169,6 +169,21 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await page.getByRole('tab', { name: 'Histórico' }).click()
   await expect(page.getByRole('cell', { name: '-R$\u00a05,00' })).toBeVisible()
 
+  // No celular nada fica cortado na lateral e a navegação passa para a barra inferior.
+  const desktop = page.viewportSize()!
+  await page.setViewportSize({ width: 360, height: 740 })
+  for (const path of ['/dashboard', '/work-orders', '/products', '/cash', '/receivables', '/settings']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(360)
+  }
+  await page.goto('/products')
+  await expect(page.getByRole('button', { name: 'Movimentar' })).toBeInViewport()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Clientes' }).click()
+  await expect(page.getByRole('heading', { name: 'Clientes' })).toBeVisible()
+  await page.setViewportSize(desktop)
+
   const newPassword = `${password}-nova`
   await page.goto('/settings')
   await page.getByRole('button', { name: 'Alterar minha senha' }).click()

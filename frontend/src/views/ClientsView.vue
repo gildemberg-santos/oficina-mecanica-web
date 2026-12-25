@@ -15,7 +15,7 @@ const fields: Field[] = [
   { key: 'address', label: 'Endereço', type: 'textarea', wide: true },
 ]
 const columns = [
-  { label: 'Nome', value: (c: Client) => c.name },
+  { label: 'Nome', value: (c: Client) => c.name, title: true },
   { label: 'Telefone', value: (c: Client) => c.phone || c.whatsapp || '-' },
   { label: 'CPF/CNPJ', value: (c: Client) => c.document || '-' },
 ]

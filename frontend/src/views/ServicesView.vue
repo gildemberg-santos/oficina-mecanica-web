@@ -12,8 +12,8 @@ const fields: Field[] = [
   { key: 'priceCents', label: 'Valor (R$)', inputmode: 'decimal' },
 ]
 const columns = [
-  { label: 'Descrição', value: (s: ServiceItem) => s.description },
-  { label: 'Valor', value: (s: ServiceItem) => formatMoney(s.priceCents) },
+  { label: 'Descrição', value: (s: ServiceItem) => s.description, title: true },
+  { label: 'Valor', value: (s: ServiceItem) => formatMoney(s.priceCents), numeric: true },
 ]
 const toForm = (s?: ServiceItem) => ({
   description: s?.description ?? '',
