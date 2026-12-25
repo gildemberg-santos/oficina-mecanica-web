@@ -1,28 +1,29 @@
-/* Tokens - Oficina Mecânica Web. Fonte de verdade visual. */
+/* Tokens - Oficina Mecânica Web. Fonte de verdade visual, alinhada à marca NextCore (ADR 0008). */
 :root {
-  --color-brand-500: #2563eb;
-  --color-brand-700: #1e40af;
-  --color-bg: #f8fafc;
+  --color-brand-400: #4d8dff;
+  --color-brand-500: #0b63f6;
+  --color-brand-700: #0950c8;
+  --color-bg: #f5f7fa;
   --color-surface: #ffffff;
   --color-surface-2: #f1f5f9;
   --color-border: #e2e8f0;
-  --color-text: #0f172a;
-  --color-muted: #64748b;
+  --color-text: #0b0b0b;
+  --color-muted: #596273;
   --color-danger: #dc2626;
   --color-success: #16a34a;
   --color-warning: #d97706;
   --radius-md: 8px;
   --space-4: 16px;
-  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-sans: 'Sora Variable', system-ui, -apple-system, sans-serif;
 }
 
 :root.dark {
-  --color-bg: #0b1120;
-  --color-surface: #111827;
-  --color-surface-2: #1f2937;
-  --color-border: #334155;
-  --color-text: #e5e7eb;
-  --color-muted: #94a3b8;
+  --color-bg: #0b0b0b;
+  --color-surface: #12151c;
+  --color-surface-2: #1b202a;
+  --color-border: #2a3140;
+  --color-text: #f5f7fa;
+  --color-muted: #9aa5b8;
   --color-danger: #f87171;
   --color-success: #4ade80;
   --color-warning: #fbbf24;

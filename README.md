@@ -2,6 +2,8 @@
 
 Sistema web para gestão de oficinas mecânicas (clientes, veículos, ordens de serviço, estoque, caixa e dashboard).
 
+Desenvolvido pela [NextCore](https://nextcore.dev.br).
+
 Este projeto é a reconstrução web do app Android `../oficina-mecanica`, preservando suas regras de negócio e adotando a arquitetura/organização dos projetos `../brocados-lanches` (primária) e `../restaurante-canto-verde` (complementar).
 
 ## Stack

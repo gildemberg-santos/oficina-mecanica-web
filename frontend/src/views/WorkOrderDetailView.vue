@@ -224,5 +224,6 @@ async function print() {
       </button>
       <button v-if="auth.isOwner" type="button" class="btn btn-danger" @click="remove">Excluir</button>
     </div>
+    <p class="muted hidden text-center text-xs print:block">Desenvolvido por NextCore · nextcore.dev.br</p>
   </article>
 </template>

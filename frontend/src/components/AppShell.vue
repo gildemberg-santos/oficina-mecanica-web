@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AppIcon from './AppIcon.vue'
+import NextCoreCredit from './NextCoreCredit.vue'
 import type { IconName } from './icons'
 
 interface NavLink {
@@ -134,7 +135,7 @@ async function logout() {
         </div>
       </nav>
       <div
-        class="flex items-center gap-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm"
+        class="flex flex-wrap items-center gap-x-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm"
         style="border-color: var(--color-border)"
       >
         <div class="min-w-0 flex-1 truncate px-1 font-medium">{{ auth.user?.name }}</div>
@@ -142,6 +143,7 @@ async function logout() {
           <AppIcon name="logout" />
           Sair
         </button>
+        <NextCoreCredit class="w-full" />
       </div>
     </aside>
 

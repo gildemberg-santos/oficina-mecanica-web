@@ -4,7 +4,7 @@ import type { WorkOrderStatus } from '@/types/models'
 
 defineProps<{ status: WorkOrderStatus }>()
 const tone: Record<WorkOrderStatus, string> = {
-  aberto: 'var(--color-brand-500)',
+  aberto: 'var(--link)',
   em_andamento: 'var(--color-warning)',
   aguardando_peca: '#ea580c',
   pronto: 'var(--color-success)',

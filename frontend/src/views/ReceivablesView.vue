@@ -17,7 +17,7 @@ const store = useReceivableStore()
 const route = useRoute()
 const filters = reactive({ status: String(route.query.status ?? 'pendente'), clientName: '' })
 const tone: Record<ReceivableStatus, string> = {
-  aberta: 'var(--color-brand-500)',
+  aberta: 'var(--link)',
   vencida: 'var(--color-danger)',
   paga: 'var(--color-success)',
 }

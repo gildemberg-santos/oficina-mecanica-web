@@ -137,6 +137,7 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await page.emulateMedia({ media: 'print' })
   await expect(logo).toBeVisible()
   await expect(page.getByText(/Ordem de Serviço nº \d+/)).toBeVisible()
+  await expect(page.getByText('Desenvolvido por NextCore · nextcore.dev.br')).toBeVisible()
   await expect(logo).toHaveJSProperty('naturalWidth', 600)
   await page.emulateMedia({ media: null })
 

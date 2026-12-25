@@ -61,6 +61,9 @@ na mensagem da tela: busque esse código no log para achar a causa. O nginx não
 revalida tudo. O cliente HTTP desiste de consultas em 20 s e de gravações em 60 s, acima dos 30 s
 do servidor, para não deixar dúvida sobre o que foi salvo. Tokens visuais em `design-system/tokens.css`.
 
+As cores, o modo escuro e a fonte Sora seguem a marca NextCore
+([ADR 0008](adr/0008-identidade-nextcore.md)).
+
 Cores derivadas dos tokens e classes comuns ficam em `src/styles/main.css`; ícones, em
 `components/icons.ts`, sem biblioteca externa. O layout muda em dois pontos:
 
