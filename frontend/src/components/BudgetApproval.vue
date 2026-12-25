@@ -19,10 +19,10 @@ const total = computed(() => picked.value.reduce((sum, index) => sum + props.ord
     </p>
     <template v-else>
       <p class="muted">Desmarque os itens que o cliente não aprovou.</p>
-      <label v-for="(item, index) in order.items" :key="index" class="flex items-center gap-2">
+      <label v-for="(item, index) in order.items" :key="index" class="flex min-h-11 items-center gap-3 md:min-h-8">
         <input v-model="picked" type="checkbox" :value="index" />
-        <span class="flex-1">{{ item.description }}</span>
-        <span>{{ formatMoney(item.totalCents) }}</span>
+        <span class="min-w-0 flex-1">{{ item.description }}</span>
+        <span class="num">{{ formatMoney(item.totalCents) }}</span>
       </label>
       <p class="text-right font-semibold" data-testid="approved-total">Total aprovado: {{ formatMoney(total) }}</p>
     </template>
@@ -30,7 +30,7 @@ const total = computed(() => picked.value.reduce((sum, index) => sum + props.ord
       >Como o cliente respondeu (opcional)
       <input v-model="note" class="input" maxlength="200" placeholder="Ex.: por WhatsApp" />
     </label>
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
       <button
         v-if="!order.expired"
         type="button"

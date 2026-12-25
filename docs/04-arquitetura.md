@@ -61,6 +61,14 @@ na mensagem da tela: busque esse código no log para achar a causa. O nginx não
 revalida tudo. O cliente HTTP desiste de consultas em 20 s e de gravações em 60 s, acima dos 30 s
 do servidor, para não deixar dúvida sobre o que foi salvo. Tokens visuais em `design-system/tokens.css`.
 
+Cores derivadas dos tokens e classes comuns ficam em `src/styles/main.css`; ícones, em
+`components/icons.ts`, sem biblioteca externa. O layout muda em dois pontos:
+
+- Abaixo de 1024px, o menu lateral dá lugar à barra inferior, com os atalhos e o botão Menu.
+- Abaixo de 768px, cada linha de `.table` vira um bloco. Dê `data-label` às células com o nome da
+  coluna, `cell-title` à que identifica o registro e `cell-actions` à dos botões. A impressão da OS
+  continua em tabela.
+
 ## Limites conhecidos
 
 As telas de listagem são paginadas. O dashboard, as contas a receber (a situação da parcela é

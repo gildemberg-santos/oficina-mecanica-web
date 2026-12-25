@@ -29,7 +29,7 @@ const fields = computed<Field[]>(() => [
 ])
 const columns = [
   { label: 'Placa', value: (v: Vehicle) => formatPlate(v.plate) || '-' },
-  { label: 'Veículo', value: (v: Vehicle) => `${v.brand} ${v.model}`.trim() || '-' },
+  { label: 'Veículo', value: (v: Vehicle) => `${v.brand} ${v.model}`.trim() || '-', title: true },
   { label: 'Cliente', value: (v: Vehicle) => clients.items.find((c) => c.id === v.clientId)?.name ?? '-' },
   { label: 'Ano', value: (v: Vehicle) => String(v.year || '-') },
 ]

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import FormModal from '@/components/FormModal.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
 import type { Field } from '@/components/fields'
 import CashByMethod from '@/components/CashByMethod.vue'
 import MovementTable from '@/components/MovementTable.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import PaginationNav from '@/components/PaginationNav.vue'
 import { useAction } from '@/composables/useAction'
 import { CASH_CATEGORIES, PAYMENT_LABEL, PAYMENT_OPTIONS } from '@/features/labels'
@@ -115,29 +117,14 @@ async function launch(registerId: string) {
 
 <template>
   <div>
-    <h2 class="mb-4 text-2xl font-bold">Caixa</h2>
-    <div class="mb-4 flex gap-2" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        class="btn"
-        :class="{ 'btn-primary': tab === 'current' }"
-        :aria-selected="tab === 'current'"
-        @click="tab = 'current'"
-      >
-        Caixa atual
-      </button>
-      <button
-        type="button"
-        role="tab"
-        class="btn"
-        :class="{ 'btn-primary': tab === 'history' }"
-        :aria-selected="tab === 'history'"
-        @click="tab = 'history'"
-      >
-        Histórico
-      </button>
-    </div>
+    <PageHeader title="Caixa">
+      <div class="segmented" role="tablist">
+        <button type="button" role="tab" :aria-selected="tab === 'current'" @click="tab = 'current'">
+          Caixa atual
+        </button>
+        <button type="button" role="tab" :aria-selected="tab === 'history'" @click="tab = 'history'">Histórico</button>
+      </div>
+    </PageHeader>
     <p v-if="store.loading && !store.current" class="muted">Carregando...</p>
     <p v-else-if="store.error" class="link-danger" role="alert">{{ store.error }}</p>
 
@@ -147,36 +134,44 @@ async function launch(registerId: string) {
         <label class="block text-sm"
           >Saldo inicial (R$)<input v-model="opening" name="opening" inputmode="decimal" class="input"
         /></label>
-        <button class="btn btn-primary" :disabled="busy">Abrir caixa</button>
+        <button class="btn btn-primary w-full" :disabled="busy">Abrir caixa</button>
       </form>
       <div v-else class="space-y-4">
-        <div class="card grid gap-3 sm:grid-cols-4">
-          <div>
-            <div class="muted text-sm">Saldo inicial</div>
-            <div class="font-semibold">{{ formatMoney(store.current.register.openingBalanceCents) }}</div>
-          </div>
-          <div>
-            <div class="muted text-sm">Entradas</div>
-            <div class="font-semibold">{{ formatMoney(store.current.summary.entriesCents) }}</div>
-          </div>
-          <div>
-            <div class="muted text-sm">Saídas</div>
-            <div class="font-semibold">{{ formatMoney(store.current.summary.exitsCents) }}</div>
-          </div>
-          <div>
+        <div class="card grid grid-cols-2 gap-4 tabular-nums lg:grid-cols-4">
+          <div class="max-lg:col-span-2 lg:order-last lg:text-right">
             <div class="muted text-sm">Saldo atual</div>
-            <div class="text-lg font-bold" data-testid="balance">
+            <div class="text-2xl font-bold" data-testid="balance">
               {{ formatMoney(store.current.summary.balanceCents) }}
             </div>
           </div>
-          <CashByMethod class="sm:col-span-4" :summary="store.current.summary" />
-          <p class="muted text-xs sm:col-span-4">Aberto em {{ formatDate(store.current.register.openedAt) }}</p>
+          <div class="max-lg:col-span-2">
+            <div class="muted text-sm">Saldo inicial</div>
+            <div class="text-lg font-semibold">{{ formatMoney(store.current.register.openingBalanceCents) }}</div>
+          </div>
+          <div>
+            <div class="muted text-sm">Entradas</div>
+            <div class="text-lg font-semibold" style="color: var(--text-success)">
+              {{ formatMoney(store.current.summary.entriesCents) }}
+            </div>
+          </div>
+          <div>
+            <div class="muted text-sm">Saídas</div>
+            <div class="text-lg font-semibold" style="color: var(--color-danger)">
+              {{ formatMoney(store.current.summary.exitsCents) }}
+            </div>
+          </div>
+          <div class="order-last col-span-full space-y-2 border-t pt-3" style="border-color: var(--color-border)">
+            <CashByMethod :summary="store.current.summary" />
+            <p class="muted text-xs">Aberto em {{ formatDate(store.current.register.openedAt) }}</p>
+          </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-primary" @click="editing = { movement: null }">Novo movimento</button>
+        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <button type="button" class="btn btn-primary" @click="editing = { movement: null }">
+            <AppIcon name="plus" />Novo movimento
+          </button>
           <button type="button" class="btn" @click="openPending">OS finalizadas</button>
           <button type="button" class="btn btn-danger" @click="closing = store.current">Fechar caixa</button>
-          <select v-model="filter" class="input !w-auto" aria-label="Filtrar movimentos">
+          <select v-model="filter" class="input sm:ml-auto sm:!w-auto" aria-label="Filtrar movimentos">
             <option value="">Todos</option>
             <option value="entrada">Entradas</option>
             <option value="saida">Saídas</option>
@@ -192,29 +187,29 @@ async function launch(registerId: string) {
     </template>
 
     <template v-else>
-      <p v-if="!store.closed.length" class="muted">Nenhum caixa fechado.</p>
+      <p v-if="!store.closed.length" class="card muted !py-8 text-center text-sm">Nenhum caixa fechado.</p>
       <div v-else class="card overflow-x-auto !p-0">
         <table class="table">
           <thead>
             <tr>
               <th>Abertura</th>
               <th>Fechamento</th>
-              <th>Saldo inicial</th>
-              <th>Saldo final</th>
-              <th>Diferença na gaveta</th>
+              <th class="num">Saldo inicial</th>
+              <th class="num">Saldo final</th>
+              <th class="num">Diferença na gaveta</th>
               <th>Ações</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="c in store.closed" :key="c.id">
-              <td>{{ formatDate(c.openedAt) }}</td>
-              <td>{{ formatDate(c.closedAt) }}</td>
-              <td>{{ formatMoney(c.openingBalanceCents) }}</td>
-              <td>{{ formatMoney(c.closingBalanceCents) }}</td>
-              <td :class="{ 'link-danger': c.differenceCents }">
+              <td class="cell-title">{{ formatDate(c.openedAt) }}</td>
+              <td class="max-md:col-span-2" data-label="Fechamento">{{ formatDate(c.closedAt) }}</td>
+              <td class="num" data-label="Saldo inicial">{{ formatMoney(c.openingBalanceCents) }}</td>
+              <td class="num font-semibold" data-label="Saldo final">{{ formatMoney(c.closingBalanceCents) }}</td>
+              <td class="num" data-label="Diferença na gaveta" :class="{ 'link-danger': c.differenceCents }">
                 {{ c.differenceCents === undefined ? '-' : formatMoney(c.differenceCents) }}
               </td>
-              <td class="space-x-3 whitespace-nowrap">
+              <td class="cell-actions">
                 <button type="button" class="link" @click="run(() => store.select(c.id))">Ver movimentos</button>
                 <button v-if="auth.isOwner" type="button" class="link-danger" @click="removeRegister(c.id)">
                   Excluir
@@ -230,7 +225,7 @@ async function launch(registerId: string) {
         :loading="store.closedLoading"
         @go="store.goToClosed"
       />
-      <ModalDialog v-if="store.selected" title="Movimentos do caixa" @close="store.selected = null">
+      <ModalDialog v-if="store.selected" title="Movimentos do caixa" wide @close="store.selected = null">
         <CashByMethod class="mb-3" :summary="store.selected.summary" />
         <MovementTable :movements="store.selected.movements" :editable="false" />
       </ModalDialog>
@@ -260,7 +255,7 @@ async function launch(registerId: string) {
     <ModalDialog v-if="picking && store.current" title="OS entregues com valor sem lançamento" @close="picking = false">
       <p v-if="!store.pending.length" class="muted">Nenhuma OS finalizada pendente.</p>
       <template v-else>
-        <label v-for="o in store.pending" :key="o.id" class="flex items-center gap-2 py-1 text-sm">
+        <label v-for="o in store.pending" :key="o.id" class="flex min-h-11 items-center gap-3 text-sm md:min-h-9">
           <input v-model="picked" type="checkbox" :value="o.id" />
           <span class="flex-1">OS #{{ o.number }} · {{ o.clientName }}</span>
           <strong>{{ formatMoney(o.uncoveredCents) }}</strong>
@@ -273,7 +268,7 @@ async function launch(registerId: string) {
         </label>
         <button
           type="button"
-          class="btn btn-primary mt-3"
+          class="btn btn-primary mt-4 w-full sm:w-auto"
           :disabled="busy || !picked.length"
           @click="launch(store.current.register.id)"
         >

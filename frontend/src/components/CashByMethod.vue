@@ -7,7 +7,7 @@ defineProps<{ summary: CashDetail['summary'] }>()
 </script>
 
 <template>
-  <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+  <dl class="flex flex-wrap gap-x-6 gap-y-1.5 text-sm">
     <div data-testid="drawer">
       <dt class="muted inline">Dinheiro na gaveta:</dt>
       <dd class="ml-1 inline font-semibold">{{ formatMoney(summary.drawerCents) }}</dd>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useUiStore } from '@/stores/useUiStore'
+import AppIcon from './AppIcon.vue'
 import ModalDialog from './ModalDialog.vue'
 
 const ui = useUiStore()
@@ -18,7 +19,7 @@ watch(
       Digite <strong>{{ ui.pending.phrase }}</strong> para confirmar
       <input v-model="typed" class="input mt-1" />
     </label>
-    <div class="flex justify-end gap-2">
+    <div class="flex justify-end gap-2 max-sm:[&>*]:flex-1">
       <button type="button" class="btn" @click="ui.answer(false)">Voltar</button>
       <button
         type="button"
@@ -30,15 +31,22 @@ watch(
       </button>
     </div>
   </ModalDialog>
-  <div class="no-print fixed bottom-4 right-4 z-50 space-y-2" aria-live="polite">
+  <div
+    class="no-print pointer-events-none fixed inset-x-4 bottom-[calc(var(--tabbar)+1rem)] z-50 flex flex-col items-end gap-2"
+    aria-live="polite"
+  >
     <div
       v-for="t in ui.toasts"
       :key="t.id"
-      class="card max-w-sm text-sm shadow-lg"
+      class="card pointer-events-auto flex w-full max-w-sm items-center gap-3 text-sm shadow-lg"
       :style="{ borderColor: t.error ? 'var(--color-danger)' : 'var(--color-success)' }"
       :role="t.error ? 'alert' : 'status'"
     >
-      {{ t.message }}
+      <AppIcon
+        :name="t.error ? 'alert' : 'check'"
+        :style="{ color: t.error ? 'var(--color-danger)' : 'var(--color-success)' }"
+      />
+      <span class="min-w-0">{{ t.message }}</span>
     </div>
   </div>
 </template>

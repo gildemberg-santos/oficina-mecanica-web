@@ -39,11 +39,11 @@ const low = (p: Product) => p.minStockQty > 0 && p.stockQty <= p.minStockQty
 const columns = [
   { label: 'Código interno', value: (p: Product) => p.sku || '-' },
   { label: 'Cód. fabricante', value: (p: Product) => p.code || '-' },
-  { label: 'Descrição', value: (p: Product) => p.description },
+  { label: 'Descrição', value: (p: Product) => p.description, title: true },
   { label: 'Grupo', value: (p: Product) => groupPath(groups.items, p.groupId) },
-  { label: 'Estoque', value: (p: Product) => formatQuantity(p.stockQty), highlight: low },
-  { label: 'Mínimo', value: (p: Product) => formatQuantity(p.minStockQty) },
-  { label: 'Venda', value: (p: Product) => formatMoney(p.salePriceCents) },
+  { label: 'Estoque', value: (p: Product) => formatQuantity(p.stockQty), highlight: low, numeric: true },
+  { label: 'Mínimo', value: (p: Product) => formatQuantity(p.minStockQty), numeric: true },
+  { label: 'Venda', value: (p: Product) => formatMoney(p.salePriceCents), numeric: true },
 ]
 const toForm = (p?: Product) => ({
   description: p?.description ?? '',

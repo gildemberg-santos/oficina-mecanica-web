@@ -5,8 +5,10 @@ import type { ZodType, ZodTypeDef } from 'zod'
 import { useAction } from '@/composables/useAction'
 import { firstPage } from '@/stores/pagedList'
 import { useUiStore } from '@/stores/useUiStore'
+import AppIcon from './AppIcon.vue'
 import DataState from './DataState.vue'
 import FormModal from './FormModal.vue'
+import PageHeader from './PageHeader.vue'
 import PaginationNav from './PaginationNav.vue'
 import type { Field } from './fields'
 
@@ -24,7 +26,15 @@ const props = defineProps<{
     save: (id: string | null, body: unknown) => Promise<unknown>
     remove: (id: string) => Promise<void>
   }
-  columns: { label: string; value: (item: T) => string; highlight?: (item: T) => boolean }[]
+  columns: {
+    label: string
+    value: (item: T) => string
+    highlight?: (item: T) => boolean
+    /** Identifica o registro: vira o título do bloco no celular. */
+    title?: boolean
+    /** Alinha à direita, para comparar valores. */
+    numeric?: boolean
+  }[]
   fields: Field[]
   schema: ZodType<unknown, ZodTypeDef, unknown>
   toForm: (item?: T) => Record<string, unknown>
@@ -72,19 +82,22 @@ async function remove(item: T) {
 
 <template>
   <div>
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-2xl font-bold">{{ title }}</h2>
+    <PageHeader :title="title">
       <button type="button" class="btn btn-primary" @click="editing = { id: null, initial: toForm() }">
+        <AppIcon name="plus" />
         Adicionar {{ singular }}
       </button>
-    </div>
-    <div class="mb-3 flex flex-wrap items-center gap-3">
-      <input v-model="filters.q" class="input max-w-sm" placeholder="Buscar..." aria-label="Buscar" />
-      <select v-if="choice" v-model="filters.choice" class="input max-w-52" :aria-label="choice.label">
+    </PageHeader>
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <div class="relative w-full sm:max-w-sm">
+        <AppIcon name="search" class="muted pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+        <input v-model="filters.q" class="input !pl-10" type="search" placeholder="Buscar..." aria-label="Buscar" />
+      </div>
+      <select v-if="choice" v-model="filters.choice" class="input flex-1 sm:max-w-52" :aria-label="choice.label">
         <option value="">{{ choice.label }}: todos</option>
         <option v-for="o in choice.options" :key="o.value" :value="o.value">{{ o.label }}</option>
       </select>
-      <label v-if="toggle" class="flex items-center gap-2 text-sm">
+      <label v-if="toggle" class="flex min-h-11 items-center gap-2 whitespace-nowrap text-sm md:min-h-10">
         <input v-model="filters.toggled" type="checkbox" /> {{ toggle.label }}
       </label>
     </div>
@@ -98,7 +111,7 @@ async function remove(item: T) {
         <table class="table">
           <thead>
             <tr>
-              <th v-for="c in columns" :key="c.label">{{ c.label }}</th>
+              <th v-for="c in columns" :key="c.label" :class="{ num: c.numeric }">{{ c.label }}</th>
               <th>Ações</th>
             </tr>
           </thead>
@@ -107,11 +120,13 @@ async function remove(item: T) {
               <td
                 v-for="c in columns"
                 :key="c.label"
-                :style="c.highlight?.(item) ? { color: 'var(--color-warning)', fontWeight: 600 } : {}"
+                :data-label="c.label"
+                :class="{ 'cell-title': c.title, num: c.numeric }"
+                :style="c.highlight?.(item) ? { color: 'var(--text-warning)', fontWeight: 600 } : {}"
               >
                 {{ c.value(item) }}
               </td>
-              <td class="space-x-3 whitespace-nowrap">
+              <td class="cell-actions">
                 <button type="button" class="link" @click="editing = { id: item.id, initial: toForm(item) }">
                   Editar
                 </button>

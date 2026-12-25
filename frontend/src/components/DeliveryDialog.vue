@@ -46,7 +46,7 @@ function submit() {
   <ModalDialog title="Entregar veículo" @close="emit('close')">
     <form class="space-y-3 text-sm" novalidate @submit.prevent="submit">
       <p>
-        Saldo da OS: <strong>{{ formatMoney(balance) }}</strong>
+        Saldo da OS: <strong class="text-lg">{{ formatMoney(balance) }}</strong>
       </p>
       <fieldset class="space-y-2">
         <legend class="mb-1 font-semibold">Recebido agora</legend>
@@ -90,7 +90,7 @@ function submit() {
       </fieldset>
 
       <p v-if="problem" class="link-danger" role="alert">{{ problem }}</p>
-      <div class="flex justify-end gap-2">
+      <div class="flex justify-end gap-2 max-sm:[&>*]:flex-1">
         <button type="button" class="btn" @click="emit('close')">Voltar</button>
         <button class="btn btn-primary" :disabled="busy || !!problem">Confirmar entrega</button>
       </div>

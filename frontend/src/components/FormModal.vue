@@ -33,7 +33,7 @@ async function onSubmit() {
   <ModalDialog :title="title" @close="emit('close')">
     <form novalidate @submit.prevent="onSubmit">
       <FormFields v-model="form" :fields="fields" :errors="errors" />
-      <div class="mt-4 flex justify-end gap-2">
+      <div class="mt-5 flex justify-end gap-2 max-sm:[&>*]:flex-1">
         <button type="button" class="btn" @click="emit('close')">Cancelar</button>
         <button class="btn btn-primary" :disabled="busy">{{ busy ? 'Salvando...' : (submitLabel ?? 'Salvar') }}</button>
       </div>

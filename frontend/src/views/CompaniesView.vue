@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import AppIcon from '@/components/AppIcon.vue'
 import DataState from '@/components/DataState.vue'
+import PageHeader from '@/components/PageHeader.vue'
 import FormModal from '@/components/FormModal.vue'
 import type { Field } from '@/components/fields'
 import { companySchema, newCompanySchema, resetPasswordSchema } from '@/features/schemas'
@@ -44,10 +46,11 @@ onMounted(() => store.fetch({}))
 
 <template>
   <div>
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-2xl font-bold">Empresas</h2>
-      <button type="button" class="btn btn-primary" @click="creating = true">Adicionar empresa</button>
-    </div>
+    <PageHeader title="Empresas">
+      <button type="button" class="btn btn-primary" @click="creating = true">
+        <AppIcon name="plus" />Adicionar empresa
+      </button>
+    </PageHeader>
     <DataState
       :loading="store.loading"
       :error="store.error"
@@ -66,10 +69,14 @@ onMounted(() => store.fetch({}))
           </thead>
           <tbody>
             <tr v-for="c in store.items" :key="c.id">
-              <td>{{ c.name }}</td>
-              <td>{{ c.document || '-' }}</td>
-              <td>{{ c.active ? 'Ativa' : 'Inativa' }}</td>
-              <td class="space-x-3 whitespace-nowrap">
+              <td class="cell-title">{{ c.name }}</td>
+              <td data-label="CNPJ/CPF">{{ c.document || '-' }}</td>
+              <td data-label="Situação">
+                <span class="badge" :style="{ '--tone': c.active ? 'var(--color-success)' : 'var(--color-muted)' }">{{
+                  c.active ? 'Ativa' : 'Inativa'
+                }}</span>
+              </td>
+              <td class="cell-actions">
                 <button type="button" class="link" @click="editing = c">Editar</button>
                 <button type="button" class="link" @click="resetting = c">Redefinir senha</button>
               </td>

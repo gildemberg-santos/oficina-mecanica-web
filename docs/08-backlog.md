@@ -3,7 +3,7 @@
 ## Concluído
 
 - Regras críticas de OS, caixa e estoque com testes de integração.
-- Telas com paridade ao app, menu no celular e modo escuro.
+- Telas com paridade ao app, barra de navegação e listas em blocos no celular, e modo escuro.
 - Autenticação, troca da própria senha, perfis, CSRF, limite de login e auditoria.
 - Várias empresas com dados isolados e migração do banco anterior.
 - Estoque só por movimentação, custo da peça na OS, conferência da gaveta e resultado sem aportes e
