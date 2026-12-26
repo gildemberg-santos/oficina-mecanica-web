@@ -91,7 +91,9 @@ onMounted(() => {
       <label class="mt-2 flex min-h-11 items-center gap-2 md:min-h-8">
         <input type="checkbox" :checked="ui.dark" @change="ui.setDark(!ui.dark)" /> Modo escuro
       </label>
-      <button type="button" class="btn mt-3" @click="changingPassword = true">Alterar minha senha</button>
+      <button v-if="!auth.isImpersonating" type="button" class="btn mt-3" @click="changingPassword = true">
+        Alterar minha senha
+      </button>
     </div>
 
     <template v-if="auth.isOwner">
@@ -155,7 +157,13 @@ onMounted(() => {
             <tbody>
               <tr v-for="a in dashboard.audit" :key="a.id">
                 <td data-label="Quando">{{ formatDate(a.createdAt) }}</td>
-                <td data-label="Quem">{{ users.items.find((u) => u.id === a.actorId)?.name ?? '-' }}</td>
+                <td data-label="Quem">
+                  {{
+                    a.byAdmin
+                      ? 'Administrador da plataforma'
+                      : (users.items.find((u) => u.id === a.actorId)?.name ?? '-')
+                  }}
+                </td>
                 <td data-label="O quê">{{ a.entity }}</td>
                 <td data-label="Ação">{{ a.action }}</td>
               </tr>

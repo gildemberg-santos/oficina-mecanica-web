@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { companiesApi, crudApi, productGroupsApi, productsApi, usersApi } from '@/services/endpoints'
-import type { Client, Company, Product, ProductGroup, ServiceItem, User, Vehicle } from '@/types/models'
+import type { Client, CompanyOverview, Product, ProductGroup, ServiceItem, User, Vehicle } from '@/types/models'
 import { pagedList } from './pagedList'
 
 type Api<T> = ReturnType<typeof crudApi<T>>
@@ -29,4 +29,4 @@ export const useProductGroupStore = defineCrudStore<ProductGroup>('productGroups
 export const useAllProductGroupsStore = defineCrudStore<ProductGroup>('allProductGroups', productGroupsApi)
 export const useServiceStore = defineCrudStore<ServiceItem>('services', crudApi<ServiceItem>('/services'))
 export const useUserStore = defineCrudStore<User>('users', usersApi)
-export const useCompanyStore = defineCrudStore<Company>('companies', companiesApi)
+export const useCompanyStore = defineCrudStore<CompanyOverview>('companies', companiesApi)

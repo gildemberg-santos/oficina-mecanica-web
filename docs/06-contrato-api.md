@@ -33,14 +33,18 @@ Sem os dois parâmetros vem a lista inteira, só com `total`. Página além do f
 
 Senha nova tem no mínimo 12 caracteres, em qualquer rota.
 
-Login e `me` devolvem `{id, name, email, role, company}`; `company` é `null` no `platform_admin`.
+Login e `me` devolvem `{id, name, email, role, company}`; `company` é `null` no `platform_admin`. Dentro de uma
+empresa pelo acesso de suporte, vêm `role: owner` e `impersonating: true`.
+
+- `POST /auth/leave-company` — encerra o acesso de suporte e devolve a conta de `platform_admin`
 
 ## Empresas (platform_admin)
 
-- `GET /companies`
+- `GET /companies` — cada empresa com `ownerEmail`, `users` e `lastAccessAt`
 - `POST /companies` — `{name, document, phone, address, ownerName, ownerEmail, ownerPassword}`
 - `PUT /companies/{id}` — `{name, document, phone, address, active}`
 - `POST /companies/{id}/reset-password` — `{email, password}` (somente e-mail de um owner)
+- `POST /companies/{id}/access` — entra na empresa ativa como `owner`, por até 2 horas; troca a sessão (ADR 0009)
 
 As demais rotas abaixo exigem `owner` ou `operator` e enxergam apenas a própria empresa;
 registro de outra empresa responde 404.

@@ -65,6 +65,7 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 			})
 			r.Post("/auth/logout", a.logout)
 			r.Post("/auth/password", withBody(a.changePassword))
+			r.Post("/auth/leave-company", a.leaveCompany)
 			// Administração da plataforma: empresas.
 			r.Group(func(r chi.Router) {
 				r.Use(requireRole(domain.RoleAdmin))
@@ -143,10 +144,41 @@ func (a *api) login(w http.ResponseWriter, r *http.Request, in loginRequest) {
 		writeDomainError(w, r, err)
 		return
 	}
+	a.startSession(w, res)
+}
+
+// startSession grava os cookies da sessão nova e devolve a conta.
+func (a *api) startSession(w http.ResponseWriter, res service.LoginResult) {
 	http.SetCookie(w, a.cookie(sessionCookie(a.cfg), res.Token, res.ExpiresAt, true))
 	// Legível pelo frontend, que o devolve no cabeçalho X-CSRF-Token.
 	http.SetCookie(w, a.cookie(csrfCookie, res.CSRF, res.ExpiresAt, false))
 	writeData(w, http.StatusOK, res.Account)
+}
+
+// sessionToken é o token da sessão em uso; requireAuth já garantiu que existe.
+func (a *api) sessionToken(r *http.Request) string {
+	c, _ := r.Cookie(sessionCookie(a.cfg))
+	return c.Value
+}
+
+// accessCompany troca a sessão do administrador por uma dentro da empresa.
+func (a *api) accessCompany(w http.ResponseWriter, r *http.Request) {
+	res, err := a.svc.AccessCompany(r.Context(), a.sessionToken(r), chi.URLParam(r, "id"), a.policy)
+	if err != nil {
+		writeDomainError(w, r, err)
+		return
+	}
+	a.startSession(w, res)
+}
+
+// leaveCompany volta o administrador para a administração da plataforma.
+func (a *api) leaveCompany(w http.ResponseWriter, r *http.Request) {
+	res, err := a.svc.LeaveCompany(r.Context(), a.sessionToken(r), a.policy)
+	if err != nil {
+		writeDomainError(w, r, err)
+		return
+	}
+	a.startSession(w, res)
 }
 
 type changePasswordRequest struct {

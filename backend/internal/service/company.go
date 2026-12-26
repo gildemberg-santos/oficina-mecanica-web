@@ -3,12 +3,14 @@ package service
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/oficina-mecanica/web/internal/domain"
 	"github.com/oficina-mecanica/web/internal/repository"
 )
 
-// Casos de uso do administrador da plataforma. Ele não acessa os dados das empresas.
+// Casos de uso do administrador da plataforma. Ele só entra nos dados de uma empresa pelo
+// acesso de suporte (impersonate.go).
 
 const maxCardFeeBps = 5000
 
@@ -48,8 +50,44 @@ func inCompany(ctx context.Context, companyID string) context.Context {
 	return domain.WithActor(ctx, actor)
 }
 
-func (s *Service) ListCompanies(ctx context.Context) ([]domain.Company, error) {
-	return s.store.Companies.Find(ctx, repository.Filter{}, "name")
+// CompanyOverview é a empresa na lista do administrador, com o resumo da equipe.
+type CompanyOverview struct {
+	domain.Company
+	// OwnerEmail é o e-mail do primeiro owner, usado para redefinir a senha.
+	OwnerEmail   string     `json:"ownerEmail"`
+	Users        int        `json:"users"`
+	LastAccessAt *time.Time `json:"lastAccessAt,omitempty"`
+}
+
+func (s *Service) ListCompanies(ctx context.Context) ([]CompanyOverview, error) {
+	companies, err := s.store.Companies.Find(ctx, repository.Filter{}, "name")
+	if err != nil {
+		return nil, err
+	}
+	users, err := s.store.Users.Find(ctx, repository.Filter{"role": repository.Filter{"$ne": domain.RoleAdmin}}, "createdAt")
+	if err != nil {
+		return nil, err
+	}
+	byCompany := map[string]*CompanyOverview{}
+	out := make([]CompanyOverview, len(companies))
+	for i, c := range companies {
+		out[i] = CompanyOverview{Company: c}
+		byCompany[c.ID] = &out[i]
+	}
+	for _, u := range users {
+		o := byCompany[u.CompanyID]
+		if o == nil {
+			continue
+		}
+		o.Users++
+		if u.Role == domain.RoleOwner && o.OwnerEmail == "" {
+			o.OwnerEmail = u.Email
+		}
+		if u.LastLoginAt != nil && (o.LastAccessAt == nil || u.LastLoginAt.After(*o.LastAccessAt)) {
+			o.LastAccessAt = u.LastLoginAt
+		}
+	}
+	return out, nil
 }
 
 // CreateCompany cria a empresa e o seu primeiro owner, tudo ou nada.

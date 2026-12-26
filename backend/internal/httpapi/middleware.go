@@ -85,6 +85,17 @@ func requireRole(roles ...string) func(http.Handler) http.Handler {
 
 var requireOwner = requireRole(domain.RoleOwner)
 
+// forbidImpersonation recusa ao administrador, dentro de uma empresa, o que é pessoal da equipe.
+func forbidImpersonation(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if domain.ActorFrom(r.Context()).Impersonating {
+			writeDomainError(w, r, service.ErrImpersonating)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // limiter conta falhas por chave em janelas fixas. Vale para uma instância da API.
 type limiter struct {
 	mu     sync.Mutex
