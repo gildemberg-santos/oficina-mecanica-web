@@ -38,9 +38,11 @@ func New(store *repository.Store) *Service {
 func (s *Service) newID() string { return ids.New() }
 
 func (s *Service) auditEntry(ctx context.Context, entity, id, action string, before, after map[string]any) domain.AuditLog {
+	actor := domain.ActorFrom(ctx)
 	return domain.AuditLog{
-		ID: s.newID(), Entity: entity, EntityID: id, Action: action, ActorID: domain.ActorFrom(ctx).ID,
-		Before: before, After: after, CreatedAt: s.now(),
+		ID: s.newID(), Entity: entity, EntityID: id, Action: action, ActorID: actor.ID,
+		ByAdmin: actor.Role == domain.RoleAdmin || actor.Impersonating,
+		Before:  before, After: after, CreatedAt: s.now(),
 	}
 }
 

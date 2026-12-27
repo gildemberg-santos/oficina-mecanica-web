@@ -1,12 +1,13 @@
 import type {
   Account,
   ApprovalInput,
-  Company,
   AuditLog,
   CardFees,
   CashDetail,
   CashRegister,
   CatalogItem,
+  Company,
+  CompanyOverview,
   Dashboard,
   MovementInput,
   PasswordChange,
@@ -28,6 +29,7 @@ export const authApi = {
   logout: () => api<void>('/auth/logout', 'POST'),
   changePassword: (body: PasswordChange) => api<void>('/auth/password', 'POST', body),
   me: () => api<Account>('/auth/me'),
+  leaveCompany: () => api<Account>('/auth/leave-company', 'POST'),
   setCardFees: (body: CardFees) => api<Company>('/company/card-fees', 'PUT', body),
   setLogo: (png: Blob) => api<Company>('/company/logo', 'PUT', png),
   removeLogo: () => api<Company>('/company/logo', 'DELETE'),
@@ -97,6 +99,7 @@ export const dashboardApi = { summary: () => api<Dashboard>('/dashboard/summary'
 export const usersApi = crudApi<User>('/users')
 export const auditApi = { list: () => api<AuditLog[]>('/audit-logs') }
 export const companiesApi = {
-  ...crudApi<Company>('/companies'),
+  ...crudApi<CompanyOverview>('/companies'),
   resetPassword: (id: string, body: unknown) => api<void>(`/companies/${id}/reset-password`, 'POST', body),
+  access: (id: string) => api<Account>(`/companies/${id}/access`, 'POST'),
 }

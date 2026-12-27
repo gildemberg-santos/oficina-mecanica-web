@@ -35,6 +35,14 @@ export interface Account {
   email: string
   role: Role
   company: Company | null
+  /** O administrador da plataforma dentro da empresa, como owner. */
+  impersonating?: boolean
+}
+/** Empresa na lista do administrador, com o resumo da equipe. */
+export interface CompanyOverview extends Company {
+  ownerEmail: string
+  users: number
+  lastAccessAt?: string
 }
 export interface Client {
   id: string
@@ -254,6 +262,8 @@ export interface AuditLog {
   entityId: string
   action: string
   actorId: string
+  /** Feito pelo administrador da plataforma. */
+  byAdmin?: boolean
   createdAt: string
 }
 

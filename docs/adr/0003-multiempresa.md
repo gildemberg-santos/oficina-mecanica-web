@@ -1,6 +1,6 @@
 # ADR 0003 — Várias empresas em um banco compartilhado
 
-**Data:** 2026-12-22 · **Status:** aceito
+**Data:** 2026-12-22 · **Status:** aceito, alterado pelo [ADR 0009](0009-acesso-do-administrador.md)
 
 ## Contexto
 

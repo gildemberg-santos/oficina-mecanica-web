@@ -1,8 +1,8 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { beforeEach, expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/stores/auth'
 import type { Account } from '@/types/models'
 import AppShell from './AppShell.vue'
@@ -51,5 +51,24 @@ it('abre o menu, fecha com Esc devolvendo o foco e fecha ao navegar', async () =
   await router.push('/clients')
   await nextTick()
   expect(menu.classes()).toContain('hidden')
+  wrapper.unmount()
+})
+
+it('avisa o administrador dentro de uma empresa e o leva de volta', async () => {
+  const { wrapper } = await render('owner')
+  const auth = useAuthStore()
+  expect(wrapper.find('[role="status"]').exists()).toBe(false)
+  auth.user = { ...auth.user!, impersonating: true, company: { name: 'Oficina A' } } as Account
+  await nextTick()
+  const banner = wrapper.get('[role="status"]')
+  expect(banner.text()).toContain('Oficina A')
+  const leave = vi.spyOn(auth, 'leaveCompany').mockResolvedValue()
+  const assign = vi.fn()
+  vi.stubGlobal('location', { ...window.location, assign })
+  await banner.get('button').trigger('click')
+  await flushPromises()
+  expect(leave).toHaveBeenCalled()
+  expect(assign).toHaveBeenCalledWith('/companies')
+  vi.unstubAllGlobals()
   wrapper.unmount()
 })

@@ -152,6 +152,8 @@ type Session struct {
 	CreatedAt     time.Time `bson:"createdAt"`
 	ExpiresAt     time.Time `bson:"expiresAt"`
 	IdleExpiresAt time.Time `bson:"idleExpiresAt"`
+	// ActingCompanyID marca a sessão em que o administrador acessa uma empresa como owner.
+	ActingCompanyID string `bson:"actingCompanyId,omitempty"`
 }
 
 type Client struct {
@@ -338,12 +340,14 @@ type StockMovement struct {
 }
 
 type AuditLog struct {
-	Owned     `bson:",inline"`
-	ID        string         `bson:"_id" json:"id"`
-	Entity    string         `bson:"entity" json:"entity"`
-	EntityID  string         `bson:"entityId" json:"entityId"`
-	Action    string         `bson:"action" json:"action"`
-	ActorID   string         `bson:"actorId" json:"actorId"`
+	Owned    `bson:",inline"`
+	ID       string `bson:"_id" json:"id"`
+	Entity   string `bson:"entity" json:"entity"`
+	EntityID string `bson:"entityId" json:"entityId"`
+	Action   string `bson:"action" json:"action"`
+	ActorID  string `bson:"actorId" json:"actorId"`
+	// ByAdmin indica que foi o administrador da plataforma, de fora da empresa.
+	ByAdmin   bool           `bson:"byAdmin,omitempty" json:"byAdmin,omitempty"`
 	Before    map[string]any `bson:"before,omitempty" json:"before,omitempty"`
 	After     map[string]any `bson:"after,omitempty" json:"after,omitempty"`
 	CreatedAt time.Time      `bson:"createdAt" json:"createdAt"`
@@ -357,6 +361,8 @@ type Actor struct {
 	Role  string `json:"role"`
 	// CompanyID define os dados que a operação enxerga; vazio para o administrador.
 	CompanyID string `json:"-"`
+	// Impersonating indica o administrador da plataforma acessando a empresa como owner.
+	Impersonating bool `json:"impersonating,omitempty"`
 }
 
 type actorKey struct{}

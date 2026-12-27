@@ -79,6 +79,17 @@ async function logout() {
   await auth.logout()
   window.location.assign('/login')
 }
+const leaving = ref(false)
+/** Recarrega a página para nenhuma tela guardar dados da empresa. */
+async function leaveCompany() {
+  leaving.value = true
+  try {
+    await auth.leaveCompany()
+    window.location.assign('/companies')
+  } finally {
+    leaving.value = false
+  }
+}
 </script>
 
 <template>
@@ -151,6 +162,19 @@ async function logout() {
       class="min-w-0 flex-1 p-4 pb-[calc(var(--tabbar)+1.5rem)] md:p-6 md:pb-[calc(var(--tabbar)+1.5rem)] print:!p-4"
     >
       <div class="mx-auto max-w-7xl print:max-w-none">
+        <div
+          v-if="auth.isImpersonating"
+          class="no-print card mb-4 flex flex-wrap items-center justify-between gap-3 text-sm"
+          style="border-color: var(--color-warning)"
+          role="status"
+        >
+          <p class="min-w-0 flex-1">
+            <AppIcon name="building" class="mr-1 inline" :style="{ color: 'var(--text-warning)' }" />
+            Você está na conta de <strong>{{ auth.user?.company?.name }}</strong> como administrador. O que fizer aqui
+            fica registrado na auditoria da empresa.
+          </p>
+          <button type="button" class="btn" :disabled="leaving" @click="leaveCompany">Voltar para Empresas</button>
+        </div>
         <RouterView :key="route.path" />
       </div>
     </main>

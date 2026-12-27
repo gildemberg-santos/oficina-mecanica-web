@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { authApi } from '@/services/endpoints'
+import { authApi, companiesApi } from '@/services/endpoints'
 import type { Account, CardFees, Company, PasswordChange } from '@/types/models'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -8,6 +8,8 @@ export const useAuthStore = defineStore('auth', () => {
   const ready = ref(false)
   const isOwner = computed(() => user.value?.role === 'owner')
   const isAdmin = computed(() => user.value?.role === 'platform_admin')
+  /** O administrador da plataforma dentro de uma empresa. */
+  const isImpersonating = computed(() => !!user.value?.impersonating)
   const home = computed(() => (isAdmin.value ? '/companies' : '/dashboard'))
 
   async function load() {
@@ -21,6 +23,13 @@ export const useAuthStore = defineStore('auth', () => {
   }
   async function login(email: string, password: string) {
     user.value = await authApi.login(email, password)
+  }
+  /** O administrador entra na empresa como owner; a sessão de administrador é trocada. */
+  async function accessCompany(id: string) {
+    user.value = await companiesApi.access(id)
+  }
+  async function leaveCompany() {
+    user.value = await authApi.leaveCompany()
   }
   async function logout() {
     try {
@@ -51,6 +60,9 @@ export const useAuthStore = defineStore('auth', () => {
     ready,
     isOwner,
     isAdmin,
+    isImpersonating,
+    accessCompany,
+    leaveCompany,
     home,
     load,
     login,

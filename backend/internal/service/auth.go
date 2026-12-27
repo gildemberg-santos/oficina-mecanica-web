@@ -70,6 +70,16 @@ func (s *Service) Login(ctx context.Context, email, pass string, policy SessionP
 	if err != nil {
 		return LoginResult{}, err
 	}
+	res, err := s.startSession(ctx, domain.Session{UserID: u.ID}, policy, account)
+	if err != nil {
+		return res, err
+	}
+	_ = s.store.Users.Update(ctx, repository.Filter{"_id": u.ID}, repository.Filter{"lastLoginAt": s.now()})
+	return res, nil
+}
+
+// startSession grava a sessão com tokens novos e prazos da política.
+func (s *Service) startSession(ctx context.Context, session domain.Session, policy SessionPolicy, account Account) (LoginResult, error) {
 	plain, hash, err := token.New()
 	if err != nil {
 		return LoginResult{}, err
@@ -79,12 +89,11 @@ func (s *Service) Login(ctx context.Context, email, pass string, policy SessionP
 		return LoginResult{}, err
 	}
 	now := s.now()
-	session := domain.Session{ID: s.newID(), UserID: u.ID, TokenHash: hash, CSRFHash: csrfHash, CreatedAt: now,
-		ExpiresAt: now.Add(policy.TTL), IdleExpiresAt: now.Add(policy.Idle)}
+	session.ID, session.TokenHash, session.CSRFHash, session.CreatedAt = s.newID(), hash, csrfHash, now
+	session.ExpiresAt, session.IdleExpiresAt = now.Add(policy.TTL), now.Add(policy.Idle)
 	if err := s.store.Sessions.Insert(ctx, session); err != nil {
 		return LoginResult{}, err
 	}
-	_ = s.store.Users.Update(ctx, repository.Filter{"_id": u.ID}, repository.Filter{"lastLoginAt": now})
 	return LoginResult{Token: plain, CSRF: csrf, ExpiresAt: session.ExpiresAt, Account: account}, nil
 }
 
@@ -106,7 +115,12 @@ func (s *Service) Authenticate(ctx context.Context, raw string, policy SessionPo
 	} else if err != nil {
 		return Account{}, session, err
 	}
-	account, err := s.account(ctx, u)
+	var account Account
+	if session.ActingCompanyID != "" {
+		account, err = s.actingAccount(ctx, u, session.ActingCompanyID)
+	} else {
+		account, err = s.account(ctx, u)
+	}
 	if err != nil {
 		return Account{}, session, err
 	}
@@ -129,6 +143,9 @@ var ErrWrongPassword = domain.Invalid("Senha atual incorreta")
 // ChangePassword troca a senha do próprio usuário e encerra as outras sessões
 // dele. rawSession é o token da sessão em uso, que continua valendo.
 func (s *Service) ChangePassword(ctx context.Context, rawSession, current, next string) error {
+	if domain.ActorFrom(ctx).Impersonating {
+		return ErrImpersonating
+	}
 	u, err := s.store.Users.Get(ctx, domain.ActorFrom(ctx).ID)
 	if err != nil {
 		return err
