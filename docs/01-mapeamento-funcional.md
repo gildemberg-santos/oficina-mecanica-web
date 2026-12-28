@@ -49,6 +49,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Fechamento sem conferência | Pede o dinheiro contado e registra a diferença; o saldo final não muda | Conferir a gaveta, que não inclui Pix, cartão e boleto |
 | Toda entrada é faturamento e toda saída é despesa | Aporte e Retirada ficam fora do resultado | Dinheiro do dono não é receita nem despesa |
 | Personalização do dashboard no aparelho | No navegador (`localStorage`) | Preferência de interface |
+| Sem mensagem ao cliente | Orçamento e aviso de veículo pronto por WhatsApp ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)) | Avisar sem digitar |
 | Impressão por HTML próprio | Impressão do navegador na tela da OS | Mesmo conteúdo |
 
 | Uma oficina por aparelho | Várias empresas isoladas; regras valem por empresa | Atender outras oficinas |

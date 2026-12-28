@@ -25,6 +25,7 @@ export const ICONS = {
   up: 'M4 17l6-6 4 4 6-8M15 7h5v5',
   down: 'M4 7l6 6 4-4 6 8M15 17h5v-5',
   edit: 'M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3',
+  message: 'M4 20.5l1.3-4.2A8.5 8.5 0 1 1 8.6 19zM8.5 10.5h7M8.5 14h4.5',
   print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
 } as const
 

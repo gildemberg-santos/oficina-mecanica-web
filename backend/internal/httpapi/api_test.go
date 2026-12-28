@@ -64,6 +64,7 @@ type env struct {
 	*client
 	admin *client
 	store *repository.Store
+	svc   *service.Service
 	url   string
 }
 
@@ -88,7 +89,7 @@ func setup(t *testing.T) env {
 	t.Cleanup(srv.Close)
 	admin := login(t, srv.URL, adminEmail)
 	admin.company("Oficina A", ownerEmail)
-	return env{client: login(t, srv.URL, ownerEmail), admin: admin, store: store, url: srv.URL}
+	return env{client: login(t, srv.URL, ownerEmail), admin: admin, store: store, svc: svc, url: srv.URL}
 }
 
 // company cria uma empresa (como administrador) e devolve o id.

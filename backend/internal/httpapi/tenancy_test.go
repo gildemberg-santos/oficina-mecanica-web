@@ -66,6 +66,8 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b.do("PATCH", "/work-orders/"+order+"/status", M{"status": "cancelado"}, 404)
 	b.do("POST", "/work-orders/"+budget["id"].(string)+"/approve", M{"approvedItems": []int{0}, "updatedAt": budget["updatedAt"]}, 404)
 	b.do("POST", "/work-orders/"+budget["id"].(string)+"/refuse", M{}, 404)
+	b.do("GET", "/work-orders/"+budget["id"].(string)+"/messages/orcamento", nil, 404)
+	b.do("POST", "/work-orders/"+budget["id"].(string)+"/messages/orcamento", M{"updatedAt": budget["updatedAt"]}, 404)
 	b.do("POST", "/work-orders/"+order+"/payments", M{"amountCents": 1, "paymentMethod": "pix"}, 404)
 	b.do("POST", "/work-orders/"+order+"/refunds", M{"amountCents": 1, "paymentMethod": "pix"}, 404)
 	b.do("PUT", "/receivables/"+receivable, M{"dueDate": day(1)}, 404)

@@ -10,7 +10,8 @@ func setEnv(t *testing.T, env map[string]string) {
 	t.Helper()
 	for _, k := range []string{"APP_ENV", "PORT", "MONGO_URI", "MONGODB_URI", "MONGO_DB", "CORS_ALLOWED_ORIGIN", "AUTH_COOKIE_SECURE",
 		"AUTH_COOKIE_DOMAIN", "AUTH_SESSION_TTL_HOURS", "AUTH_SESSION_IDLE_MINUTES", "TRUST_PROXY",
-		"ADMIN_BOOTSTRAP_NAME", "ADMIN_BOOTSTRAP_EMAIL", "ADMIN_BOOTSTRAP_PASSWORD"} {
+		"ADMIN_BOOTSTRAP_NAME", "ADMIN_BOOTSTRAP_EMAIL", "ADMIN_BOOTSTRAP_PASSWORD",
+		"WHATSAPP_COMPANY_ID", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN"} {
 		t.Setenv(k, env[k])
 	}
 }
@@ -43,6 +44,13 @@ func TestLoadProduction(t *testing.T) {
 	}
 }
 
+func TestLoadWhatsApp(t *testing.T) {
+	setEnv(t, prod("WHATSAPP_COMPANY_ID", "empresa", "WHATSAPP_PHONE_NUMBER_ID", "123", "WHATSAPP_ACCESS_TOKEN", "falso"))
+	if cfg, err := Load(); err != nil || cfg.WhatsAppCompanyID != "empresa" || cfg.WhatsAppPhoneNumberID != "123" || cfg.WhatsAppAccessToken != "falso" {
+		t.Fatalf("unexpected config %v", err)
+	}
+}
+
 func TestLoadMongoURI(t *testing.T) {
 	for _, c := range []struct{ uri, alias, want string }{
 		{"", "mongodb+srv://alias/", "mongodb+srv://alias/"},
@@ -62,7 +70,7 @@ func TestLoadRejectsInvalid(t *testing.T) {
 		{"CORS_ALLOWED_ORIGIN", "https://SEU-FRONTEND.onrender.com"}, {"CORS_ALLOWED_ORIGIN", "https://a.com/"},
 		{"CORS_ALLOWED_ORIGIN", "http://a.com"}, {"CORS_ALLOWED_ORIGIN", "*"}, {"AUTH_COOKIE_SECURE", "sim"},
 		{"TRUST_PROXY", "1"}, {"AUTH_SESSION_TTL_HOURS", "x"}, {"AUTH_SESSION_IDLE_MINUTES", "0"},
-		{"ADMIN_BOOTSTRAP_EMAIL", "a@example.com"},
+		{"ADMIN_BOOTSTRAP_EMAIL", "a@example.com"}, {"WHATSAPP_ACCESS_TOKEN", "segredo"},
 	} {
 		setEnv(t, prod(c[0], c[1]))
 		_, err := Load()

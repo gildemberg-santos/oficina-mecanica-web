@@ -13,6 +13,8 @@
 - Listagens paginadas, log por requisição e tempo limite no frontend.
 - Grupos de produtos e código interno; busca de peças e serviços na OS por nome ou código.
 - Impressão da OS com a logo da empresa e destaque para itens e valores.
+- Orçamento e aviso de veículo pronto por WhatsApp, pelo link com texto pronto
+  ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)).
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
@@ -22,6 +24,8 @@
 - Limite de login compartilhado, caso haja mais de uma instância da API.
 - Validação de CPF/CNPJ, aviso de placa repetida e transferência de veículo entre clientes.
 - Limites para o `operator` alterar preços e cancelar OS.
+- Envio automático por WhatsApp: contratar, cadastrar os modelos e receber a confirmação de entrega por webhook
+  ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)).
 - Autocadastro, cobrança e exportação de dados por empresa.
 
 ## Proposto (exige aprovação antes de implementar)
@@ -41,7 +45,6 @@ Atendimento:
 
 - Queixa, diagnóstico, previsão de entrega e desconto na OS.
 - Vistoria de entrada com checklist, fotos e assinatura.
-- Orçamento e aviso de veículo pronto por WhatsApp.
 - Garantia e estorno de OS entregue.*
 - Agenda, lembretes de revisão e quadro de OS por status.
 - Nota fiscal (NFS-e/NF-e), hoje fora do escopo no PRD.

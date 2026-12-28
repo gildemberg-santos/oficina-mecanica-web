@@ -2,11 +2,16 @@ package httpapi
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/oficina-mecanica/web/internal/domain"
 	"github.com/oficina-mecanica/web/internal/service"
 )
+
+type messageRequest struct {
+	UpdatedAt time.Time `json:"updatedAt"`
+}
 
 type refuseRequest struct {
 	Note string `json:"note"`
@@ -41,6 +46,14 @@ func (a *api) workOrderRoutes(r chi.Router) {
 	}))
 	r.Post("/work-orders/{id}/refuse", withBody(func(w http.ResponseWriter, r *http.Request, in refuseRequest) {
 		v, err := s.RefuseBudget(r.Context(), chi.URLParam(r, "id"), in.Note)
+		respond(w, r, http.StatusOK, v, err)
+	}))
+	r.Get("/work-orders/{id}/messages/{kind}", func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.PreviewMessage(r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "kind"))
+		respond(w, r, http.StatusOK, v, err)
+	})
+	r.Post("/work-orders/{id}/messages/{kind}", withBody(func(w http.ResponseWriter, r *http.Request, in messageRequest) {
+		v, err := s.SendMessage(r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "kind"), in.UpdatedAt)
 		respond(w, r, http.StatusOK, v, err)
 	}))
 	r.With(requireOwner).Delete("/work-orders/{id}", func(w http.ResponseWriter, r *http.Request) {

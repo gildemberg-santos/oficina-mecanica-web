@@ -16,7 +16,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `product_groups` | name, parentId, prefix, code (`FIL-OLE`) | (companyId, code) único; parentId |
 | `products` | sku, groupId, code, description, stockQty, minStockQty, costCents, salePriceCents | (companyId, sku) único quando preenchido; description; groupId |
 | `services` | description, priceCents | — |
-| `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], closedAt, deletedAt | (companyId, number) único; clientId; status |
+| `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], messages, closedAt, deletedAt | (companyId, number) único; clientId; status |
 | `cash_registers` | status, openingBalanceCents, closingBalanceCents, expectedCashCents, countedCashCents, differenceCents, openedAt, closedAt | um `status=open` por empresa |
 | `cash_movements` | cashRegisterId, type, category, amountCents, paymentMethod, workOrderId, receivableId, feeOf | cashRegisterId; createdAt; workOrderId; receivableId; feeOf |
 | `receivables` | workOrderId, orderNumber, clientId, installment, count, dueDate, amountCents | workOrderId; dueDate |
@@ -36,5 +36,9 @@ sem hora. Taxas em centésimos de por cento.
 `validUntil` é uma data sem hora (`AAAA-MM-DD`) no fuso da operação, só de orçamentos.
 `decision`: `result` (`aprovado`, `aprovado_parcial`, `recusado`), `at`, `by`, `note`,
 `quotedTotalCents`. Itens recusados saem de `items` para `refusedItems` e não entram no total.
+
+`messages` guarda o último envio por tipo (`orcamento`, `veiculo_pronto`): `channel` (`link`, `automatico`), `status`
+(`aberta`, `enviando`, `aceita`, `falhou`), `at`, `by` e `orderUpdatedAt`, a versão da OS descrita. Gravá-lo não muda
+`updatedAt`.
 
 Os campos de conferência do caixa não existem em caixas abertos nem nos fechados antes deles.

@@ -29,6 +29,10 @@ type Config struct {
 	BootstrapName     string
 	BootstrapEmail    string
 	BootstrapPassword string
+	// Envio automático pelo WhatsApp, só para a empresa dona do número; vazios o mantêm desligado.
+	WhatsAppCompanyID     string
+	WhatsAppPhoneNumberID string
+	WhatsAppAccessToken   string
 }
 
 // Load recusa configuração inválida: é melhor não subir do que subir errado.
@@ -37,13 +41,16 @@ func Load() (Config, error) {
 		AppEnv: getenv("APP_ENV", "development"),
 		Port:   getenv("PORT", "8080"),
 		// MONGODB_URI é o nome usado pelo Atlas e pelo brocados-lanches.
-		MongoURI:          getenv("MONGO_URI", getenv("MONGODB_URI", "")),
-		MongoDB:           getenv("MONGO_DB", ""),
-		CORSAllowedOrigin: getenv("CORS_ALLOWED_ORIGIN", ""),
-		CookieDomain:      getenv("AUTH_COOKIE_DOMAIN", ""),
-		BootstrapName:     getenv("ADMIN_BOOTSTRAP_NAME", ""),
-		BootstrapEmail:    getenv("ADMIN_BOOTSTRAP_EMAIL", ""),
-		BootstrapPassword: os.Getenv("ADMIN_BOOTSTRAP_PASSWORD"),
+		MongoURI:              getenv("MONGO_URI", getenv("MONGODB_URI", "")),
+		MongoDB:               getenv("MONGO_DB", ""),
+		CORSAllowedOrigin:     getenv("CORS_ALLOWED_ORIGIN", ""),
+		CookieDomain:          getenv("AUTH_COOKIE_DOMAIN", ""),
+		BootstrapName:         getenv("ADMIN_BOOTSTRAP_NAME", ""),
+		BootstrapEmail:        getenv("ADMIN_BOOTSTRAP_EMAIL", ""),
+		BootstrapPassword:     os.Getenv("ADMIN_BOOTSTRAP_PASSWORD"),
+		WhatsAppCompanyID:     getenv("WHATSAPP_COMPANY_ID", ""),
+		WhatsAppPhoneNumberID: getenv("WHATSAPP_PHONE_NUMBER_ID", ""),
+		WhatsAppAccessToken:   getenv("WHATSAPP_ACCESS_TOKEN", ""),
 	}
 	isProduction := cfg.AppEnv == production
 	if !isProduction {
@@ -87,14 +94,21 @@ func (c Config) validate() error {
 	check(c.MongoDB != "", "MONGO_DB é obrigatória em produção")
 	check(c.CORSAllowedOrigin == "" || validOrigin(c.CORSAllowedOrigin, isProduction),
 		"CORS_ALLOWED_ORIGIN deve ser só a origem, em minúsculas e sem barra no final (https em produção); deixe vazia se site e API têm o mesmo endereço")
+	check(allOrNone(c.BootstrapName, c.BootstrapEmail, c.BootstrapPassword),
+		"ADMIN_BOOTSTRAP_NAME, ADMIN_BOOTSTRAP_EMAIL e ADMIN_BOOTSTRAP_PASSWORD devem ser definidas juntas")
+	check(allOrNone(c.WhatsAppCompanyID, c.WhatsAppPhoneNumberID, c.WhatsAppAccessToken),
+		"WHATSAPP_COMPANY_ID, WHATSAPP_PHONE_NUMBER_ID e WHATSAPP_ACCESS_TOKEN devem ser definidas juntas")
+	return errors.Join(errs...)
+}
+
+func allOrNone(values ...string) bool {
 	filled := 0
-	for _, v := range []string{c.BootstrapName, c.BootstrapEmail, c.BootstrapPassword} {
+	for _, v := range values {
 		if v != "" {
 			filled++
 		}
 	}
-	check(filled == 0 || filled == 3, "ADMIN_BOOTSTRAP_NAME, ADMIN_BOOTSTRAP_EMAIL e ADMIN_BOOTSTRAP_PASSWORD devem ser definidas juntas")
-	return errors.Join(errs...)
+	return filled == 0 || filled == len(values)
 }
 
 // validOrigin exige a forma exata que o navegador envia no cabeçalho Origin.

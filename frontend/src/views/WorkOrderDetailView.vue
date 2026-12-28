@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import BudgetApproval from '@/components/BudgetApproval.vue'
 import DeliveryDialog from '@/components/DeliveryDialog.vue'
+import MessageDialog from '@/components/MessageDialog.vue'
 import OrderPayments from '@/components/OrderPayments.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { useAction } from '@/composables/useAction'
@@ -16,10 +17,11 @@ import {
   STATUS_LABEL,
   TYPE_LABEL,
 } from '@/features/labels'
+import { messageHistory } from '@/features/messages'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/useUiStore'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
-import type { SettlementInput, WorkOrderStatus } from '@/types/models'
+import type { MessageKind, MessagePreview, SettlementInput, WorkOrderStatus } from '@/types/models'
 import { formatDate, formatDay, formatMoney, formatPlate, formatQuantity } from '@/utils/format'
 
 const route = useRoute()
@@ -52,6 +54,23 @@ const approve = (approvedItems: number[], note: string) =>
 async function refuse(note: string) {
   const ok = await ui.confirm({ title: 'Recusar orçamento', message: 'O orçamento será encerrado como cancelado.' })
   if (ok) await run(() => store.refuse(id, note), 'Orçamento recusado')
+}
+// A mensagem que dá para enviar agora; o servidor confere de novo.
+const messageKind = computed<MessageKind | null>(() => {
+  if (pendingBudget.value) return order.value!.expired ? null : 'orcamento'
+  return order.value?.status === 'pronto' ? 'veiculo_pronto' : null
+})
+const message = shallowRef<MessagePreview | null>(null)
+const openMessage = (kind: MessageKind) =>
+  run(async () => {
+    message.value = await store.previewMessage(id, kind)
+  })
+async function sendMessage() {
+  const preview = message.value!
+  const success = preview.channel === 'automatico' ? 'Mensagem aceita pelo WhatsApp' : undefined
+  await run(() => store.sendMessage(id, preview), success)
+  // Se falhar, a prévia pode estar desatualizada: é preciso abrir de novo.
+  message.value = null
 }
 async function cancel() {
   const paid = order.value!.paidCents
@@ -121,6 +140,9 @@ async function print() {
       <RouterLink v-if="!isFinal(order.status)" :to="`/work-orders/${id}/edit`" class="btn">
         <AppIcon name="edit" />Editar
       </RouterLink>
+      <button v-if="messageKind" type="button" class="btn" :disabled="busy" @click="openMessage(messageKind)">
+        <AppIcon name="message" />{{ messageKind === 'orcamento' ? 'Enviar por WhatsApp' : 'Avisar por WhatsApp' }}
+      </button>
       <button type="button" class="btn" @click="print"><AppIcon name="print" />Imprimir</button>
     </div>
 
@@ -205,11 +227,15 @@ async function print() {
             <template v-if="order.decision.note"> ({{ order.decision.note }})</template>
             · Orçado: {{ formatMoney(order.decision.quotedTotalCents) }}
           </p>
+          <p v-for="line in messageHistory(order)" :key="line" class="no-print">
+            <strong>WhatsApp:</strong> {{ line }}
+          </p>
           <p v-if="order.closedAt"><strong>Fechamento:</strong> {{ formatDate(order.closedAt) }}</p>
         </div>
         <OrderPayments v-if="!pendingBudget" class="order-5" :order="order" />
       </div>
     </div>
+    <MessageDialog v-if="message" :preview="message" :busy="busy" @send="sendMessage" @close="message = null" />
     <DeliveryDialog
       v-if="delivering"
       :balance="order.balanceCents"

@@ -28,6 +28,9 @@ func mustLocation(name string) *time.Location {
 type Service struct {
 	store *repository.Store
 	now   func() time.Time
+	// messenger faz o envio automático de messengerCompany; nil mantém só o link.
+	messenger        Messenger
+	messengerCompany string
 }
 
 func New(store *repository.Store) *Service {

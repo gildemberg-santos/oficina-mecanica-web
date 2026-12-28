@@ -118,6 +118,24 @@ export interface BudgetDecision {
   note: string
   quotedTotalCents: number
 }
+export type MessageKind = 'orcamento' | 'veiculo_pronto'
+/** Último envio ao cliente. "aberta": o WhatsApp foi aberto, sem confirmação de que a mensagem saiu. */
+export interface OrderMessage {
+  channel: 'link' | 'automatico'
+  status: 'aberta' | 'enviando' | 'aceita' | 'falhou'
+  at: string
+  /** Versão da OS que a mensagem descreve. */
+  orderUpdatedAt: string
+}
+export interface MessagePreview {
+  kind: MessageKind
+  channel: OrderMessage['channel']
+  to: string
+  text: string
+  /** Só no canal link. */
+  url?: string
+  updatedAt: string
+}
 export interface WorkOrder {
   id: string
   number: number
@@ -145,6 +163,7 @@ export interface WorkOrder {
   balanceCents: number
   /** Parte do saldo que não está em parcelas. */
   uncoveredCents: number
+  messages?: Partial<Record<MessageKind, OrderMessage>>
   payments?: CashMovement[]
   receivables?: Receivable[]
 }

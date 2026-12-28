@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -39,7 +40,13 @@ type ReceivableFilter struct {
 	ClientName string
 }
 
-func formatMoney(v domain.MoneyCents) string { return fmt.Sprintf("R$ %d,%02d", v/100, v%100) }
+func formatMoney(v domain.MoneyCents) string {
+	reais := strconv.FormatInt(v/100, 10)
+	for i := len(reais) - 3; i > 0; i -= 3 {
+		reais = reais[:i] + "." + reais[i:]
+	}
+	return fmt.Sprintf("R$ %s,%02d", reais, v%100)
+}
 
 func (in PaymentInput) validate() error {
 	if in.AmountCents <= 0 || !domain.ValidMoney(in.AmountCents) {

@@ -3,6 +3,8 @@ import { ref, shallowRef } from 'vue'
 import { workOrdersApi } from '@/services/endpoints'
 import type {
   ApprovalInput,
+  MessageKind,
+  MessagePreview,
   PaymentInput,
   SettlementInput,
   WorkOrder,
@@ -48,6 +50,23 @@ export const useWorkOrderStore = defineStore('workOrders', () => {
   async function refuse(id: string, note: string) {
     current.value = await workOrdersApi.refuse(id, note)
   }
+  const previewMessage = (id: string, kind: MessageKind) => workOrdersApi.previewMessage(id, kind)
+  async function sendMessage(id: string, { kind, updatedAt }: MessagePreview) {
+    current.value = await workOrdersApi.sendMessage(id, kind, updatedAt)
+  }
   const remove = (id: string) => workOrdersApi.remove(id)
-  return { ...list, current, open, save, changeStatus, pay, refund, approve, refuse, remove }
+  return {
+    ...list,
+    current,
+    open,
+    save,
+    changeStatus,
+    pay,
+    refund,
+    approve,
+    refuse,
+    previewMessage,
+    sendMessage,
+    remove,
+  }
 })
