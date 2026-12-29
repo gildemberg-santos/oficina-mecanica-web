@@ -23,6 +23,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 - Entrega de OS atômica e aplicada uma única vez.
 - Orçamento com validade e aprovação total ou por item, convertido em OS.
 - Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
+- Vistoria de entrada na OS, com checklist e até 12 fotos.
 - Uso em desktop e celular, em português, com modo escuro.
 - Auditoria das mutações sem dados pessoais.
 - Várias empresas, sem acesso aos dados umas das outras. Cada login pertence a uma só.

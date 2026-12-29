@@ -3,6 +3,7 @@ import { ref, shallowRef } from 'vue'
 import { workOrdersApi } from '@/services/endpoints'
 import type {
   ApprovalInput,
+  InspectionInput,
   PaymentInput,
   SettlementInput,
   WorkOrder,
@@ -48,6 +49,29 @@ export const useWorkOrderStore = defineStore('workOrders', () => {
   async function refuse(id: string, note: string) {
     current.value = await workOrdersApi.refuse(id, note)
   }
+  async function saveInspection(id: string, body: InspectionInput) {
+    current.value = await workOrdersApi.saveInspection(id, body)
+  }
+  async function addPhoto(id: string, jpeg: Blob, item = '') {
+    current.value = await workOrdersApi.addPhoto(id, jpeg, item)
+  }
+  async function removePhoto(id: string, photoId: string) {
+    current.value = await workOrdersApi.removePhoto(id, photoId)
+  }
   const remove = (id: string) => workOrdersApi.remove(id)
-  return { ...list, current, open, save, changeStatus, pay, refund, approve, refuse, remove }
+  return {
+    ...list,
+    current,
+    open,
+    save,
+    changeStatus,
+    pay,
+    refund,
+    approve,
+    refuse,
+    saveInspection,
+    addPhoto,
+    removePhoto,
+    remove,
+  }
 })

@@ -269,10 +269,12 @@ type WorkOrder struct {
 	// Decision e RefusedItems só existem depois da resposta do cliente ao orçamento.
 	Decision     *BudgetDecision `bson:"decision,omitempty" json:"decision,omitempty"`
 	RefusedItems []WorkOrderItem `bson:"refusedItems,omitempty" json:"refusedItems,omitempty"`
-	CreatedBy    string          `bson:"createdBy" json:"createdBy"`
-	CreatedAt    time.Time       `bson:"createdAt" json:"createdAt"`
-	UpdatedAt    time.Time       `bson:"updatedAt" json:"updatedAt"`
-	DeletedAt    *time.Time      `bson:"deletedAt" json:"-"`
+	// Inspection é a vistoria de entrada; ausente enquanto não houver checklist nem foto.
+	Inspection *Inspection `bson:"inspection,omitempty" json:"inspection,omitempty"`
+	CreatedBy  string      `bson:"createdBy" json:"createdBy"`
+	CreatedAt  time.Time   `bson:"createdAt" json:"createdAt"`
+	UpdatedAt  time.Time   `bson:"updatedAt" json:"updatedAt"`
+	DeletedAt  *time.Time  `bson:"deletedAt" json:"-"`
 }
 
 // PendingBudget informa se a OS é um orçamento à espera da resposta do cliente.

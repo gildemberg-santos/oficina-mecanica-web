@@ -267,6 +267,7 @@ type Store struct {
 	Receivables Collection[domain.Receivable]
 	Audit       Collection[domain.AuditLog]
 	Logos       Collection[domain.CompanyLogo]
+	Images      Collection[domain.InspectionImage]
 }
 
 func global[T any](db *mongo.Database, name string) Collection[T] {
@@ -296,6 +297,7 @@ func NewStore(db *mongo.Database) *Store {
 		Receivables: scoped[domain.Receivable](db, "receivables"),
 		Audit:       scoped[domain.AuditLog](db, "audit_logs"),
 		Logos:       scoped[domain.CompanyLogo](db, "company_logos"),
+		Images:      scoped[domain.InspectionImage](db, "inspection_images"),
 	}
 }
 
@@ -410,6 +412,7 @@ func (s *Store) EnsureIndexes(ctx context.Context) error {
 		s.Groups.col:   {{Keys: keys("code"), Options: unique()}, {Keys: keys("parentId")}},
 		s.Services.col: {{Keys: keys("description")}},
 		s.Logos.col:    {{Keys: keys(), Options: unique()}},
+		s.Images.col:   {{Keys: keys("workOrderId")}},
 		s.Orders.col: {
 			{Keys: keys("number"), Options: unique()},
 			{Keys: keys("clientId")},

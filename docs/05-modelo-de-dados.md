@@ -9,6 +9,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 |---|---|---|
 | `companies` | name, document, phone, address, active, cardFees{creditBps, debitBps}, logoId | — |
 | `company_logos` | data (PNG de até 1 MB) | companyId único |
+| `inspection_images` | workOrderId, data (JPEG de até 500 KB) | workOrderId |
 | `users` | name, email, passwordHash, role, active | email único |
 | `sessions` | userId, tokenHash, csrfHash, expiresAt, idleExpiresAt | tokenHash único; TTL em expiresAt |
 | `clients` | name, document, phone, whatsapp, email, address | name |
@@ -16,7 +17,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `product_groups` | name, parentId, prefix, code (`FIL-OLE`) | (companyId, code) único; parentId |
 | `products` | sku, groupId, code, description, stockQty, minStockQty, costCents, salePriceCents | (companyId, sku) único quando preenchido; description; groupId |
 | `services` | description, priceCents | — |
-| `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], closedAt, deletedAt | (companyId, number) único; clientId; status |
+| `work_orders` | number, clientId, vehicleId, status, type, items[], totalCents, validUntil, decision, refusedItems[], inspection, closedAt, deletedAt | (companyId, number) único; clientId; status |
 | `cash_registers` | status, openingBalanceCents, closingBalanceCents, expectedCashCents, countedCashCents, differenceCents, openedAt, closedAt | um `status=open` por empresa |
 | `cash_movements` | cashRegisterId, type, category, amountCents, paymentMethod, workOrderId, receivableId, feeOf | cashRegisterId; createdAt; workOrderId; receivableId; feeOf |
 | `receivables` | workOrderId, orderNumber, clientId, installment, count, dueDate, amountCents | workOrderId; dueDate |
@@ -36,5 +37,8 @@ sem hora. Taxas em centésimos de por cento.
 `validUntil` é uma data sem hora (`AAAA-MM-DD`) no fuso da operação, só de orçamentos.
 `decision`: `result` (`aprovado`, `aprovado_parcial`, `recusado`), `at`, `by`, `note`,
 `quotedTotalCents`. Itens recusados saem de `items` para `refusedItems` e não entram no total.
+
+`inspection`: `fuel`, `items[]` (`code`, `state`, `note`), `belongings`, `notes`, `photos[]` (`id`, `item`, `createdAt`) e
+`updatedAt`, a versão do checklist. `photos[].id` é o `_id` em `inspection_images`. A OS sem vistoria não tem o campo.
 
 Os campos de conferência do caixa não existem em caixas abertos nem nos fechados antes deles.
