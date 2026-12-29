@@ -52,6 +52,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Sem mensagem ao cliente | Orçamento e aviso de veículo pronto por WhatsApp ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)) | Avisar sem digitar |
 | Impressão por HTML próprio | Impressão do navegador na tela da OS | Mesmo conteúdo |
 
+| Sem registro do estado do veículo | Vistoria de entrada com checklist e fotos ([ADR 0011](adr/0011-vistoria-de-entrada.md)) | Provar o que já existia na chegada |
 | Uma oficina por aparelho | Várias empresas isoladas; regras valem por empresa | Atender outras oficinas |
 | Cabeçalho "Oficina Mecânica" na impressão | Logo, nome e dados da empresa | Cada oficina imprime o seu |
 

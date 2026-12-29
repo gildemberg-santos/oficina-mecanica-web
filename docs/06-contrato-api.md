@@ -108,6 +108,21 @@ diferenciar acentos. Em `products`, procura em descrição, SKU e código.
 A OS traz `paidCents`, `balanceCents` e `uncoveredCents` (saldo fora das parcelas); o detalhe inclui
 `payments` e `receivables`.
 
+### Vistoria de entrada
+
+As escritas devolvem a OS, com `inspection`: `{fuel, items, belongings, notes, photos:[{id, item, createdAt}], updatedAt}`,
+ausente enquanto não houver vistoria. Em OS entregue ou cancelada respondem 409.
+
+- `PUT /work-orders/{id}/inspection` — `{fuel?, items:[{code, state, note?}], belongings?, notes?, updatedAt}`. Substitui o
+  checklist e mantém as fotos. `updatedAt` é o `inspection.updatedAt` recebido, ou `null` na primeira vez; 409 se mudou
+- `POST /work-orders/{id}/inspection/photos?item=` — a imagem no corpo, com `Content-Type: image/jpeg`; até 500 KB e
+  1600 × 1600 pixels. `item` é opcional. 201, ou 409 com 12 fotos
+- `GET /work-orders/{id}/inspection/photos/{photoId}` — a imagem (`image/jpeg`)
+- `DELETE /work-orders/{id}/inspection/photos/{photoId}`
+
+`fuel`: `reserva`, `um_quarto`, `meio`, `tres_quartos`, `cheio`. `state`: `ok`, `avaria`, `ausente`. `code`: `lataria`,
+`para_choques`, `vidros`, `farois`, `pneus`, `painel`, `interior`, `som`, `estepe`, `macaco`, `triangulo`, `documento`.
+
 ## Contas a receber
 
 - `GET /receivables` — status (`pendente`, `aberta`, `vencida`, `paga`), clientName. Cada parcela traz

@@ -29,6 +29,8 @@ página para descartar os dados em memória.
 - Operações concorrentes sobre o caixa travam o documento do caixa dentro da transação.
 - Receber trava o caixa aberto, o que põe os recebimentos da empresa em fila: dois simultâneos não
   passam do saldo ([ADR 0005](adr/0005-contas-a-receber.md)).
+- Foto da vistoria e referência na OS são gravadas juntas; o limite de fotos vale mesmo com envios simultâneos
+  ([ADR 0011](adr/0011-vistoria-de-entrada.md)).
 - Índices únicos garantem: um caixa aberto e número de OS único por empresa e e-mail único.
   A API não sobe se os índices falharem.
 

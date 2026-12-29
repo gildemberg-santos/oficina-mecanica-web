@@ -21,6 +21,11 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	installments := e.do("PATCH", "/work-orders/"+credit+"/status", M{"status": "entregue",
 		"installments": []M{{"dueDate": day(30), "amountCents": 100}}}, 200)["receivables"].([]any)
 	receivable := installments[0].(M)["id"].(string)
+	image := jpegImage(t, 40, 30)
+	if status := e.postPhoto(order, "", "image/jpeg", image); status != 201 {
+		t.Fatalf("foto: %d", status)
+	}
+	photo := "/work-orders/" + order + "/inspection/photos/" + e.photos(order)[0].(M)["id"].(string)
 	user := e.do("GET", "/auth/me", nil, 200)["id"].(string)
 
 	e.admin.company("Oficina B", "b@example.com")
@@ -68,6 +73,12 @@ func TestCompaniesAreIsolated(t *testing.T) {
 	b.do("POST", "/work-orders/"+budget["id"].(string)+"/refuse", M{}, 404)
 	b.do("GET", "/work-orders/"+budget["id"].(string)+"/messages/orcamento", nil, 404)
 	b.do("POST", "/work-orders/"+budget["id"].(string)+"/messages/orcamento", M{"updatedAt": budget["updatedAt"]}, 404)
+	b.do("GET", photo, nil, 404)
+	b.do("DELETE", photo, nil, 404)
+	b.do("PUT", "/work-orders/"+order+"/inspection", M{"fuel": "cheio"}, 404)
+	if status := b.postPhoto(order, "", "image/jpeg", image); status != 404 {
+		t.Errorf("foto em OS de outra empresa: %d", status)
+	}
 	b.do("POST", "/work-orders/"+order+"/payments", M{"amountCents": 1, "paymentMethod": "pix"}, 404)
 	b.do("POST", "/work-orders/"+order+"/refunds", M{"amountCents": 1, "paymentMethod": "pix"}, 404)
 	b.do("PUT", "/receivables/"+receivable, M{"dueDate": day(1)}, 404)
@@ -102,6 +113,7 @@ func TestCompaniesAreIsolated(t *testing.T) {
 
 	// Nada mudou na primeira empresa.
 	if e.do("GET", "/clients/"+cl, nil, 200)["name"] != "Ana" || e.do("GET", "/products/"+p, nil, 200)["stockQty"] != 8.0 || e.balance() != 1600 ||
+		len(e.photos(order)) != 1 ||
 		e.do("GET", "/auth/me", nil, 200)["company"].(M)["cardFees"].(M)["creditBps"] != 0.0 {
 		t.Error("dados da primeira empresa foram alterados")
 	}

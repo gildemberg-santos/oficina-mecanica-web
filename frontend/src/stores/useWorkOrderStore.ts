@@ -5,6 +5,7 @@ import type {
   ApprovalInput,
   MessageKind,
   MessagePreview,
+  InspectionInput,
   PaymentInput,
   SettlementInput,
   WorkOrder,
@@ -54,6 +55,15 @@ export const useWorkOrderStore = defineStore('workOrders', () => {
   async function sendMessage(id: string, { kind, updatedAt }: MessagePreview) {
     current.value = await workOrdersApi.sendMessage(id, kind, updatedAt)
   }
+  async function saveInspection(id: string, body: InspectionInput) {
+    current.value = await workOrdersApi.saveInspection(id, body)
+  }
+  async function addPhoto(id: string, jpeg: Blob, item = '') {
+    current.value = await workOrdersApi.addPhoto(id, jpeg, item)
+  }
+  async function removePhoto(id: string, photoId: string) {
+    current.value = await workOrdersApi.removePhoto(id, photoId)
+  }
   const remove = (id: string) => workOrdersApi.remove(id)
   return {
     ...list,
@@ -67,6 +77,9 @@ export const useWorkOrderStore = defineStore('workOrders', () => {
     refuse,
     previewMessage,
     sendMessage,
+    saveInspection,
+    addPhoto,
+    removePhoto,
     remove,
   }
 })

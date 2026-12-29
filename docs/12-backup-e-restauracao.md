@@ -3,6 +3,8 @@
 O banco tem dados pessoais e financeiros de todas as empresas. Um backup só conta depois de
 restaurado com sucesso ao menos uma vez.
 
+As fotos das vistorias ficam no banco e são a parte que mais cresce: acompanhe o espaço usado no Atlas.
+
 | Meta | Valor |
 |---|---|
 | Frequência | diária |

@@ -114,6 +114,25 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await whatsapp.close()
   await expect(page.getByText('orçamento aberto para envio em')).toBeVisible()
 
+  // Vistoria de entrada antes da resposta: não muda a versão do orçamento que será aprovada.
+  await page.getByRole('button', { name: 'Preencher vistoria' }).click()
+  const inspection = page.getByRole('dialog')
+  await inspection.getByLabel('Combustível').selectOption('meio')
+  await inspection.getByRole('group', { name: 'Lataria e pintura' }).getByLabel('Avaria').check()
+  await inspection.getByLabel('Observação: Lataria e pintura').fill('risco na porta')
+  await inspection.getByRole('button', { name: 'Salvar vistoria' }).click()
+  await expect(inspection).toBeHidden()
+  await expect(page.getByText('Lataria e pintura (risco na porta)')).toBeVisible()
+  await page.getByLabel('Foto de').selectOption('lataria')
+  const picture = { name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpeg, 'base64') }
+  await page.getByLabel('Arquivos das fotos').setInputFiles([picture, picture])
+  await expect(page.getByText('2 de 12 fotos')).toBeVisible()
+  await page.getByRole('button', { name: 'Ampliar foto 1: Lataria e pintura' }).click()
+  await expect(page.getByRole('img', { name: 'Lataria e pintura' })).toHaveJSProperty('naturalWidth', 1200)
+  await page.getByRole('button', { name: 'Remover foto' }).click()
+  await page.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(page.getByText('1 de 12 fotos')).toBeVisible()
+
   // Orçamento: o cliente aprova só a peça e a mesma OS segue como serviço.
   await expect(page.getByRole('button', { name: 'Iniciar serviço' })).toHaveCount(0)
   await page.getByRole('checkbox', { name: `Lavagem ${run}` }).uncheck()

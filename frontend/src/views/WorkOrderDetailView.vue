@@ -5,6 +5,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import BudgetApproval from '@/components/BudgetApproval.vue'
 import DeliveryDialog from '@/components/DeliveryDialog.vue'
 import MessageDialog from '@/components/MessageDialog.vue'
+import OrderInspection from '@/components/OrderInspection.vue'
 import OrderPayments from '@/components/OrderPayments.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { useAction } from '@/composables/useAction'
@@ -233,6 +234,7 @@ async function print() {
           <p v-if="order.closedAt"><strong>Fechamento:</strong> {{ formatDate(order.closedAt) }}</p>
         </div>
         <OrderPayments v-if="!pendingBudget" class="order-5" :order="order" />
+        <OrderInspection class="order-7" :order="order" />
       </div>
     </div>
     <MessageDialog v-if="message" :preview="message" :busy="busy" @send="sendMessage" @close="message = null" />

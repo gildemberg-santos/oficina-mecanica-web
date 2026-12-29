@@ -27,6 +27,7 @@ export const ICONS = {
   edit: 'M4 20l1-4L16 5l3 3L8 19zM13.5 7.5l3 3',
   message: 'M4 20.5l1.3-4.2A8.5 8.5 0 1 1 8.6 19zM8.5 10.5h7M8.5 14h4.5',
   print: 'M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z',
+  camera: 'M4 7h3.5L9 4.5h6L16.5 7H20a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
 } as const
 
 export type IconName = keyof typeof ICONS

@@ -15,6 +15,8 @@
 - Impressão da OS com a logo da empresa e destaque para itens e valores.
 - Orçamento e aviso de veículo pronto por WhatsApp, pelo link com texto pronto
   ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)).
+- Vistoria de entrada na OS com checklist, fotos e linha de assinatura na impressão
+  ([ADR 0011](adr/0011-vistoria-de-entrada.md)).
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
@@ -44,7 +46,7 @@ Gestão:
 Atendimento:
 
 - Queixa, diagnóstico, previsão de entrega e desconto na OS.
-- Vistoria de entrada com checklist, fotos e assinatura.
+- Vistoria: assinatura na tela, conferência na saída, itens por empresa e fotos fora do banco.
 - Garantia e estorno de OS entregue.*
 - Agenda, lembretes de revisão e quadro de OS por status.
 - Nota fiscal (NFS-e/NF-e), hoje fora do escopo no PRD.

@@ -56,6 +56,7 @@ func (a *api) workOrderRoutes(r chi.Router) {
 		v, err := s.SendMessage(r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "kind"), in.UpdatedAt)
 		respond(w, r, http.StatusOK, v, err)
 	}))
+	a.inspectionRoutes(r)
 	r.With(requireOwner).Delete("/work-orders/{id}", func(w http.ResponseWriter, r *http.Request) {
 		noContent(w, r, s.DeleteWorkOrder(r.Context(), chi.URLParam(r, "id")))
 	})
