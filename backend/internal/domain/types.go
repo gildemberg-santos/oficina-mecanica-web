@@ -269,6 +269,8 @@ type WorkOrder struct {
 	// Decision e RefusedItems só existem depois da resposta do cliente ao orçamento.
 	Decision     *BudgetDecision `bson:"decision,omitempty" json:"decision,omitempty"`
 	RefusedItems []WorkOrderItem `bson:"refusedItems,omitempty" json:"refusedItems,omitempty"`
+	// Messages guarda o último envio ao cliente, por tipo de mensagem.
+	Messages map[string]OrderMessage `bson:"messages,omitempty" json:"messages,omitempty"`
 	// Inspection é a vistoria de entrada; ausente enquanto não houver checklist nem foto.
 	Inspection *Inspection `bson:"inspection,omitempty" json:"inspection,omitempty"`
 	CreatedBy  string      `bson:"createdBy" json:"createdBy"`

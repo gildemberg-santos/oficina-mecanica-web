@@ -57,6 +57,12 @@ A API escreve uma linha JSON por requisição: `requestId`, `method`, `route` (o
 sucesso não são registrados. O `requestId` volta no cabeçalho `X-Request-ID` e, no erro 500, aparece
 na mensagem da tela: busque esse código no log para achar a causa. O nginx não registra acessos.
 
+## Mensagens
+
+`service.Messenger` é a interface do envio automático por WhatsApp; o adaptador fica em `platform/whatsapp` e vem
+desligado. Sem ele, o servidor devolve um link `wa.me` com o texto pronto
+([ADR 0010](adr/0010-mensagens-por-whatsapp.md)).
+
 ## Frontend
 
 `view → store → service`. Zod valida formulários e converte texto em centavos; o servidor

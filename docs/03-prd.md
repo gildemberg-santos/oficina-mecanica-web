@@ -23,6 +23,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 - Entrega de OS atômica e aplicada uma única vez.
 - Orçamento com validade e aprovação total ou por item, convertido em OS.
 - Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
+- Orçamento e aviso de veículo pronto por WhatsApp, com texto pronto e registro do último envio.
 - Vistoria de entrada na OS, com checklist e até 12 fotos.
 - Uso em desktop e celular, em português, com modo escuro.
 - Auditoria das mutações sem dados pessoais.

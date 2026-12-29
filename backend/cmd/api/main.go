@@ -13,6 +13,7 @@ import (
 
 	"github.com/oficina-mecanica/web/internal/config"
 	"github.com/oficina-mecanica/web/internal/httpapi"
+	"github.com/oficina-mecanica/web/internal/platform/whatsapp"
 	"github.com/oficina-mecanica/web/internal/repository"
 	"github.com/oficina-mecanica/web/internal/service"
 )
@@ -41,6 +42,10 @@ func run() error {
 
 	store := repository.NewStore(db)
 	svc := service.New(store)
+	if cfg.WhatsAppCompanyID != "" {
+		svc.UseMessenger(cfg.WhatsAppCompanyID, whatsapp.New(whatsapp.DefaultBaseURL, cfg.WhatsAppPhoneNumberID, cfg.WhatsAppAccessToken))
+		slog.Info("automatic whatsapp messages enabled")
+	}
 	// Antes dos índices: bancos de instalação única ganham uma empresa.
 	if migrated, err := svc.Migrate(ctx); err != nil {
 		return err

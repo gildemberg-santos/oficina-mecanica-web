@@ -95,6 +95,11 @@ diferenciar acentos. Em `products`, procura em descrição, SKU e código.
 - `POST /work-orders/{id}/approve` — `{approvedItems:[posição], updatedAt, note?}`. Vira OS de serviço com
   os itens aceitos. 409 se vencido, já respondido ou alterado depois de `updatedAt`.
 - `POST /work-orders/{id}/refuse` — `{note?}`. Encerra como `cancelado`.
+- `GET /work-orders/{id}/messages/{kind}` — prévia da mensagem (`orcamento` ou `veiculo_pronto`):
+  `{kind, channel, to, text, url?, updatedAt}`. `url` só vem no canal `link`. 409 se a OS não estiver pendente e dentro da
+  validade (`orcamento`) ou `pronto` (`veiculo_pronto`), ou se o cliente não tiver número válido
+- `POST /work-orders/{id}/messages/{kind}` — `{updatedAt}` da prévia. No canal `link`, só registra a abertura; no
+  `automatico`, envia. 409 se a OS mudou, se o envio foi feito há menos de um minuto ou se o provedor não confirmou
 - `DELETE /work-orders/{id}` (owner)
 
 `validUntil` (AAAA-MM-DD) vale para orçamento; sem ele, 10 dias. A resposta traz `expired`, `decision` e

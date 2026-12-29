@@ -50,6 +50,12 @@ API não subir, o log diz qual variável está errada. `make test-image` testa a
 
 Antes de usar com dados reais, configure o [backup](12-backup-e-restauracao.md).
 
+## Envio automático por WhatsApp (opcional)
+
+Sem configuração, a mensagem abre pronta no WhatsApp de quem atende. Para o servidor enviar, cadastre na Meta os dois
+modelos do [ADR 0010](adr/0010-mensagens-por-whatsapp.md), preencha o telefone da empresa e defina as três variáveis
+`WHATSAPP_*` (veja `.env.example`). Vale para uma empresa por instalação.
+
 ## Atenção
 
 Bancos criados pela versão anterior da API (IDs como ObjectID) não são compatíveis: apague o

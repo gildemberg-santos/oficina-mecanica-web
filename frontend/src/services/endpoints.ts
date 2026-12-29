@@ -9,6 +9,8 @@ import type {
   Company,
   CompanyOverview,
   Dashboard,
+  MessageKind,
+  MessagePreview,
   InspectionInput,
   MovementInput,
   PasswordChange,
@@ -71,6 +73,9 @@ export const workOrdersApi = {
   refund: (id: string, body: PaymentInput) => api<WorkOrder>(`/work-orders/${id}/refunds`, 'POST', body),
   approve: (id: string, body: ApprovalInput) => api<WorkOrder>(`/work-orders/${id}/approve`, 'POST', body),
   refuse: (id: string, note: string) => api<WorkOrder>(`/work-orders/${id}/refuse`, 'POST', { note }),
+  previewMessage: (id: string, kind: MessageKind) => api<MessagePreview>(`/work-orders/${id}/messages/${kind}`),
+  sendMessage: (id: string, kind: MessageKind, updatedAt: string) =>
+    api<WorkOrder>(`/work-orders/${id}/messages/${kind}`, 'POST', { updatedAt }),
   saveInspection: (id: string, body: InspectionInput) => api<WorkOrder>(`/work-orders/${id}/inspection`, 'PUT', body),
   addPhoto: (id: string, jpeg: Blob, item: string) =>
     api<WorkOrder>(`/work-orders/${id}/inspection/photos${query({ item })}`, 'POST', jpeg),

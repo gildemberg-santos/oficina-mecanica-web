@@ -62,7 +62,7 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await expect(page.getByRole('img', { name: 'Logo da empresa' })).toHaveJSProperty('naturalWidth', 600)
 
   const client = `Cliente ${run}`
-  await add(page, '/clients', 'Adicionar cliente', { name: client })
+  await add(page, '/clients', 'Adicionar cliente', { name: client, whatsapp: '(85) 99999-0000' })
   await add(page, '/vehicles', 'Adicionar veículo', { clientId: client, plate: 'abc1d23', model: 'Gol' })
   await add(page, '/product-groups', 'Adicionar grupo', { name: 'Filtros', prefix: 'fil' })
   await add(page, '/product-groups', 'Adicionar grupo', {
@@ -102,6 +102,17 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await page.locator('[name="type"]').selectOption('orcamento')
   await expect(page.locator('[name="validUntil"]')).not.toHaveValue('')
   await page.getByRole('button', { name: 'Salvar OS' }).click()
+
+  // O orçamento abre no WhatsApp com a mensagem pronta; o site externo é substituído.
+  await page.context().route('https://wa.me/**', (route) => route.fulfill({ body: 'WhatsApp' }))
+  await page.getByRole('button', { name: 'Enviar por WhatsApp' }).click()
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('dialog').getByRole('link', { name: 'Abrir WhatsApp' }).click()
+  const whatsapp = await popup
+  await whatsapp.waitForURL(/wa\.me\/5585999990000/)
+  expect(new URL(whatsapp.url()).searchParams.get('text')).toContain('*Total: R$ 85,00*')
+  await whatsapp.close()
+  await expect(page.getByText('orçamento aberto para envio em')).toBeVisible()
 
   // Vistoria de entrada antes da resposta: não muda a versão do orçamento que será aprovada.
   await page.getByRole('button', { name: 'Preencher vistoria' }).click()
