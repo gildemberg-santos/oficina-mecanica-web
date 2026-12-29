@@ -9,6 +9,7 @@ import type {
   Company,
   CompanyOverview,
   Dashboard,
+  InspectionInput,
   MovementInput,
   PasswordChange,
   PaymentInput,
@@ -22,7 +23,7 @@ import type {
   WorkOrderInput,
   WorkOrderStatus,
 } from '@/types/models'
-import { api, apiList, BASE } from './http'
+import { api, apiList, BASE, query } from './http'
 
 export const authApi = {
   login: (email: string, password: string) => api<Account>('/auth/login', 'POST', { email, password }),
@@ -70,6 +71,12 @@ export const workOrdersApi = {
   refund: (id: string, body: PaymentInput) => api<WorkOrder>(`/work-orders/${id}/refunds`, 'POST', body),
   approve: (id: string, body: ApprovalInput) => api<WorkOrder>(`/work-orders/${id}/approve`, 'POST', body),
   refuse: (id: string, note: string) => api<WorkOrder>(`/work-orders/${id}/refuse`, 'POST', { note }),
+  saveInspection: (id: string, body: InspectionInput) => api<WorkOrder>(`/work-orders/${id}/inspection`, 'PUT', body),
+  addPhoto: (id: string, jpeg: Blob, item: string) =>
+    api<WorkOrder>(`/work-orders/${id}/inspection/photos${query({ item })}`, 'POST', jpeg),
+  removePhoto: (id: string, photoId: string) =>
+    api<WorkOrder>(`/work-orders/${id}/inspection/photos/${photoId}`, 'DELETE'),
+  photoUrl: (id: string, photoId: string) => `${BASE}/work-orders/${id}/inspection/photos/${photoId}`,
   remove: (id: string) => api<void>(`/work-orders/${id}`, 'DELETE'),
 }
 

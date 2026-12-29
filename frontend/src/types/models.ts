@@ -118,6 +118,30 @@ export interface BudgetDecision {
   note: string
   quotedTotalCents: number
 }
+export type InspectionState = 'ok' | 'avaria' | 'ausente'
+export interface InspectionItem {
+  code: string
+  state: InspectionState
+  note: string
+}
+export interface InspectionPhoto {
+  id: string
+  /** Código do item fotografado; vazio nas fotos gerais. */
+  item: string
+  createdAt: string
+}
+/** Checklist da entrada do veículo; o que não foi conferido fica vazio ou fora da lista. */
+export interface InspectionInput {
+  fuel: string
+  items: InspectionItem[]
+  belongings: string
+  notes: string
+  /** Versão do checklist, que as fotos não mudam; nulo antes da primeira gravação. */
+  updatedAt: string | null
+}
+export interface Inspection extends InspectionInput {
+  photos: InspectionPhoto[]
+}
 export interface WorkOrder {
   id: string
   number: number
@@ -141,6 +165,7 @@ export interface WorkOrder {
   expired: boolean
   decision?: BudgetDecision
   refusedItems?: WorkOrderItem[]
+  inspection?: Inspection
   paidCents: number
   balanceCents: number
   /** Parte do saldo que não está em parcelas. */

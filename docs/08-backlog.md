@@ -13,6 +13,8 @@
 - Listagens paginadas, log por requisição e tempo limite no frontend.
 - Grupos de produtos e código interno; busca de peças e serviços na OS por nome ou código.
 - Impressão da OS com a logo da empresa e destaque para itens e valores.
+- Vistoria de entrada na OS com checklist, fotos e linha de assinatura na impressão
+  ([ADR 0011](adr/0011-vistoria-de-entrada.md)).
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
@@ -40,7 +42,7 @@ Gestão:
 Atendimento:
 
 - Queixa, diagnóstico, previsão de entrega e desconto na OS.
-- Vistoria de entrada com checklist, fotos e assinatura.
+- Vistoria: assinatura na tela, conferência na saída, itens por empresa e fotos fora do banco.
 - Orçamento e aviso de veículo pronto por WhatsApp.
 - Garantia e estorno de OS entregue.*
 - Agenda, lembretes de revisão e quadro de OS por status.
