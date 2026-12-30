@@ -17,6 +17,8 @@
   ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)).
 - Vistoria de entrada na OS com checklist, fotos e linha de assinatura na impressão
   ([ADR 0011](adr/0011-vistoria-de-entrada.md)).
+- Aprovação online do orçamento pelo cliente, total ou por item, por link
+  ([ADR 0012](adr/0012-aprovacao-online.md)).
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente
@@ -28,6 +30,7 @@
 - Limites para o `operator` alterar preços e cancelar OS.
 - Envio automático por WhatsApp: contratar, cadastrar os modelos e receber a confirmação de entrega por webhook
   ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)).
+- Avisar a oficina quando o cliente responde ao orçamento pelo link.
 - Autocadastro, cobrança e exportação de dados por empresa.
 
 ## Proposto (exige aprovação antes de implementar)

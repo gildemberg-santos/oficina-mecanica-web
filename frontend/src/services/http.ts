@@ -48,9 +48,14 @@ interface Payload<T> {
   meta?: ListMeta
 }
 
-async function request<T>(path: string, method = 'GET', body?: unknown): Promise<Payload<T>> {
+async function request<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<Payload<T>> {
   const write = method !== 'GET'
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { ...extraHeaders }
   if (write) headers['X-CSRF-Token'] = csrfToken()
   const file = body instanceof Blob
   if (body !== undefined) headers['Content-Type'] = file ? body.type : 'application/json'
@@ -89,8 +94,13 @@ function parse(text: string) {
   }
 }
 
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  return (await request<T>(path, method, body)).data
+export async function api<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  headers?: Record<string, string>,
+): Promise<T> {
+  return (await request<T>(path, method, body, headers)).data
 }
 
 /** Listagem com o total do filtro; `page` e `pageSize` nos parâmetros trazem só uma página. */

@@ -330,6 +330,14 @@ func (s *Store) WithTx(ctx context.Context, fn func(context.Context) error) erro
 	return err
 }
 
+// OrderByApprovalToken acha a OS pelo hash do token do link do cliente. É a única leitura de OS
+// sem empresa no contexto: como numa sessão, o token é que diz de qual empresa se trata.
+func (s *Store) OrderByApprovalToken(ctx context.Context, hash string) (domain.WorkOrder, error) {
+	var o domain.WorkOrder
+	err := s.Orders.col.FindOne(ctx, Filter{"approvalLink.tokenHashes": hash, "deletedAt": nil}).Decode(&o)
+	return o, translate(err)
+}
+
 // NextNumber devolve o próximo número sequencial da empresa.
 func (s *Store) NextNumber(ctx context.Context, name string) (int64, error) {
 	id, err := company(ctx)
@@ -417,6 +425,8 @@ func (s *Store) EnsureIndexes(ctx context.Context) error {
 			{Keys: keys("number"), Options: unique()},
 			{Keys: keys("clientId")},
 			{Keys: keys("status", "createdAt")},
+			// Sem a empresa: é o token que a identifica.
+			{Keys: bson.D{{Key: "approvalLink.tokenHashes", Value: 1}}, Options: options.Index().SetSparse(true)},
 		},
 		s.Registers.col: {{Keys: keys(), Options: unique().
 			SetName("single_open_register_per_company").SetPartialFilterExpression(bson.M{"status": domain.RegisterOpen})}},

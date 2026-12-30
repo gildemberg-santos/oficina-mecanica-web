@@ -248,6 +248,18 @@ type BudgetDecision struct {
 	Note string `bson:"note" json:"note"`
 	// QuotedTotalCents é o total orçado, antes de retirar os itens recusados.
 	QuotedTotalCents MoneyCents `bson:"quotedTotalCents" json:"quotedTotalCents"`
+	// Online indica que o próprio cliente respondeu, pelo link; By fica vazio.
+	Online bool `bson:"online,omitempty" json:"online,omitempty"`
+}
+
+// ApprovalLink permite ao cliente responder a uma versão do orçamento sem login. Os tokens
+// ficam só como hash; gerar de novo para a mesma versão mantém os links já enviados.
+type ApprovalLink struct {
+	TokenHashes []string  `bson:"tokenHashes" json:"-"`
+	CreatedAt   time.Time `bson:"createdAt" json:"createdAt"`
+	CreatedBy   string    `bson:"createdBy" json:"-"`
+	// OrderUpdatedAt é a versão que o cliente avalia; editar o orçamento invalida o link.
+	OrderUpdatedAt time.Time `bson:"orderUpdatedAt" json:"orderUpdatedAt"`
 }
 
 type WorkOrder struct {
@@ -269,6 +281,8 @@ type WorkOrder struct {
 	// Decision e RefusedItems só existem depois da resposta do cliente ao orçamento.
 	Decision     *BudgetDecision `bson:"decision,omitempty" json:"decision,omitempty"`
 	RefusedItems []WorkOrderItem `bson:"refusedItems,omitempty" json:"refusedItems,omitempty"`
+	// ApprovalLink é o acesso do cliente ao orçamento; ausente enquanto não houver link.
+	ApprovalLink *ApprovalLink `bson:"approvalLink,omitempty" json:"approvalLink,omitempty"`
 	// Messages guarda o último envio ao cliente, por tipo de mensagem.
 	Messages map[string]OrderMessage `bson:"messages,omitempty" json:"messages,omitempty"`
 	// Inspection é a vistoria de entrada; ausente enquanto não houver checklist nem foto.

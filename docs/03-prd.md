@@ -22,6 +22,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 - Peças com código interno gerado por grupo e subgrupo; busca por nome ou código na OS.
 - Entrega de OS atômica e aplicada uma única vez.
 - Orçamento com validade e aprovação total ou por item, convertido em OS.
+- Aprovação online pelo cliente, total ou por item, por link sem login que expira com a validade.
 - Contas a receber: sinal, pagamento dividido, parcelas, fiado e taxa de cartão.
 - Orçamento e aviso de veículo pronto por WhatsApp, com texto pronto e registro do último envio.
 - Vistoria de entrada na OS, com checklist e até 12 fotos.
@@ -31,4 +32,4 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 
 ## Fora do escopo
 
-Importação dos dados do app; autocadastro de empresas; cobrança por empresa; acompanhamento público de OS; emissão fiscal.
+Importação dos dados do app; autocadastro de empresas; cobrança por empresa; acompanhamento público de OS (o link do cliente mostra só o orçamento pendente); emissão fiscal.

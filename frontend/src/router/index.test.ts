@@ -14,6 +14,11 @@ async function visit(role: string | null, path: string) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('acesso por perfil', () => {
+  it('a página do cliente abre sem consultar a sessão', async () => {
+    expect(await visit(null, '/orcamento#abc')).toBe('/orcamento')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it.each([
     [null, '/clients', '/login'],
     ['platform_admin', '/', '/companies'],

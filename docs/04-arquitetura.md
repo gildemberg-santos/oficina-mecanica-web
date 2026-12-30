@@ -45,6 +45,8 @@ inteiros (quantidade em milésimos), arredondando meio centavo para cima.
 - Com `AUTH_COOKIE_SECURE` e sem `AUTH_COOKIE_DOMAIN`, o cookie de sessão é `__Host-om_session`.
 - CSRF: cookie `om_csrf` devolvido no cabeçalho `X-CSRF-Token` e conferido com a sessão.
 - Login: 5 falhas em 5 minutos por IP + e-mail (contador em memória, por instância).
+- Link do cliente (`/orcamento#token`): token de 256 bits guardado como hash, preso a uma versão do orçamento, com limite de
+  uso; as rotas `/public` não usam cookie ([ADR 0012](adr/0012-aprovacao-online.md)).
 - Corpo limitado a 1 MiB, campos desconhecidos recusados, busca com texto escapado.
 - Cabeçalhos de segurança na API e no nginx.
 - A API não sobe com configuração inválida; em produção, `MONGO_URI` e `MONGO_DB` não têm padrão.
