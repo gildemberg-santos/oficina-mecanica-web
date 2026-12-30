@@ -13,11 +13,13 @@ const photoContentType = "image/jpeg"
 
 func (a *api) inspectionRoutes(r chi.Router) {
 	const photo = "/work-orders/{id}/inspection/photos/{photoId}"
-	r.Put("/work-orders/{id}/inspection", withBody(func(w http.ResponseWriter, r *http.Request, in service.InspectionInput) {
+	// Com a vistoria desligada, o que já foi registrado continua visível.
+	on := r.With(requireFeature(domain.FeatureInspection))
+	on.Put("/work-orders/{id}/inspection", withBody(func(w http.ResponseWriter, r *http.Request, in service.InspectionInput) {
 		v, err := a.svc.SaveInspection(r.Context(), chi.URLParam(r, "id"), in)
 		respond(w, r, http.StatusOK, v, err)
 	}))
-	r.Post("/work-orders/{id}/inspection/photos", a.postInspectionPhoto)
+	on.Post("/work-orders/{id}/inspection/photos", a.postInspectionPhoto)
 	r.Get(photo, func(w http.ResponseWriter, r *http.Request) {
 		data, err := a.svc.InspectionPhoto(r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "photoId"))
 		if err != nil {
@@ -27,7 +29,7 @@ func (a *api) inspectionRoutes(r chi.Router) {
 		w.Header().Set("Content-Type", photoContentType)
 		_, _ = w.Write(data)
 	})
-	r.Delete(photo, func(w http.ResponseWriter, r *http.Request) {
+	on.Delete(photo, func(w http.ResponseWriter, r *http.Request) {
 		v, err := a.svc.DeleteInspectionPhoto(r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "photoId"))
 		respond(w, r, http.StatusOK, v, err)
 	})

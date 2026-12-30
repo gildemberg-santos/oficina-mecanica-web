@@ -96,6 +96,9 @@ type Company struct {
 
 	// LogoID muda a cada envio; vazio quando a empresa não tem logo.
 	LogoID string `bson:"logoId" json:"logoId"`
+
+	// Features são as exceções da empresa à chave geral de cada funcionalidade (ADR 0013); só o administrador as vê.
+	Features map[string]bool `bson:"features,omitempty" json:"-"`
 }
 
 // CompanyLogo é a imagem PNG impressa na OS. Fica fora de Company, que é lida a cada requisição.
@@ -392,4 +395,10 @@ func WithActor(ctx context.Context, a Actor) context.Context {
 func ActorFrom(ctx context.Context) Actor {
 	a, _ := ctx.Value(actorKey{}).(Actor)
 	return a
+}
+
+// Setting é um valor da instalação, fora de qualquer empresa.
+type Setting struct {
+	ID    string `bson:"_id"`
+	Value string `bson:"value"`
 }

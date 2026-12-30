@@ -29,6 +29,15 @@ export interface CardFees {
   debitBps: number
 }
 /** Usuário autenticado; o administrador da plataforma não tem empresa. */
+/** Funcionalidades que o administrador liga e desliga; a lista fica no servidor. */
+export type FeatureKey = 'approval_link' | 'inspection' | 'whatsapp' | 'receivables'
+export interface FeatureStatus {
+  key: string
+  name: string
+  description: string
+  /** Chave geral. */
+  enabled: boolean
+}
 export interface Account {
   id: string
   name: string
@@ -37,12 +46,16 @@ export interface Account {
   company: Company | null
   /** O administrador da plataforma dentro da empresa, como owner. */
   impersonating?: boolean
+  /** Situação das funcionalidades opcionais na empresa (ADR 0013). */
+  features?: Partial<Record<FeatureKey, boolean>>
 }
 /** Empresa na lista do administrador, com o resumo da equipe. */
 export interface CompanyOverview extends Company {
   ownerEmail: string
   users: number
   lastAccessAt?: string
+  /** Exceções da empresa à chave geral das funcionalidades. */
+  featureOverrides: Record<string, boolean>
 }
 export interface Client {
   id: string

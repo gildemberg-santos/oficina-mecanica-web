@@ -2,8 +2,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { workOrdersApi } from '@/services/endpoints'
+import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/useUiStore'
-import type { Inspection, WorkOrder } from '@/types/models'
+import type { Account, Inspection, WorkOrder } from '@/types/models'
 import { toPhoto } from '@/utils/image'
 import OrderInspection from './OrderInspection.vue'
 
@@ -108,4 +109,12 @@ it('OS finalizada só mostra a vistoria, e nada quando não houve', () => {
   expect(button(closed, 'Editar vistoria')).toBeUndefined()
   expect(closed.find('input[type="file"]').exists()).toBe(false)
   expect(render({ status: 'entregue' }).find('section').exists()).toBe(false)
+})
+
+it('desligada, mostra a vistoria já feita sem deixar editar', () => {
+  useAuthStore().user = { features: { inspection: false } } as Account
+  const wrapper = render({ inspection: inspection() })
+  expect(wrapper.text()).toContain('risco')
+  expect(wrapper.findAll('button').some((b) => /vistoria|fotos/i.test(b.text()))).toBe(false)
+  expect(render().find('button').exists()).toBe(false)
 })

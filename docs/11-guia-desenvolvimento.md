@@ -34,6 +34,16 @@ make test-e2e              # requer: pnpm exec playwright install chromium
 
 Para usar um MongoDB já no ar nos testes da API, defina `MONGO_TEST_URI` (replica set).
 
+## Funcionalidades
+
+O administrador liga e desliga em **Empresas > Funcionalidades**: a chave geral no topo da tela, a exceção na linha da empresa.
+Regras na [ADR 0013](adr/0013-funcionalidades-por-empresa.md). Para criar uma:
+
+1. Ponha a chave, o nome e a descrição em `backend/internal/domain/feature.go`. Sem valor gravado, ela nasce ligada.
+2. Nas rotas, use `requireFeature`; no meio de uma regra, `featureOn`. Decida o que acontece com o que já está em andamento.
+3. No site, acrescente a chave a `FeatureKey` e esconda com `auth.hasFeature`; em tela própria, `meta: { feature }` na rota.
+4. Teste desligada em `toggle_modules_test.go` e descreva o efeito na ADR.
+
 ## Deploy no Render
 
 O `render.yaml` cria um serviço só: o `Dockerfile` da raiz gera a imagem com o site e a API, e o

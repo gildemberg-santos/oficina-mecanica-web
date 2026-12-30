@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import type { FeatureKey } from '@/types/models'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -41,6 +42,7 @@ router.beforeEach(async (to) => {
   if (to.name === 'login' && auth.user) return auth.home
   // O administrador da plataforma só vê empresas; os demais, só a própria oficina.
   if (auth.user && to.meta.auth && to.path !== '/' && !to.meta.any && !!to.meta.admin !== auth.isAdmin) return auth.home
+  if (to.meta.feature && !auth.hasFeature(to.meta.feature as FeatureKey)) return auth.home
   return true
 })
 

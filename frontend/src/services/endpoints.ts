@@ -10,9 +10,10 @@ import type {
   Company,
   CompanyOverview,
   Dashboard,
+  FeatureStatus,
+  InspectionInput,
   MessageKind,
   MessagePreview,
-  InspectionInput,
   MovementInput,
   PasswordChange,
   PaymentInput,
@@ -124,6 +125,13 @@ export const receivablesApi = {
 export const dashboardApi = { summary: () => api<Dashboard>('/dashboard/summary') }
 export const usersApi = crudApi<User>('/users')
 export const auditApi = { list: () => api<AuditLog[]>('/audit-logs') }
+/** Chaves das funcionalidades, só do administrador. */
+export const featuresApi = {
+  list: () => api<FeatureStatus[]>('/features'),
+  set: (key: string, enabled: boolean) => api<void>(`/features/${key}`, 'PUT', { enabled }),
+  setCompany: (id: string, features: Record<string, boolean>) =>
+    api<void>(`/companies/${id}/features`, 'PUT', { features }),
+}
 export const companiesApi = {
   ...crudApi<CompanyOverview>('/companies'),
   resetPassword: (id: string, body: unknown) => api<void>(`/companies/${id}/reset-password`, 'POST', body),

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { isFinal, PAYMENT_LABEL, PAYMENT_OPTIONS, RECEIVABLE_LABEL } from '@/features/labels'
 import { paymentSchema } from '@/features/schemas'
+import { useAuthStore } from '@/stores/auth'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
 import type { PaymentInput, WorkOrder } from '@/types/models'
 import { centsToInput, formatDate, formatDay, formatMoney } from '@/utils/format'
@@ -10,6 +11,11 @@ import FormModal from './FormModal.vue'
 
 const props = defineProps<{ order: WorkOrder }>()
 const store = useWorkOrderStore()
+const auth = useAuthStore()
+/** Com Contas a receber desligada, o menu some; o que ainda é devido se recebe por aqui. */
+const owed = computed(
+  () => !auth.hasFeature('receivables') && !!props.order.receivables?.some((r) => r.balanceCents > 0),
+)
 const form = ref<'pay' | 'refund' | null>(null)
 const canPay = computed(() => !isFinal(props.order.status) && props.order.balanceCents > 0)
 const canRefund = computed(() => props.order.status !== 'entregue' && props.order.paidCents > 0)
@@ -52,6 +58,7 @@ const submit = (value: unknown) => store[form.value!](props.order.id, value as P
           <template v-if="r.receivedCents && r.balanceCents"> (falta {{ formatMoney(r.balanceCents) }})</template>
         </li>
       </ul>
+      <RouterLink v-if="owed" to="/receivables" class="link no-print">Receber parcelas</RouterLink>
     </template>
     <p v-if="order.status === 'entregue' && order.uncoveredCents > 0" class="link-danger no-print">
       {{ formatMoney(order.uncoveredCents) }} sem lançamento. Receba em Caixa, "OS finalizadas".

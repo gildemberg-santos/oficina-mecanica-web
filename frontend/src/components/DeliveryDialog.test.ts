@@ -46,3 +46,12 @@ describe('DeliveryDialog', () => {
     expect(wrapper.emitted('submit')![0][0]).toMatchObject({ payments: [], installments: [{ amountCents: 10000 }] })
   })
 })
+
+it('sem contas a receber, exige receber tudo agora', async () => {
+  const wrapper = mount(DeliveryDialog, { props: { balance: 10000, busy: false, cashOnly: true } })
+  await amounts(wrapper)[0].setValue('30,00')
+  expect(wrapper.find('input[type="date"]').exists()).toBe(false)
+  expect(wrapper.text().replace(/\u00a0/g, ' ')).toContain('Falta receber R$ 70,00')
+  await wrapper.find('form').trigger('submit')
+  expect(wrapper.emitted('submit')).toBeUndefined()
+})

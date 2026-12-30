@@ -32,6 +32,8 @@ type LoginResult struct {
 type Account struct {
 	domain.Actor
 	Company *domain.Company `json:"company"`
+	// Features diz, para cada funcionalidade opcional, se a empresa pode usá-la.
+	Features map[string]bool `json:"features"`
 }
 
 // account monta a conta e bloqueia usuários de empresa inativa.
@@ -46,6 +48,7 @@ func (s *Service) account(ctx context.Context, u domain.User) (Account, error) {
 		return a, domain.ErrUnauthorized
 	}
 	a.Company = &company
+	a.Features = s.companyFeatures(ctx, company)
 	return a, err
 }
 

@@ -23,7 +23,7 @@ const (
 	LinkClosed   = "encerrado"
 )
 
-// ErrBadLink não diz se o link nunca existiu, foi cancelado ou é de uma empresa desativada.
+// ErrBadLink não diz se o link nunca existiu, foi cancelado, é de uma empresa desativada ou de uma sem a aprovação por link.
 var ErrBadLink error = &domain.Error{Kind: domain.ErrNotFound, Message: "Link inválido ou cancelado. Peça um novo à oficina"}
 
 // ApprovalLinkResult traz o token do link, que só existe nesta resposta: o banco guarda o hash.
@@ -142,7 +142,7 @@ func (s *Service) openLink(ctx context.Context, raw string) (context.Context, do
 		return ctx, o, domain.Company{}, err
 	}
 	company, err := s.store.Companies.Get(ctx, o.CompanyID)
-	if errors.Is(err, domain.ErrNotFound) || err == nil && !company.Active {
+	if errors.Is(err, domain.ErrNotFound) || err == nil && (!company.Active || !s.featureOn(ctx, company, domain.FeatureApprovalLink)) {
 		err = ErrBadLink
 	}
 	return domain.WithActor(ctx, domain.Actor{CompanyID: o.CompanyID}), o, company, err

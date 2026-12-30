@@ -60,6 +60,7 @@ func writeDomainError(w http.ResponseWriter, r *http.Request, err error) {
 		{domain.ErrConflict, http.StatusConflict, "CONFLICT"},
 		{domain.ErrUnauthorized, http.StatusUnauthorized, "UNAUTHORIZED"},
 		{domain.ErrForbidden, http.StatusForbidden, "FORBIDDEN"},
+		{domain.ErrFeatureOff, http.StatusForbidden, "FEATURE_DISABLED"},
 		{domain.ErrCashRegisterClosed, http.StatusConflict, "CASH_REGISTER_CLOSED"},
 		{domain.ErrCashRegisterOpen, http.StatusConflict, "CASH_REGISTER_OPEN"},
 	} {

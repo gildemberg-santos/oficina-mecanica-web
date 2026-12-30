@@ -6,7 +6,12 @@ import type { PaymentInput, PaymentMethod, SettlementInput } from '@/types/model
 import { centsToInput, formatDay, formatMoney, parseMoney, todayISO } from '@/utils/format'
 import ModalDialog from './ModalDialog.vue'
 
-const props = defineProps<{ balance: number; busy: boolean }>()
+const props = defineProps<{
+  balance: number
+  busy: boolean
+  /** Sem parcelas: o saldo todo é recebido agora. */
+  cashOnly?: boolean
+}>()
 const emit = defineEmits<{ submit: [settlement: SettlementInput]; close: [] }>()
 
 const rows = ref<{ method: PaymentMethod; amount: string }[]>([
@@ -29,6 +34,7 @@ const installments = computed(() => {
 const problem = computed(() => {
   if (remaining.value === null) return 'Valor inválido'
   if (remaining.value < 0) return `Os pagamentos passam do saldo em ${formatMoney(-remaining.value)}`
+  if (remaining.value > 0 && props.cashOnly) return `Falta receber ${formatMoney(remaining.value)}`
   if (remaining.value > 0 && !installments.value.length) return 'Informe de 1 a 48 parcelas e o primeiro vencimento'
   return ''
 })
@@ -74,7 +80,7 @@ function submit() {
         </button>
       </fieldset>
 
-      <fieldset v-if="remaining && remaining > 0" class="space-y-2">
+      <fieldset v-if="!cashOnly && remaining && remaining > 0" class="space-y-2">
         <legend class="mb-1 font-semibold">A receber depois: {{ formatMoney(remaining) }}</legend>
         <div class="flex gap-2">
           <label class="flex-1">Parcelas<input v-model="count" inputmode="numeric" class="input" /></label>
