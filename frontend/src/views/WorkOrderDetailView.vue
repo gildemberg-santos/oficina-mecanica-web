@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import ApprovalLinkCard from '@/components/ApprovalLinkCard.vue'
 import BudgetApproval from '@/components/BudgetApproval.vue'
 import DeliveryDialog from '@/components/DeliveryDialog.vue'
 import MessageDialog from '@/components/MessageDialog.vue'
@@ -9,6 +10,7 @@ import OrderInspection from '@/components/OrderInspection.vue'
 import OrderPayments from '@/components/OrderPayments.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { useAction } from '@/composables/useAction'
+import { withApprovalLink } from '@/features/approvalLink'
 import {
   DECISION_LABEL,
   isFinal,
@@ -64,8 +66,25 @@ const messageKind = computed<MessageKind | null>(() => {
 const message = shallowRef<MessagePreview | null>(null)
 const openMessage = (kind: MessageKind) =>
   run(async () => {
-    message.value = await store.previewMessage(id, kind)
+    const preview = await store.previewMessage(id, kind)
+    // Orçamentos antigos, sem validade, não podem ter link. No envio automático o texto é o modelo fixo.
+    const linkable = kind === 'orcamento' && preview.url && order.value!.validUntil
+    message.value = linkable
+      ? withApprovalLink(preview, await store.createApprovalLink(id, preview.updatedAt))
+      : preview
   })
+const approvalUrl = ref('')
+const createLink = () =>
+  run(async () => {
+    approvalUrl.value = await store.createApprovalLink(id, order.value!.updatedAt)
+  })
+async function revokeLink() {
+  const ok = await ui.confirm({
+    title: 'Cancelar link',
+    message: 'Os links já enviados ao cliente deixam de abrir o orçamento.',
+  })
+  if (ok && (await run(() => store.revokeApprovalLink(id), 'Link cancelado'))) approvalUrl.value = ''
+}
 async function sendMessage() {
   const preview = message.value!
   const success = preview.channel === 'automatico' ? 'Mensagem aceita pelo WhatsApp' : undefined
@@ -201,6 +220,16 @@ async function print() {
           @approve="approve"
           @refuse="refuse"
         />
+        <ApprovalLinkCard
+          v-if="pendingBudget && !order.expired && order.validUntil"
+          class="no-print order-4"
+          :link="order.approvalLink"
+          :version="order.updatedAt"
+          :url="approvalUrl"
+          :busy="busy"
+          @create="createLink"
+          @revoke="revokeLink"
+        />
         <p v-if="pendingBudget" class="order-4 hidden pt-10 text-sm print:block">
           Aprovação do cliente: ______________________________ Data: ____/____/______
         </p>
@@ -223,8 +252,8 @@ async function print() {
             <span v-if="order.expired" class="link-danger">(vencido)</span>
           </p>
           <p v-if="order.decision">
-            <strong>Orçamento:</strong> {{ DECISION_LABEL[order.decision.result] }} em
-            {{ formatDate(order.decision.at) }}
+            <strong>Orçamento:</strong> {{ DECISION_LABEL[order.decision.result] }} em {{ formatDate(order.decision.at)
+            }}{{ order.decision.online ? ', pelo cliente no link' : '' }}
             <template v-if="order.decision.note"> ({{ order.decision.note }})</template>
             · Orçado: {{ formatMoney(order.decision.quotedTotalCents) }}
           </p>

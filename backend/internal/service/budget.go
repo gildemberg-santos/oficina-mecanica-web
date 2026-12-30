@@ -45,7 +45,13 @@ func (s *Service) ApproveBudget(ctx context.Context, id string, in ApprovalInput
 	if len(in.ApprovedItems) == 0 {
 		return WorkOrderView{}, domain.Invalid("Selecione ao menos um item aprovado")
 	}
-	return s.decide(ctx, id, in.Note, func(o domain.WorkOrder, decision *domain.BudgetDecision) (repository.Filter, error) {
+	return s.decide(ctx, id, in.Note, s.approveItems(in))
+}
+
+type applyDecision func(domain.WorkOrder, *domain.BudgetDecision) (repository.Filter, error)
+
+func (s *Service) approveItems(in ApprovalInput) applyDecision {
+	return func(o domain.WorkOrder, decision *domain.BudgetDecision) (repository.Filter, error) {
 		if !o.UpdatedAt.Equal(in.UpdatedAt) {
 			return nil, domain.Conflict("O orçamento foi alterado. Recarregue e confira antes de aprovar")
 		}
@@ -73,22 +79,22 @@ func (s *Service) ApproveBudget(ctx context.Context, id string, in ApprovalInput
 			decision.Result = domain.BudgetPartial
 		}
 		return repository.Filter{"type": domain.TypeService, "items": items, "refusedItems": refused, "totalCents": total}, nil
-	})
+	}
 }
 
 // RefuseBudget encerra o orçamento como cancelado, sem efeito no caixa nem no estoque.
 func (s *Service) RefuseBudget(ctx context.Context, id, note string) (WorkOrderView, error) {
-	return s.decide(ctx, id, note, func(_ domain.WorkOrder, decision *domain.BudgetDecision) (repository.Filter, error) {
-		decision.Result = domain.BudgetRefused
-		return repository.Filter{"status": domain.StatusCancelled, "closedAt": decision.At}, nil
-	})
+	return s.decide(ctx, id, note, refuseAll)
+}
+
+func refuseAll(_ domain.WorkOrder, decision *domain.BudgetDecision) (repository.Filter, error) {
+	decision.Result = domain.BudgetRefused
+	return repository.Filter{"status": domain.StatusCancelled, "closedAt": decision.At}, nil
 }
 
 // decide grava, em uma transação, a resposta a um orçamento pendente. apply define o
 // resultado e devolve os campos da OS que mudam.
-func (s *Service) decide(ctx context.Context, id, note string,
-	apply func(domain.WorkOrder, *domain.BudgetDecision) (repository.Filter, error),
-) (WorkOrderView, error) {
+func (s *Service) decide(ctx context.Context, id, note string, apply applyDecision) (WorkOrderView, error) {
 	if err := clean(200, &note); err != nil {
 		return WorkOrderView{}, err
 	}
@@ -115,6 +121,9 @@ func (s *Service) decide(ctx context.Context, id, note string,
 		}
 		snapshot := orderSnapshot(after)
 		snapshot["decision"] = decision.Result
+		if decision.Online {
+			snapshot["online"] = true
+		}
 		return s.store.Audit.Insert(tx, s.auditEntry(tx, "work_order", id, "budget_decision", orderSnapshot(o), snapshot))
 	})
 	if err != nil {

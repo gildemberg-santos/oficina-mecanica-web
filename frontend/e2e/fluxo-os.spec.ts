@@ -111,6 +111,7 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   const whatsapp = await popup
   await whatsapp.waitForURL(/wa\.me\/5585999990000/)
   expect(new URL(whatsapp.url()).searchParams.get('text')).toContain('*Total: R$ 85,00*')
+  expect(new URL(whatsapp.url()).searchParams.get('text')).toMatch(/\/orcamento#[0-9a-f]{64}$/)
   await whatsapp.close()
   await expect(page.getByText('orçamento aberto para envio em')).toBeVisible()
 
@@ -199,6 +200,36 @@ test('login, cadastros, OS até a entrega, caixa e estoque', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Abrir caixa' })).toBeVisible()
   await page.getByRole('tab', { name: 'Histórico' }).click()
   await expect(page.getByRole('cell', { name: '-R$\u00a05,00' })).toBeVisible()
+
+  // Outro orçamento, respondido pelo próprio cliente: sem login, no celular e só com o link.
+  await page.goto('/work-orders/new')
+  await page.locator('[name="clientId"]').selectOption({ label: client })
+  for (const text of [`Filtro ${run}`, `Lavagem ${run}`]) {
+    await page.getByRole('combobox', { name: 'Adicionar peça ou serviço' }).fill(text)
+    await page.getByRole('option', { name: new RegExp(text) }).click()
+  }
+  await page.locator('[name="type"]').selectOption('orcamento')
+  await page.getByRole('button', { name: 'Salvar OS' }).click()
+  await page.getByRole('button', { name: 'Gerar link' }).click()
+  const approvalUrl = await page.getByLabel('Link para enviar').inputValue()
+  const visitor = await page
+    .context()
+    .browser()!
+    .newContext({ viewport: { width: 360, height: 740 } })
+  const phone = await visitor.newPage()
+  await phone.goto(approvalUrl)
+  await expect(phone.getByTestId('public-total')).toContainText('90,00')
+  expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await phone.getByRole('checkbox', { name: `Lavagem ${run}` }).uncheck()
+  await phone.getByRole('button', { name: 'Aprovar itens marcados' }).click()
+  await phone.getByRole('button', { name: 'Confirmar' }).click()
+  await expect(phone.getByText('Orçamento aprovado em parte')).toBeVisible()
+  await phone.reload()
+  await expect(phone.getByText('Orçamento aprovado em parte')).toBeVisible()
+  await visitor.close()
+  await page.reload()
+  await expect(page.getByText('pelo cliente no link')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Iniciar serviço' })).toBeVisible()
 
   // No celular nada fica cortado na lateral e a navegação passa para a barra inferior.
   const desktop = page.viewportSize()!

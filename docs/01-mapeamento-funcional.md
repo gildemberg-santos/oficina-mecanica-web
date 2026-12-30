@@ -50,6 +50,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Toda entrada é faturamento e toda saída é despesa | Aporte e Retirada ficam fora do resultado | Dinheiro do dono não é receita nem despesa |
 | Personalização do dashboard no aparelho | No navegador (`localStorage`) | Preferência de interface |
 | Sem mensagem ao cliente | Orçamento e aviso de veículo pronto por WhatsApp ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)) | Avisar sem digitar |
+| — | O cliente responde ao orçamento por link, sem login ([ADR 0012](adr/0012-aprovacao-online.md)) | Autorização dada por ele mesmo |
 | Impressão por HTML próprio | Impressão do navegador na tela da OS | Mesmo conteúdo |
 
 | Sem registro do estado do veículo | Vistoria de entrada com checklist e fotos ([ADR 0011](adr/0011-vistoria-de-entrada.md)) | Provar o que já existia na chegada |

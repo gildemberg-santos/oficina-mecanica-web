@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
+import { approvalUrl } from '@/features/approvalLink'
 import { workOrdersApi } from '@/services/endpoints'
 import type {
   ApprovalInput,
@@ -51,6 +52,15 @@ export const useWorkOrderStore = defineStore('workOrders', () => {
   async function refuse(id: string, note: string) {
     current.value = await workOrdersApi.refuse(id, note)
   }
+  /** Gera o link do cliente e devolve o endereço, que não dá para consultar depois. */
+  async function createApprovalLink(id: string, updatedAt: string) {
+    const { token, workOrder } = await workOrdersApi.createApprovalLink(id, updatedAt)
+    current.value = workOrder
+    return approvalUrl(token)
+  }
+  async function revokeApprovalLink(id: string) {
+    current.value = await workOrdersApi.revokeApprovalLink(id)
+  }
   const previewMessage = (id: string, kind: MessageKind) => workOrdersApi.previewMessage(id, kind)
   async function sendMessage(id: string, { kind, updatedAt }: MessagePreview) {
     current.value = await workOrdersApi.sendMessage(id, kind, updatedAt)
@@ -75,6 +85,8 @@ export const useWorkOrderStore = defineStore('workOrders', () => {
     refund,
     approve,
     refuse,
+    createApprovalLink,
+    revokeApprovalLink,
     previewMessage,
     sendMessage,
     saveInspection,

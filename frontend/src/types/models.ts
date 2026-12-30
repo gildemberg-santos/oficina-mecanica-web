@@ -117,6 +117,34 @@ export interface BudgetDecision {
   at: string
   note: string
   quotedTotalCents: number
+  /** O próprio cliente respondeu, pelo link. */
+  online?: boolean
+}
+/** Link em que o cliente responde ao orçamento. O token só vem quando o link é gerado. */
+export interface ApprovalLink {
+  createdAt: string
+  /** Versão do orçamento que o link mostra; editar o orçamento o invalida. */
+  orderUpdatedAt: string
+}
+export interface ApprovalLinkResult {
+  token: string
+  workOrder: WorkOrder
+}
+export type PublicBudgetState = 'pendente' | 'respondido' | 'vencido' | 'alterado' | 'encerrado'
+/** O orçamento para quem abre o link; itens e valores só vêm enquanto pendente. */
+export interface PublicBudget {
+  state: PublicBudgetState
+  number: number
+  companyName: string
+  companyPhone: string
+  vehicleName?: string
+  vehiclePlate?: string
+  validUntil?: string
+  items?: Pick<WorkOrderItem, 'type' | 'description' | 'quantity' | 'unitPriceCents' | 'totalCents'>[]
+  totalCents?: number
+  updatedAt?: string
+  result?: BudgetDecision['result']
+  answeredAt?: string
 }
 export type MessageKind = 'orcamento' | 'veiculo_pronto'
 /** Último envio ao cliente. "aberta": o WhatsApp foi aberto, sem confirmação de que a mensagem saiu. */
@@ -182,6 +210,7 @@ export interface WorkOrder {
   /** Orçamento pendente com a validade vencida. */
   expired: boolean
   decision?: BudgetDecision
+  approvalLink?: ApprovalLink
   refusedItems?: WorkOrderItem[]
   inspection?: Inspection
   paidCents: number

@@ -1,6 +1,7 @@
 import type {
   Account,
   ApprovalInput,
+  ApprovalLinkResult,
   AuditLog,
   CardFees,
   CashDetail,
@@ -18,6 +19,7 @@ import type {
   PaymentMethod,
   Product,
   ProductGroup,
+  PublicBudget,
   Receivable,
   SettlementInput,
   User,
@@ -73,6 +75,9 @@ export const workOrdersApi = {
   refund: (id: string, body: PaymentInput) => api<WorkOrder>(`/work-orders/${id}/refunds`, 'POST', body),
   approve: (id: string, body: ApprovalInput) => api<WorkOrder>(`/work-orders/${id}/approve`, 'POST', body),
   refuse: (id: string, note: string) => api<WorkOrder>(`/work-orders/${id}/refuse`, 'POST', { note }),
+  createApprovalLink: (id: string, updatedAt: string) =>
+    api<ApprovalLinkResult>(`/work-orders/${id}/approval-link`, 'POST', { updatedAt }),
+  revokeApprovalLink: (id: string) => api<WorkOrder>(`/work-orders/${id}/approval-link`, 'DELETE'),
   previewMessage: (id: string, kind: MessageKind) => api<MessagePreview>(`/work-orders/${id}/messages/${kind}`),
   sendMessage: (id: string, kind: MessageKind, updatedAt: string) =>
     api<WorkOrder>(`/work-orders/${id}/messages/${kind}`, 'POST', { updatedAt }),
@@ -83,6 +88,15 @@ export const workOrdersApi = {
     api<WorkOrder>(`/work-orders/${id}/inspection/photos/${photoId}`, 'DELETE'),
   photoUrl: (id: string, photoId: string) => `${BASE}/work-orders/${id}/inspection/photos/${photoId}`,
   remove: (id: string) => api<void>(`/work-orders/${id}`, 'DELETE'),
+}
+
+/** Acesso do cliente da oficina, sem login. O token vai no cabeçalho para não aparecer em logs. */
+export const publicBudgetApi = {
+  get: (token: string) => api<PublicBudget>('/public/budget', 'GET', undefined, { 'X-Budget-Token': token }),
+  approve: (token: string, body: ApprovalInput) =>
+    api<PublicBudget>('/public/budget/approve', 'POST', body, { 'X-Budget-Token': token }),
+  refuse: (token: string, body: Omit<ApprovalInput, 'approvedItems'>) =>
+    api<PublicBudget>('/public/budget/refuse', 'POST', body, { 'X-Budget-Token': token }),
 }
 
 export const cashApi = {

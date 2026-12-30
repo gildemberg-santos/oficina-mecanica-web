@@ -27,4 +27,4 @@ Coleção própria de orçamentos: duplicaria itens, numeração, telas e filtro
 - Orçamentos já em execução antes desta mudança terminam o ciclo normalmente; os ainda em `aberto`
   passam a exigir aprovação e, sem validade gravada, não vencem.
 - Itens incluídos na OS depois da aprovação não pedem nova aprovação; ficam só na auditoria.
-- A aprovação é registrada pela oficina. Aprovação online pelo cliente segue fora do escopo.
+- A aprovação é registrada pela oficina ou, desde o [ADR 0012](0012-aprovacao-online.md), pelo próprio cliente, por link.

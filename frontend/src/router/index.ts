@@ -4,6 +4,8 @@ import { useAuthStore } from '@/stores/auth'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
+    // Página do cliente da oficina; o token vem depois do # e não chega ao servidor na URL.
+    { path: '/orcamento', component: () => import('@/views/PublicBudgetView.vue'), meta: { public: true } },
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue') },
     {
       path: '/',
@@ -32,6 +34,7 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  if (to.meta.public) return true
   const auth = useAuthStore()
   if (!auth.ready) await auth.load()
   if (to.meta.auth && !auth.user) return '/login'

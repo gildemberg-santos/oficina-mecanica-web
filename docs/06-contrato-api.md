@@ -95,6 +95,9 @@ diferenciar acentos. Em `products`, procura em descrição, SKU e código.
 - `POST /work-orders/{id}/approve` — `{approvedItems:[posição], updatedAt, note?}`. Vira OS de serviço com
   os itens aceitos. 409 se vencido, já respondido ou alterado depois de `updatedAt`.
 - `POST /work-orders/{id}/refuse` — `{note?}`. Encerra como `cancelado`.
+- `POST /work-orders/{id}/approval-link` — `{updatedAt}`. 201 com `{token, workOrder}`; o token só vem aqui. 409 se o
+  orçamento não estiver pendente, mudou, venceu ou não tem validade
+- `DELETE /work-orders/{id}/approval-link` — cancela todos os links e devolve a OS
 - `GET /work-orders/{id}/messages/{kind}` — prévia da mensagem (`orcamento` ou `veiculo_pronto`):
   `{kind, channel, to, text, url?, updatedAt}`. `url` só vem no canal `link`. 409 se a OS não estiver pendente e dentro da
   validade (`orcamento`) ou `pronto` (`veiculo_pronto`), ou se o cliente não tiver número válido
@@ -107,6 +110,22 @@ diferenciar acentos. Em `products`, procura em descrição, SKU e código.
 
 A OS traz `paidCents`, `balanceCents` e `uncoveredCents` (saldo fora das parcelas); o detalhe inclui
 `payments` e `receivables`.
+
+Com link gerado, a OS traz `approvalLink: {createdAt, orderUpdatedAt}`; ele vale enquanto `orderUpdatedAt` for igual ao
+`updatedAt` da OS. `decision.online` indica resposta dada pelo link.
+
+### Orçamento pelo link do cliente
+
+Sem login nem CSRF: o token vai no cabeçalho `X-Budget-Token`. Link inválido ou cancelado responde 404; excesso de acessos, 429.
+Ver [ADR 0012](adr/0012-aprovacao-online.md).
+
+- `GET /public/budget` — `{state, number, companyName, companyPhone}`. Em `pendente`, também `vehicleName`, `vehiclePlate`,
+  `validUntil`, `items:[{type, description, quantity, unitPriceCents, totalCents}]`, `totalCents` e `updatedAt`; em
+  `respondido`, `result` e `answeredAt`. Outros estados: `vencido`, `alterado`, `encerrado`
+- `POST /public/budget/approve` — `{approvedItems:[posição], updatedAt, note?}`
+- `POST /public/budget/refuse` — `{updatedAt, note?}`
+
+As duas devolvem o mesmo corpo do `GET`. 409 se já respondido, vencido, encerrado ou alterado depois de `updatedAt`.
 
 ### Vistoria de entrada
 

@@ -24,11 +24,14 @@ type api struct {
 	svc    *service.Service
 	policy service.SessionPolicy
 	logins *limiter
+	// linkUses conta os acessos por link do cliente; linkMisses, os links inválidos por IP.
+	linkUses, linkMisses *limiter
 }
 
 func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler {
 	a := &api{cfg: cfg, svc: svc, policy: service.SessionPolicy{TTL: cfg.SessionTTL, Idle: cfg.SessionIdle},
-		logins: newLimiter(5, 5*time.Minute)}
+		logins:   newLimiter(5, 5*time.Minute),
+		linkUses: newLimiter(60, 5*time.Minute), linkMisses: newLimiter(30, 5*time.Minute)}
 
 	r := chi.NewRouter()
 	r.Use(requestLog, middleware.Timeout(30*time.Second), securityHeaders)
@@ -37,7 +40,7 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 		r.Use(cors.Handler(cors.Options{
 			AllowedOrigins:   []string{cfg.CORSAllowedOrigin},
 			AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-			AllowedHeaders:   []string{"Accept", "Content-Type", csrfHeader},
+			AllowedHeaders:   []string{"Accept", "Content-Type", csrfHeader, budgetTokenHeader},
 			AllowCredentials: true,
 			MaxAge:           300,
 		}))
@@ -58,6 +61,7 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Post("/auth/login", withBody(a.login))
+		a.publicBudgetRoutes(r)
 		r.Group(func(r chi.Router) {
 			r.Use(requireAuth(svc, sessionCookie(cfg), a.policy))
 			r.Get("/auth/me", func(w http.ResponseWriter, r *http.Request) {

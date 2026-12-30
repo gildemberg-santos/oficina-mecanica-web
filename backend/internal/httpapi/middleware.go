@@ -127,10 +127,12 @@ func (l *limiter) get(key string, now time.Time) *bucket {
 	return b
 }
 
+// blocked não guarda a chave: quem testa chaves ao acaso não ocupa memória.
 func (l *limiter) blocked(key string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.get(key, time.Now()).count >= l.max
+	b := l.hits[key]
+	return b != nil && !time.Now().After(b.reset) && b.count >= l.max
 }
 
 func (l *limiter) fail(key string) {
