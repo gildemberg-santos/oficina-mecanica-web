@@ -72,3 +72,13 @@ it('avisa o administrador dentro de uma empresa e o leva de volta', async () => 
   vi.unstubAllGlobals()
   wrapper.unmount()
 })
+
+it('esconde do menu o que o administrador desligou', async () => {
+  const { wrapper } = await render('owner')
+  const menu = () => texts(wrapper.findAll('nav[aria-label="Principal"] a'))
+  expect(menu()).toContain('Contas a receber')
+  useAuthStore().user = { name: 'Fulano', role: 'owner', features: { receivables: false } } as unknown as Account
+  await nextTick()
+  expect(menu()).not.toContain('Contas a receber')
+  wrapper.unmount()
+})

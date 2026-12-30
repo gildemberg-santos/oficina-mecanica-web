@@ -252,6 +252,7 @@ type Store struct {
 	Companies Collection[domain.Company]
 	Users     Collection[domain.User]
 	Sessions  Collection[domain.Session]
+	Settings  Collection[domain.Setting]
 
 	// Da empresa do contexto.
 	Members     Collection[domain.User]
@@ -284,6 +285,7 @@ func NewStore(db *mongo.Database) *Store {
 		Companies:   global[domain.Company](db, "companies"),
 		Users:       global[domain.User](db, "users"),
 		Sessions:    global[domain.Session](db, "sessions"),
+		Settings:    global[domain.Setting](db, "settings"),
 		Members:     scoped[domain.User](db, "users"),
 		Clients:     scoped[domain.Client](db, "clients"),
 		Vehicles:    scoped[domain.Vehicle](db, "vehicles"),

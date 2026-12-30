@@ -34,7 +34,8 @@ func (s *Service) actingAccount(ctx context.Context, u domain.User, companyID st
 	return Account{
 		Actor: domain.Actor{ID: u.ID, Name: u.Name, Email: u.Email, Role: domain.RoleOwner, CompanyID: company.ID,
 			Impersonating: true},
-		Company: &company,
+		Company:  &company,
+		Features: s.companyFeatures(ctx, company),
 	}, nil
 }
 

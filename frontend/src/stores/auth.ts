@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { authApi, companiesApi } from '@/services/endpoints'
-import type { Account, CardFees, Company, PasswordChange } from '@/types/models'
+import type { Account, CardFees, Company, PasswordChange, FeatureKey } from '@/types/models'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<Account | null>(null)
@@ -11,6 +11,9 @@ export const useAuthStore = defineStore('auth', () => {
   /** O administrador da plataforma dentro de uma empresa. */
   const isImpersonating = computed(() => !!user.value?.impersonating)
   const home = computed(() => (isAdmin.value ? '/companies' : '/dashboard'))
+
+  /** Só `false` esconde: o servidor é quem recusa o que está desligado. */
+  const hasFeature = (key: FeatureKey) => user.value?.features?.[key] !== false
 
   async function load() {
     try {
@@ -58,6 +61,7 @@ export const useAuthStore = defineStore('auth', () => {
     logoUrl,
     user,
     ready,
+    hasFeature,
     isOwner,
     isAdmin,
     isImpersonating,

@@ -60,6 +60,7 @@ async function refuse(note: string) {
 }
 // A mensagem que dá para enviar agora; o servidor confere de novo.
 const messageKind = computed<MessageKind | null>(() => {
+  if (!auth.hasFeature('whatsapp')) return null
   if (pendingBudget.value) return order.value!.expired ? null : 'orcamento'
   return order.value?.status === 'pronto' ? 'veiculo_pronto' : null
 })
@@ -68,7 +69,7 @@ const openMessage = (kind: MessageKind) =>
   run(async () => {
     const preview = await store.previewMessage(id, kind)
     // Orçamentos antigos, sem validade, não podem ter link. No envio automático o texto é o modelo fixo.
-    const linkable = kind === 'orcamento' && preview.url && order.value!.validUntil
+    const linkable = kind === 'orcamento' && auth.hasFeature('approval_link') && preview.url && order.value!.validUntil
     message.value = linkable
       ? withApprovalLink(preview, await store.createApprovalLink(id, preview.updatedAt))
       : preview
@@ -221,7 +222,7 @@ async function print() {
           @refuse="refuse"
         />
         <ApprovalLinkCard
-          v-if="pendingBudget && !order.expired && order.validUntil"
+          v-if="auth.hasFeature('approval_link') && pendingBudget && !order.expired && order.validUntil"
           class="no-print order-4"
           :link="order.approvalLink"
           :version="order.updatedAt"
@@ -270,6 +271,7 @@ async function print() {
     <DeliveryDialog
       v-if="delivering"
       :balance="order.balanceCents"
+      :cashOnly="!auth.hasFeature('receivables')"
       :busy="busy"
       @submit="deliver"
       @close="delivering = false"

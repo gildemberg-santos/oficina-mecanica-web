@@ -74,6 +74,7 @@ func NewRouter(cfg config.Config, svc *service.Service, db Pinger) http.Handler 
 			r.Group(func(r chi.Router) {
 				r.Use(requireRole(domain.RoleAdmin))
 				a.companyRoutes(r)
+				a.featureRoutes(r)
 			})
 			// Dados da empresa do usuário.
 			r.Group(func(r chi.Router) {

@@ -1,13 +1,14 @@
 import { mount } from '@vue/test-utils'
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
-import type { WorkOrder } from '@/types/models'
+import { useAuthStore } from '@/stores/auth'
+import type { Account, WorkOrder } from '@/types/models'
 import OrderPayments from './OrderPayments.vue'
 
 const render = (order: Partial<WorkOrder>) =>
   mount(OrderPayments, {
     props: { order: { paidCents: 0, balanceCents: 0, uncoveredCents: 0, ...order } as WorkOrder },
-    global: { plugins: [createPinia()] },
+    global: { plugins: [createPinia()], stubs: { RouterLink: true } },
   })
 const buttons = (order: Partial<WorkOrder>) =>
   render(order)
@@ -28,4 +29,24 @@ describe('OrderPayments', () => {
       render({ ...order, paidCents: 10, receivables: [{ id: 'r', dueDate: '2027-01-01' } as never] }).text(),
     ).toContain('sem lançamento')
   })
+})
+
+it('com contas a receber desligada, leva à parcela que ainda é devida', () => {
+  setActivePinia(createPinia())
+  useAuthStore().user = { features: { receivables: false } } as Account
+  const link = (balanceCents: number) =>
+    mount(OrderPayments, {
+      props: {
+        order: {
+          status: 'entregue',
+          paidCents: 10,
+          balanceCents,
+          uncoveredCents: 0,
+          receivables: [{ id: 'r', dueDate: '2027-01-01', balanceCents }],
+        } as unknown as WorkOrder,
+      },
+      global: { stubs: { RouterLink: true } },
+    }).find('router-link-stub[to="/receivables"]')
+  expect(link(100).exists()).toBe(true)
+  expect(link(0).exists()).toBe(false)
 })

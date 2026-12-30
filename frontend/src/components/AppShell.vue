@@ -20,7 +20,7 @@ const menuOpen = ref(false)
 const drawer = ref<HTMLElement>()
 const menuButton = ref<HTMLElement>()
 const settings: NavLink = { to: '/settings', label: 'Configurações', icon: 'settings' }
-const shopGroups: { title?: string; links: NavLink[] }[] = [
+const shopGroups = computed<{ title?: string; links: NavLink[] }[]>(() => [
   {
     links: [
       { to: '/dashboard', label: 'Dashboard', icon: 'home', tab: 'Início' },
@@ -31,7 +31,9 @@ const shopGroups: { title?: string; links: NavLink[] }[] = [
     title: 'Financeiro',
     links: [
       { to: '/cash', label: 'Caixa', icon: 'cash', tab: 'Caixa' },
-      { to: '/receivables', label: 'Contas a receber', icon: 'calendar', tab: 'A receber' },
+      ...(auth.hasFeature('receivables')
+        ? [{ to: '/receivables', label: 'Contas a receber', icon: 'calendar', tab: 'A receber' } as NavLink]
+        : []),
     ],
   },
   {
@@ -45,7 +47,7 @@ const shopGroups: { title?: string; links: NavLink[] }[] = [
     ],
   },
   { title: 'Sistema', links: [settings] },
-]
+])
 const groups = computed(() =>
   auth.isAdmin
     ? [
@@ -56,7 +58,7 @@ const groups = computed(() =>
           ],
         },
       ]
-    : shopGroups,
+    : shopGroups.value,
 )
 const tabs = computed(() => groups.value.flatMap((g) => g.links).filter((l) => l.tab))
 const brand = computed(() => auth.user?.company?.name ?? 'Oficina Mecânica')

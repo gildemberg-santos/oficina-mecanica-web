@@ -31,6 +31,7 @@ type Service struct {
 	// messenger faz o envio automático de messengerCompany; nil mantém só o link.
 	messenger        Messenger
 	messengerCompany string
+	features         generalFeatures
 }
 
 func New(store *repository.Store) *Service {

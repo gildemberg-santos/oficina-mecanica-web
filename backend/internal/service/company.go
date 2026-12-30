@@ -57,6 +57,8 @@ type CompanyOverview struct {
 	OwnerEmail   string     `json:"ownerEmail"`
 	Users        int        `json:"users"`
 	LastAccessAt *time.Time `json:"lastAccessAt,omitempty"`
+	// FeatureOverrides são as exceções às chaves gerais das funcionalidades.
+	FeatureOverrides map[string]bool `json:"featureOverrides"`
 }
 
 func (s *Service) ListCompanies(ctx context.Context) ([]CompanyOverview, error) {
@@ -71,7 +73,10 @@ func (s *Service) ListCompanies(ctx context.Context) ([]CompanyOverview, error) 
 	byCompany := map[string]*CompanyOverview{}
 	out := make([]CompanyOverview, len(companies))
 	for i, c := range companies {
-		out[i] = CompanyOverview{Company: c}
+		out[i] = CompanyOverview{Company: c, FeatureOverrides: c.Features}
+		if c.Features == nil {
+			out[i].FeatureOverrides = map[string]bool{}
+		}
 		byCompany[c.ID] = &out[i]
 	}
 	for _, u := range users {

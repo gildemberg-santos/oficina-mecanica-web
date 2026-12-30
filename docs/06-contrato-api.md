@@ -18,7 +18,7 @@ Sem os dois parâmetros vem a lista inteira, só com `total`. Página além do f
 |---|---|
 | 400 | `VALIDATION_ERROR` |
 | 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` |
-| 403 | `FORBIDDEN`, `CSRF_INVALID` |
+| 403 | `FORBIDDEN`, `CSRF_INVALID`, `FEATURE_DISABLED` |
 | 404 | `NOT_FOUND` |
 | 409 | `CONFLICT`, `CASH_REGISTER_CLOSED`, `CASH_REGISTER_OPEN` |
 | 429 | `RATE_LIMITED` |
@@ -33,7 +33,8 @@ Sem os dois parâmetros vem a lista inteira, só com `total`. Página além do f
 
 Senha nova tem no mínimo 12 caracteres, em qualquer rota.
 
-Login e `me` devolvem `{id, name, email, role, company}`; `company` é `null` no `platform_admin`. Dentro de uma
+Login e `me` devolvem `{id, name, email, role, company, features}`; `features` é `{chave: bool}`, nulo fora de uma empresa, com as
+chaves `approval_link`, `inspection`, `whatsapp` e `receivables`; `company` é `null` no `platform_admin`. Dentro de uma
 empresa pelo acesso de suporte, vêm `role: owner` e `impersonating: true`.
 
 - `POST /auth/leave-company` — encerra o acesso de suporte e devolve a conta de `platform_admin`
@@ -45,6 +46,10 @@ empresa pelo acesso de suporte, vêm `role: owner` e `impersonating: true`.
 - `PUT /companies/{id}` — `{name, document, phone, address, active}`
 - `POST /companies/{id}/reset-password` — `{email, password}` (somente e-mail de um owner)
 - `POST /companies/{id}/access` — entra na empresa ativa como `owner`, por até 2 horas; troca a sessão (ADR 0009)
+- `PUT /companies/{id}/features` — `{features: {chave: true ou false}}`: troca as exceções da empresa; a que faltar segue a
+  geral. `GET /companies` as devolve em `featureOverrides`
+- `GET /features` — chaves gerais: `[{key, name, description, enabled}]` (ADR 0013)
+- `PUT /features/{key}` — `{enabled}`
 
 As demais rotas abaixo exigem `owner` ou `operator` e enxergam apenas a própria empresa;
 registro de outra empresa responde 404.

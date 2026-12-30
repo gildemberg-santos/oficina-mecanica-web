@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import DataState from '@/components/DataState.vue'
+import FeatureDialog from '@/components/FeatureDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import FormModal from '@/components/FormModal.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
@@ -21,6 +22,8 @@ const creating = ref(false)
 const editing = ref<Company | null>(null)
 const resetting = ref<CompanyOverview | null>(null)
 const accessing = ref<CompanyOverview | null>(null)
+/** Sem empresa, as chaves gerais; com ela, as escolhas dela. */
+const switching = ref<{ company?: CompanyOverview } | null>(null)
 const query = ref('')
 const status = ref<'all' | 'active' | 'inactive'>('all')
 
@@ -71,12 +74,17 @@ const toForm = (c: Company) => ({
   active: c.active,
 })
 
+async function switched() {
+  switching.value = null
+  await store.fetch({})
+}
 onMounted(() => store.fetch({}))
 </script>
 
 <template>
   <div>
     <PageHeader title="Empresas">
+      <button type="button" class="btn" @click="switching = {}">Funcionalidades</button>
       <button type="button" class="btn btn-primary" @click="creating = true">
         <AppIcon name="plus" />Adicionar empresa
       </button>
@@ -143,6 +151,14 @@ onMounted(() => store.fetch({}))
                   Acessar
                 </button>
                 <button type="button" class="link" @click="editing = c">Editar</button>
+                <button
+                  type="button"
+                  class="link"
+                  :aria-label="`Funcionalidades de ${c.name}`"
+                  @click="switching = { company: c }"
+                >
+                  Funcionalidades
+                </button>
                 <button type="button" class="link" @click="resetting = c">Redefinir senha</button>
               </td>
             </tr>
@@ -177,6 +193,7 @@ onMounted(() => store.fetch({}))
       :submit="(v) => companiesApi.resetPassword(resetting!.id, v)"
       @close="resetting = null"
     />
+    <FeatureDialog v-if="switching" :company="switching.company" @saved="switched" @close="switching = null" />
     <ModalDialog v-if="accessing" :title="`Acessar ${accessing.name}`" @close="accessing = null">
       <p class="text-sm">
         Você vai entrar na conta da empresa com as permissões do dono, por até 2 horas. Tudo o que fizer fica registrado

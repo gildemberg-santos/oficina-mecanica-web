@@ -85,6 +85,8 @@ Estas regras foram extraídas do app Android atual e devem ser preservadas na mi
 
 20. **Contas a receber:** o valor pago de uma OS ou parcela é sempre a soma dos movimentos de caixa ligados a ela, nunca um campo gravado. Pagamentos e parcelas não passam do valor da OS. Ver `docs/adr/0005-contas-a-receber.md`.
 
+21. **Módulo opcional** novo entra na lista de funcionalidades (ADR 0013): o servidor recusa o que está desligado, e desligar não apaga dados nem prende dinheiro.
+
 ---
 
 ## 4. Stack decidida

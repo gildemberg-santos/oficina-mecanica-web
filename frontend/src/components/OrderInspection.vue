@@ -4,6 +4,7 @@ import { useAction } from '@/composables/useAction'
 import { INSPECTION_ITEMS, itemLabel, MAX_PHOTOS, summary } from '@/features/inspection'
 import { isFinal } from '@/features/labels'
 import { workOrdersApi } from '@/services/endpoints'
+import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/useUiStore'
 import { useWorkOrderStore } from '@/stores/useWorkOrderStore'
 import type { InspectionInput, InspectionPhoto, WorkOrder } from '@/types/models'
@@ -16,6 +17,7 @@ import ModalDialog from './ModalDialog.vue'
 const props = defineProps<{ order: WorkOrder }>()
 const store = useWorkOrderStore()
 const ui = useUiStore()
+const auth = useAuthStore()
 const { busy, run } = useAction()
 
 const editing = ref(false)
@@ -25,7 +27,8 @@ const input = ref<HTMLInputElement>()
 const inspection = computed(() => props.order.inspection)
 const lines = computed(() => (inspection.value ? summary(inspection.value) : []))
 const photos = computed(() => inspection.value?.photos ?? [])
-const editable = computed(() => !isFinal(props.order.status))
+/** Desligada, a vistoria já feita continua à vista, sem edição. */
+const editable = computed(() => auth.hasFeature('inspection') && !isFinal(props.order.status))
 const left = computed(() => MAX_PHOTOS - photos.value.length)
 const url = (photo: InspectionPhoto) => workOrdersApi.photoUrl(props.order.id, photo.id)
 

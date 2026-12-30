@@ -374,6 +374,16 @@ func (s *Service) ChangeStatus(ctx context.Context, id string, in StatusInput) (
 	if err := s.validateSettlement(&in); err != nil {
 		return WorkOrderView{}, err
 	}
+	if len(in.Installments) > 0 {
+		company, err := s.store.Companies.Get(ctx, domain.ActorFrom(ctx).CompanyID)
+		if err != nil {
+			return WorkOrderView{}, err
+		}
+		// Só as parcelas novas: as já lançadas continuam podendo ser recebidas.
+		if !s.featureOn(ctx, company, domain.FeatureReceivables) {
+			return WorkOrderView{}, domain.ErrFeatureOff
+		}
+	}
 	err := s.store.WithTx(ctx, func(tx context.Context) error {
 		o, err := s.activeOrder(tx, id)
 		if err != nil || o.Status == status {

@@ -9,6 +9,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 | Operação | platform_admin | owner | operator |
 |---|---|---|---|
 | Cadastrar, desativar empresas e redefinir senha de owner | ✔ | — | — |
+| Ligar e desligar módulos opcionais | ✔ | — | — |
 | Acessar a empresa como owner para dar suporte (auditado) | ✔ | — | — |
 | Alterar a própria senha | ✔ | ✔ | ✔ |
 | Cadastros, OS, abrir/fechar caixa, lançar movimento | — | ✔ | ✔ |
@@ -28,6 +29,7 @@ Levar para a web a gestão da oficina hoje feita no app Android, com login e uso
 - Vistoria de entrada na OS, com checklist e até 12 fotos.
 - Uso em desktop e celular, em português, com modo escuro.
 - Auditoria das mutações sem dados pessoais.
+- Módulos opcionais ligados e desligados pelo administrador, no geral e por empresa ([ADR 0013](adr/0013-funcionalidades-por-empresa.md)).
 - Várias empresas, sem acesso aos dados umas das outras. Cada login pertence a uma só.
 
 ## Fora do escopo

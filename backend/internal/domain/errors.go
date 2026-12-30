@@ -11,6 +11,7 @@ var (
 	ErrConflict           = errors.New("Conflito")
 	ErrUnauthorized       = errors.New("Não autenticado")
 	ErrForbidden          = errors.New("Sem permissão")
+	ErrFeatureOff         = errors.New("Esta funcionalidade está desligada para esta empresa")
 	ErrCashRegisterClosed = errors.New("Não há caixa aberto. Abra o caixa antes de continuar.")
 	ErrCashRegisterOpen   = errors.New("Já existe um caixa aberto.")
 )

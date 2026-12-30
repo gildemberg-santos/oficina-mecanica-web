@@ -2,12 +2,12 @@
 
 IDs são strings hexadecimais de 24 caracteres; datas em UTC; dinheiro em centavos.
 
-Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyId` (vazio só no
+Todas as coleções, exceto `companies`, `sessions`, `settings` e `counters`, têm `companyId` (vazio só no
 `platform_admin`), que prefixa os índices.
 
 | Coleção | Campos principais | Índices |
 |---|---|---|
-| `companies` | name, document, phone, address, active, cardFees{creditBps, debitBps}, logoId | — |
+| `companies` | name, document, phone, address, active, cardFees{creditBps, debitBps}, logoId, features (exceções às chaves gerais, ADR 0013) | — |
 | `company_logos` | data (PNG de até 1 MB) | companyId único |
 | `inspection_images` | workOrderId, data (JPEG de até 500 KB) | workOrderId |
 | `users` | name, email, passwordHash, role, active | email único |
@@ -23,6 +23,7 @@ Todas as coleções, exceto `companies`, `sessions` e `counters`, têm `companyI
 | `receivables` | workOrderId, orderNumber, clientId, installment, count, dueDate, amountCents | workOrderId; dueDate |
 | `stock_movements` | productId, type (`entrada`, `saida`; `ajuste` só em registros antigos), quantity, reason | productId |
 | `audit_logs` | entity, entityId, action, actorId, before, after | createdAt |
+| `settings` | value (`_id` = `feature_<chave>`; situação geral da funcionalidade, `on` ou `off`) | — |
 | `counters` | seq (`_id` = empresa:nome; `work_order_number` ou `sku:` + código do grupo) | — |
 
 Item da OS: `type` (`produto`/`servico`), `refId`, `sku`, `description`, `quantity`, `unitPriceCents`,

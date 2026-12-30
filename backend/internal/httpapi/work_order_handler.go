@@ -49,7 +49,7 @@ func (a *api) workOrderRoutes(r chi.Router) {
 		v, err := s.RefuseBudget(r.Context(), chi.URLParam(r, "id"), in.Note)
 		respond(w, r, http.StatusOK, v, err)
 	}))
-	r.Post("/work-orders/{id}/approval-link", withBody(func(w http.ResponseWriter, r *http.Request, in versionRequest) {
+	r.With(requireFeature(domain.FeatureApprovalLink)).Post("/work-orders/{id}/approval-link", withBody(func(w http.ResponseWriter, r *http.Request, in versionRequest) {
 		v, err := s.CreateApprovalLink(r.Context(), chi.URLParam(r, "id"), in.UpdatedAt)
 		respond(w, r, http.StatusCreated, v, err)
 	}))
@@ -57,11 +57,12 @@ func (a *api) workOrderRoutes(r chi.Router) {
 		v, err := s.RevokeApprovalLink(r.Context(), chi.URLParam(r, "id"))
 		respond(w, r, http.StatusOK, v, err)
 	})
-	r.Get("/work-orders/{id}/messages/{kind}", func(w http.ResponseWriter, r *http.Request) {
+	messages := r.With(requireFeature(domain.FeatureWhatsApp))
+	messages.Get("/work-orders/{id}/messages/{kind}", func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.PreviewMessage(r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "kind"))
 		respond(w, r, http.StatusOK, v, err)
 	})
-	r.Post("/work-orders/{id}/messages/{kind}", withBody(func(w http.ResponseWriter, r *http.Request, in versionRequest) {
+	messages.Post("/work-orders/{id}/messages/{kind}", withBody(func(w http.ResponseWriter, r *http.Request, in versionRequest) {
 		v, err := s.SendMessage(r.Context(), chi.URLParam(r, "id"), chi.URLParam(r, "kind"), in.UpdatedAt)
 		respond(w, r, http.StatusOK, v, err)
 	}))
