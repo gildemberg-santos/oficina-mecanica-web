@@ -50,3 +50,37 @@ func TestDashboardChartsReceivablesByDue(t *testing.T) {
 		t.Errorf("outra empresa vê %v", other)
 	}
 }
+
+func TestDashboardChartsMonthsAndMix(t *testing.T) {
+	e := setup(t)
+	cl, _, p, sv := e.fixtures()
+	e.openCash()
+	id := e.order(cl, product(p, 2), M{"type": "servico", "refId": sv, "quantity": 1})
+	e.toReady(id)
+	e.do("PATCH", "/work-orders/"+id+"/status", M{"status": "entregue", "paymentMethod": "pix"}, 200)
+
+	charts := e.do("GET", "/dashboard/charts", nil, 200)
+	months := charts["months"].([]any)
+	if len(months) != 6 {
+		t.Fatalf("meses = %v", months)
+	}
+	summary := e.do("GET", "/dashboard/summary", nil, 200)
+	current := months[5].(M)
+	if current["revenueCents"] != summary["revenueMonthCents"] || current["expensesCents"] != summary["expensesMonthCents"] {
+		t.Errorf("gráfico = %v, cartões = %v", current, summary)
+	}
+	if mix := charts["deliveredMix"].(M); mix["partsCents"] != 200.0 || mix["servicesCents"] != 5000.0 {
+		t.Errorf("peças e serviços = %v", mix)
+	}
+
+	e.admin.company("Oficina B", "b@example.com")
+	other := login(t, e.url, "b@example.com").do("GET", "/dashboard/charts", nil, 200)
+	if mix := other["deliveredMix"].(M); mix["partsCents"] != 0.0 || mix["servicesCents"] != 0.0 {
+		t.Errorf("outra empresa vê %v", mix)
+	}
+	for _, m := range other["months"].([]any) {
+		if m.(M)["revenueCents"] != 0.0 {
+			t.Errorf("outra empresa vê %v", m)
+		}
+	}
+}

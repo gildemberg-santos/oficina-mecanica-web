@@ -22,6 +22,7 @@ type Dashboard struct {
 	RevenueWeekCents         domain.MoneyCents `json:"revenueWeekCents"`
 	RevenueMonthCents        domain.MoneyCents `json:"revenueMonthCents"`
 	ExpensesMonthCents       domain.MoneyCents `json:"expensesMonthCents"`
+	ResultMonthCents         domain.MoneyCents `json:"resultMonthCents"`
 	AverageTicketCents       domain.MoneyCents `json:"averageTicketCents"`
 	ReceivableCents          domain.MoneyCents `json:"receivableCents"`
 	OverdueCents             domain.MoneyCents `json:"overdueCents"`
@@ -121,6 +122,8 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 			d.RevenueMonthCents += m.AmountCents
 		}
 	}
+
+	d.ResultMonthCents = d.RevenueMonthCents - d.ExpensesMonthCents
 
 	receivables, _, err := s.ListReceivables(ctx, ReceivableFilter{Status: receivablePending}, domain.Page{})
 	if err != nil {

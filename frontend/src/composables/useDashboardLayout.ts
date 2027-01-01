@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue'
-import type { Layout } from '@/features/dashboardCards'
+import { HIDDEN_BY_DEFAULT, type Layout } from '@/features/dashboardCards'
 
 const KEY = 'om_dashboard_layout'
 
@@ -10,7 +10,7 @@ function stored(): Layout {
   } catch {
     // sem configuração salva
   }
-  return { order: [], hidden: [] }
+  return { order: [], hidden: [...HIDDEN_BY_DEFAULT] }
 }
 
 /** Preferência por navegador, como no app, que guardava no próprio aparelho. */

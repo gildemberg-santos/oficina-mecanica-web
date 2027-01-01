@@ -182,6 +182,20 @@ func (c Collection[T]) DeleteMany(ctx context.Context, filter Filter) error {
 	return translate(err)
 }
 
+// Aggregate roda as etapas somente sobre os documentos do filtro (nas coleções de empresa,
+// sempre os da empresa do contexto) e grava o resultado em out.
+func (c Collection[T]) Aggregate(ctx context.Context, filter Filter, stages []Filter, out any) error {
+	filter, err := c.filter(ctx, filter)
+	if err != nil {
+		return err
+	}
+	cur, err := c.col.Aggregate(ctx, append([]Filter{{"$match": filter}}, stages...))
+	if err != nil {
+		return translate(err)
+	}
+	return translate(cur.All(ctx, out))
+}
+
 // translate converte erros do driver em erros de domínio, preservando os demais
 // (inclusive os rótulos que o driver usa para repetir transações).
 func translate(err error) error {

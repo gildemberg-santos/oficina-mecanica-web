@@ -11,6 +11,7 @@ const summary = {
   ...Object.fromEntries(CARDS.map((c) => [c.key, 0])),
   today: '2026-06-10',
   openWorkOrders: 3,
+  revenueMonthCents: 1100,
   receivableCents: 1000,
   overdueCents: 100,
 } as unknown as Dashboard
@@ -24,6 +25,13 @@ const charts: DashboardCharts = {
     after30DaysCents: 400,
     totalCents: 1000,
   },
+  months: ['01', '02', '03', '04', '05', '06'].map((m) => ({
+    month: `2026-${m}`,
+    revenueCents: m === '06' ? 1100 : 0,
+    expensesCents: 0,
+  })),
+  previousPeriod: { from: '2026-05-01', to: '2026-05-10', revenueCents: 1000 },
+  deliveredMix: { partsCents: 300, servicesCents: 100 },
 }
 
 async function render(role: Account['role']) {
@@ -64,6 +72,41 @@ describe('gráficos do dashboard', () => {
     const w = await render('owner')
     expect(w.text()).toContain('Não foi possível carregar o gráfico')
     expect(cardTitles(w)).toEqual(expect.arrayContaining(['A receber', 'Em atraso']))
+  })
+
+  it('compara o faturamento e mostra os gráficos financeiros só ao dono', async () => {
+    const spy = vi.spyOn(dashboardApi, 'charts').mockResolvedValue(charts)
+    const owner = await render('owner')
+    expect(owner.text()).toContain('↑ 10% sobre 1 a 10 de maio')
+    expect(owner.text()).toContain('Peças')
+    expect(owner.text()).toContain('75%')
+    expect(cardTitles(owner)).toContain('Resultado no mês')
+    owner.unmount()
+
+    spy.mockClear()
+    const operator = await render('operator')
+    expect(operator.text()).not.toContain('Faturamento e despesas por mês')
+    expect(operator.text()).not.toContain('10% sobre')
+    expect(cardTitles(operator)).not.toContain('Resultado no mês')
+  })
+
+  it('não mostra percentual sem base de comparação', async () => {
+    const previousPeriod = { ...charts.previousPeriod, revenueCents: 0 }
+    vi.spyOn(dashboardApi, 'charts').mockResolvedValue({ ...charts, previousPeriod })
+    const w = await render('owner')
+    expect(w.text()).not.toContain('% sobre')
+  })
+
+  it('esconde por padrão as canceladas e os totais, só para quem não personalizou', async () => {
+    vi.spyOn(dashboardApi, 'charts').mockResolvedValue(charts)
+    const fresh = await render('owner')
+    expect(cardTitles(fresh)).not.toContain('Total clientes')
+    expect(cardTitles(fresh)).not.toContain('Canceladas')
+    fresh.unmount()
+
+    localStorage.setItem('om_dashboard_layout', JSON.stringify({ order: [], hidden: [] }))
+    const saved = await render('owner')
+    expect(cardTitles(saved)).toEqual(expect.arrayContaining(['Total clientes', 'Canceladas']))
   })
 
   it('respeita a personalização salva e devolve os cartões do gráfico escondido', async () => {

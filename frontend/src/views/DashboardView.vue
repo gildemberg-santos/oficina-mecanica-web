@@ -2,11 +2,21 @@
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import BarList from '@/components/BarList.vue'
+import ChartState from '@/components/ChartState.vue'
+import ColumnChart from '@/components/ColumnChart.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { useDashboardLayout } from '@/composables/useDashboardLayout'
 import { type Card, cardValue, moveCard, orderedCards, SECTION_LABEL, type Section } from '@/features/dashboardCards'
-import { CHARTS, type ChartKey, receivableBars, workshopBars } from '@/features/dashboardCharts'
+import {
+  CHARTS,
+  type ChartKey,
+  mixParts,
+  monthColumns,
+  receivableBars,
+  revenueChange,
+  workshopBars,
+} from '@/features/dashboardCharts'
 import { useAuthStore } from '@/stores/auth'
 import { useDashboardStore } from '@/stores/useDashboardStore'
 import { formatMoney } from '@/utils/format'
@@ -16,7 +26,7 @@ const auth = useAuthStore()
 const layout = useDashboardLayout()
 const configuring = ref(false)
 const sections = Object.keys(SECTION_LABEL) as Section[]
-const cards = computed(() => orderedCards(layout.value))
+const cards = computed(() => orderedCards(layout.value).filter((c) => auth.isOwner || !c.ownerOnly))
 const charts = computed(() => CHARTS.filter((c) => auth.isOwner || !c.ownerOnly))
 const shown = (key: ChartKey) => charts.value.some((c) => c.key === key) && !layout.value.hidden.includes(key)
 // Se o gráfico de dinheiro falhar, os cartões que ele substituiria continuam na tela.
@@ -31,6 +41,16 @@ const visible = (section: Section) =>
   )
 const workshop = computed(() => workshopBars(store.summary!))
 const inWorkshop = computed(() => workshop.value.reduce((sum, b) => sum + b.value, 0))
+
+const series = [
+  { label: 'Faturamento', color: 'var(--link)' },
+  { label: 'Despesas', color: 'var(--color-warning)' },
+]
+const change = computed(() =>
+  auth.isOwner && store.charts ? revenueChange(store.summary!.revenueMonthCents, store.charts) : null,
+)
+const mix = computed(() => (store.charts ? mixParts(store.charts) : []))
+const hasMonths = computed(() => store.charts?.months.some((m) => m.revenueCents || m.expensesCents))
 
 function toggle(key: string) {
   const hidden = layout.value.hidden
@@ -51,28 +71,6 @@ onMounted(() => {
     <p v-if="store.error" class="link-danger" role="alert">{{ store.error }}</p>
     <p v-else-if="!store.summary" class="muted">Carregando...</p>
     <template v-else>
-      <div v-if="shown('chartWorkshop') || shown('chartReceivables')" class="mb-6 grid gap-3 lg:grid-cols-2">
-        <section v-if="shown('chartWorkshop')" class="card min-w-0" aria-labelledby="chart-workshop">
-          <h3 id="chart-workshop" class="mb-3 font-semibold">Ordens de serviço no pátio</h3>
-          <BarList v-if="inWorkshop" :items="workshop" />
-          <p v-else class="muted text-sm">Nenhuma OS no pátio.</p>
-        </section>
-        <section v-if="shown('chartReceivables')" class="card min-w-0" aria-labelledby="chart-receivables">
-          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 id="chart-receivables" class="font-semibold">A receber por vencimento</h3>
-            <RouterLink v-if="store.charts" to="/receivables" class="link">
-              Total: {{ formatMoney(store.charts.receivablesByDue.totalCents) }}
-            </RouterLink>
-          </div>
-          <div v-if="store.chartsError" role="alert">
-            <p class="link-danger">Não foi possível carregar o gráfico. {{ store.chartsError }}</p>
-            <button type="button" class="btn mt-2" @click="store.loadCharts">Tentar de novo</button>
-          </div>
-          <p v-else-if="!store.charts" class="muted text-sm" role="status">Carregando...</p>
-          <BarList v-else-if="store.charts.receivablesByDue.totalCents" :items="receivableBars(store.charts)" />
-          <p v-else class="muted text-sm">Nada a receber.</p>
-        </section>
-      </div>
       <section v-for="section in sections" :key="section" class="mb-6">
         <h3 v-if="visible(section).length" class="mb-3 font-semibold">{{ SECTION_LABEL[section] }}</h3>
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -93,9 +91,64 @@ onMounted(() => {
             >
               {{ cardValue(c, store.summary) }}
             </div>
+            <div
+              v-if="c.key === 'revenueMonthCents' && change"
+              class="text-xs font-medium"
+              :class="{ muted: !change.percent }"
+              :style="
+                change.percent ? { color: change.percent > 0 ? 'var(--color-success)' : 'var(--color-danger)' } : {}
+              "
+            >
+              {{ change.text }}
+            </div>
           </RouterLink>
         </div>
       </section>
+      <div v-if="charts.some((c) => shown(c.key))" class="mb-6 grid gap-3 lg:grid-cols-2">
+        <section v-if="shown('chartWorkshop')" class="card min-w-0" aria-labelledby="chart-workshop">
+          <h3 id="chart-workshop" class="mb-3 font-semibold">Ordens de serviço no pátio</h3>
+          <BarList v-if="inWorkshop" :items="workshop" />
+          <p v-else class="muted text-sm">Nenhuma OS no pátio.</p>
+        </section>
+        <section v-if="shown('chartReceivables')" class="card min-w-0" aria-labelledby="chart-receivables">
+          <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
+            <h3 id="chart-receivables" class="font-semibold">A receber por vencimento</h3>
+            <RouterLink v-if="store.charts" to="/receivables" class="link">
+              Total: {{ formatMoney(store.charts.receivablesByDue.totalCents) }}
+            </RouterLink>
+          </div>
+          <ChartState v-if="!store.charts" />
+          <BarList v-else-if="store.charts.receivablesByDue.totalCents" :items="receivableBars(store.charts)" />
+          <p v-else class="muted text-sm">Nada a receber.</p>
+        </section>
+        <section v-if="shown('chartMonths')" class="card min-w-0" aria-labelledby="chart-months">
+          <h3 id="chart-months" class="mb-3 font-semibold">Faturamento e despesas por mês</h3>
+          <ChartState v-if="!store.charts" />
+          <ColumnChart v-else-if="hasMonths" :series="series" :items="monthColumns(store.charts)" />
+          <p v-else class="muted text-sm">Nenhum movimento nos últimos 6 meses.</p>
+        </section>
+        <section v-if="shown('chartMix')" class="card min-w-0" aria-labelledby="chart-mix">
+          <h3 id="chart-mix" class="mb-3 font-semibold">Peças e serviços nas OS entregues no mês</h3>
+          <ChartState v-if="!store.charts" />
+          <template v-else-if="mix.some((p) => p.value)">
+            <div aria-hidden="true" class="mb-3 flex h-3 gap-0.5 overflow-hidden rounded-md">
+              <span v-for="p in mix" :key="p.label" :style="{ flex: `${p.value} 1 0`, background: p.color }" />
+            </div>
+            <ul class="space-y-1 text-sm">
+              <li v-for="p in mix" :key="p.label" class="flex items-center gap-2">
+                <span aria-hidden="true" class="size-2.5 rounded-sm" :style="{ background: p.color }" />
+                <span class="flex-1">{{ p.label }}</span>
+                <strong class="tabular-nums">{{ formatMoney(p.value) }}</strong>
+                <span class="muted w-10 text-right tabular-nums">{{ p.percent }}%</span>
+              </li>
+            </ul>
+            <p class="muted mt-3 text-sm">
+              Inclui o que ainda está parcelado, por isso difere do faturamento, que conta só o que entrou no caixa.
+            </p>
+          </template>
+          <p v-else class="muted text-sm">Nenhuma OS entregue no mês.</p>
+        </section>
+      </div>
     </template>
     <ModalDialog v-if="configuring" title="Personalizar dashboard" @close="configuring = false">
       <label v-for="c in charts" :key="c.key" class="flex min-h-11 items-center gap-2 py-1 text-sm md:min-h-10">
