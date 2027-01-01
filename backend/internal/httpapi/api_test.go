@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/oficina-mecanica/web/internal/config"
+	"github.com/oficina-mecanica/web/internal/domain"
 	"github.com/oficina-mecanica/web/internal/httpapi"
 	"github.com/oficina-mecanica/web/internal/platform/ids"
 	"github.com/oficina-mecanica/web/internal/repository"
@@ -493,6 +494,59 @@ func TestDashboard(t *testing.T) {
 		if d[key] != want {
 			t.Errorf("%s = %v, want %v", key, d[key], want)
 		}
+	}
+}
+
+// A data de referência é o relógio real: as datas antigas são gravadas direto no banco.
+func TestDashboardMonthOrders(t *testing.T) {
+	e := setup(t)
+	cl, _, p, _ := e.fixtures()
+	e.openCash()
+	company, err := e.store.Companies.FindOne(context.Background(), repository.Filter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := domain.WithActor(context.Background(), domain.Actor{CompanyID: company.ID})
+	old := time.Now().AddDate(0, -3, 0)
+	set := func(id string, fields repository.Filter) {
+		t.Helper()
+		if err := e.store.Orders.Update(ctx, repository.Filter{"_id": id}, fields); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cancel := func() string {
+		id := e.order(cl, product(p, 1))
+		e.do("PATCH", "/work-orders/"+id+"/status", M{"status": "cancelado"}, 200)
+		return id
+	}
+
+	set(cancel(), repository.Filter{"createdAt": old, "closedAt": old})
+	cancel() // criada e cancelada hoje
+	// Aberta há meses e cancelada agora: conta no mês.
+	set(cancel(), repository.Filter{"createdAt": old})
+	e.do("DELETE", "/work-orders/"+cancel(), nil, 204)
+
+	delivered := e.order(cl, product(p, 1))
+	e.toReady(delivered)
+	e.do("PATCH", "/work-orders/"+delivered+"/status", M{"status": "entregue"}, 200)
+	set(delivered, repository.Filter{"createdAt": old, "closedAt": old})
+
+	set(e.order(cl, product(p, 1)), repository.Filter{"createdAt": old})
+	ready := e.order(cl, product(p, 1))
+	e.toReady(ready)
+	set(ready, repository.Filter{"createdAt": old})
+
+	d := e.do("GET", "/dashboard/summary", nil, 200)
+	for key, want := range map[string]float64{"cancelledWorkOrders": 2, "openWorkOrders": 1, "readyWorkOrders": 1,
+		"staleWorkOrders": 1, "deliveredTodayWorkOrders": 0, "averageTicketCents": 0, "clientsToday": 1} {
+		if d[key] != want {
+			t.Errorf("%s = %v, want %v", key, d[key], want)
+		}
+	}
+	now := time.Now().In(service.Location)
+	from := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, service.Location).Format(time.DateOnly)
+	if got := len(e.list("/work-orders?status=cancelado&from=" + from)); got != 2 {
+		t.Errorf("lista de canceladas do mês = %d, want 2", got)
 	}
 }
 

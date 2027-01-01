@@ -87,7 +87,7 @@ diferenciar acentos. Em `products`, procura em descrição, SKU e código.
 ## Ordens de serviço
 
 - `GET /work-orders` — status, type, clientName, plate, from, to (AAAA-MM-DD; fechamento quando
-  `status=entregue`, abertura nos demais), stale
+  `status=entregue` ou `status=cancelado`, abertura nos demais), stale
 - `POST /work-orders`, `PUT /work-orders/{id}` —
   `{clientId, vehicleId, type, mileage, notes, validUntil?, items:[{type, refId, quantity, unitPriceCents?}]}`.
   Cria sempre como `aberto`. OS finalizada não é editável.
@@ -182,6 +182,7 @@ As escritas devolvem a empresa. `company.logoId` muda a cada envio e fica vazio 
 
 - `GET /dashboard/summary` — faturamento e despesas ignoram as categorias Aporte e Retirada;
   `pendingBudgets` conta os orçamentos pendentes, que não entram em `openWorkOrders`;
+  `cancelledWorkOrders` conta só as canceladas no mês atual, pela data de fechamento;
   `resultMonthCents` é o faturamento menos as despesas do mês
 - `GET /dashboard/charts` (owner) — dados dos gráficos do painel: `{today, receivablesByDue, months, previousPeriod, deliveredMix}`.
   `receivablesByDue` soma o saldo das parcelas em aberto por vencimento, no fuso da operação:

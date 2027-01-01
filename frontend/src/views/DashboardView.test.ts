@@ -101,12 +101,12 @@ describe('gráficos do dashboard', () => {
     vi.spyOn(dashboardApi, 'charts').mockResolvedValue(charts)
     const fresh = await render('owner')
     expect(cardTitles(fresh)).not.toContain('Total clientes')
-    expect(cardTitles(fresh)).not.toContain('Canceladas')
+    expect(cardTitles(fresh)).not.toContain('Canceladas no mês')
     fresh.unmount()
 
     localStorage.setItem('om_dashboard_layout', JSON.stringify({ order: [], hidden: [] }))
     const saved = await render('owner')
-    expect(cardTitles(saved)).toEqual(expect.arrayContaining(['Total clientes', 'Canceladas']))
+    expect(cardTitles(saved)).toEqual(expect.arrayContaining(['Total clientes', 'Canceladas no mês']))
   })
 
   it('respeita a personalização salva e devolve os cartões do gráfico escondido', async () => {

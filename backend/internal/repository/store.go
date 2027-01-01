@@ -441,6 +441,9 @@ func (s *Store) EnsureIndexes(ctx context.Context) error {
 			{Keys: keys("number"), Options: unique()},
 			{Keys: keys("clientId")},
 			{Keys: keys("status", "createdAt")},
+			// Dashboard: fechadas no mês e criadas hoje.
+			{Keys: keys("closedAt")},
+			{Keys: keys("createdAt")},
 			// Sem a empresa: é o token que a identifica.
 			{Keys: bson.D{{Key: "approvalLink.tokenHashes", Value: 1}}, Options: options.Index().SetSparse(true)},
 		},

@@ -75,9 +75,9 @@ func (s *Service) ListWorkOrders(ctx context.Context, f WorkOrderFilter, page do
 	if f.Type != "" {
 		filter["type"] = f.Type
 	}
-	// "Entregues hoje" filtra pelo fechamento; os demais, pela abertura.
+	// Entregues e canceladas filtram pelo fechamento; os demais, pela abertura.
 	dateField := "createdAt"
-	if f.Status == domain.StatusDelivered {
+	if domain.IsFinal(f.Status) {
 		dateField = "closedAt"
 	}
 	for _, bound := range []struct {
