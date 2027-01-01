@@ -49,7 +49,7 @@ function submit() {
 </script>
 
 <template>
-  <ModalDialog title="Entregar veículo" @close="emit('close')">
+  <ModalDialog title="Entregar veículo" help="os.delivery" @close="emit('close')">
     <form class="space-y-3 text-sm" novalidate @submit.prevent="submit">
       <p>
         Saldo da OS: <strong class="text-lg">{{ formatMoney(balance) }}</strong>

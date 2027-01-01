@@ -3,6 +3,8 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AppIcon from './AppIcon.vue'
+import HelpPopover from './HelpPopover.vue'
+import ScreenHelp from './ScreenHelp.vue'
 import NextCoreCredit from './NextCoreCredit.vue'
 import type { IconName } from './icons'
 
@@ -103,7 +105,8 @@ async function leaveCompany() {
       <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white">
         <AppIcon name="wrench" />
       </span>
-      <span class="truncate font-bold">{{ brand }}</span>
+      <span class="min-w-0 flex-1 truncate font-bold">{{ brand }}</span>
+      <ScreenHelp class="screen-help-compact shrink-0" />
     </header>
 
     <div v-if="menuOpen" class="no-print fixed inset-0 z-30 bg-black/50 lg:hidden" @click="closeMenu" />
@@ -122,6 +125,7 @@ async function leaveCompany() {
           <AppIcon name="wrench" />
         </span>
         <h1 class="min-w-0 flex-1 break-words font-bold leading-tight">{{ brand }}</h1>
+        <HelpPopover topic="shell.menu" />
         <button
           type="button"
           class="muted -mr-2 flex h-11 w-11 items-center justify-center lg:hidden"
@@ -147,6 +151,7 @@ async function leaveCompany() {
           </RouterLink>
         </div>
       </nav>
+      <ScreenHelp class="hidden px-3 pt-2 lg:block" />
       <div
         class="flex flex-wrap items-center gap-x-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm"
         style="border-color: var(--color-border)"
@@ -176,6 +181,7 @@ async function leaveCompany() {
             fica registrado na auditoria da empresa.
           </p>
           <button type="button" class="btn" :disabled="leaving" @click="leaveCompany">Voltar para Empresas</button>
+          <HelpPopover topic="shell.impersonation" />
         </div>
         <RouterView :key="route.path" />
       </div>

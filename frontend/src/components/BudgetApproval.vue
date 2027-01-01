@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from './HelpPopover.vue'
 import { computed, ref } from 'vue'
 import type { WorkOrder } from '@/types/models'
 import { formatMoney } from '@/utils/format'
@@ -13,7 +14,10 @@ const total = computed(() => picked.value.reduce((sum, index) => sum + props.ord
 
 <template>
   <section class="card space-y-3 text-sm" aria-labelledby="budget-title">
-    <h3 id="budget-title" class="font-semibold">Resposta do cliente</h3>
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="budget-title" class="font-semibold">Resposta do cliente</h3>
+      <HelpPopover topic="os.budget" />
+    </div>
     <p v-if="order.expired" class="link-danger" role="alert">
       Orçamento vencido. Edite e atualize a validade para poder aprovar.
     </p>

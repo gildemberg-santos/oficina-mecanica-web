@@ -25,7 +25,13 @@ const fields = computed<Field[]>(() => [
       ...all.items.filter((g) => !g.parentId).map((g) => ({ value: g.id, label: `${g.name} (${g.code})` })),
     ],
   },
-  { key: 'prefix', label: 'Sigla', required: true, hint: 'De 2 a 5 letras ou números, como FIL.' },
+  {
+    key: 'prefix',
+    label: 'Sigla',
+    required: true,
+    help: 'groups.prefix',
+    hint: 'De 2 a 5 letras ou números, como FIL.',
+  },
 ])
 const columns = [
   { label: 'Código', value: (g: ProductGroup) => g.code },
@@ -40,6 +46,7 @@ const toForm = (g?: ProductGroup) => ({ name: g?.name ?? '', parentId: g?.parent
     title="Grupos de produtos"
     singular="grupo"
     :store="store"
+    :help="{ page: 'groups.page', list: 'groups.list' }"
     :columns="columns"
     :fields="fields"
     :schema="productGroupSchema"

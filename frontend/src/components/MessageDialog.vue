@@ -8,7 +8,7 @@ const emit = defineEmits<{ send: []; close: [] }>()
 </script>
 
 <template>
-  <ModalDialog title="Mensagem para o cliente" @close="emit('close')">
+  <ModalDialog title="Mensagem para o cliente" help="os.message" @close="emit('close')">
     <div class="space-y-3 text-sm">
       <p><strong>Para:</strong> +{{ preview.to }}</p>
       <p class="card whitespace-pre-line break-words" data-testid="message-text">{{ preview.text }}</p>

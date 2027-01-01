@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from './HelpPopover.vue'
 import { computed } from 'vue'
 import { useAction } from '@/composables/useAction'
 import type { ApprovalLink } from '@/types/models'
@@ -28,7 +29,10 @@ const copy = () =>
 
 <template>
   <section class="card space-y-3 text-sm" aria-labelledby="approval-link-title">
-    <h3 id="approval-link-title" class="font-semibold">Aprovação pelo cliente</h3>
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="approval-link-title" class="font-semibold">Aprovação pelo cliente</h3>
+      <HelpPopover topic="os.link" />
+    </div>
     <p class="muted">
       O cliente abre o link no celular, escolhe os itens e responde sem login. Quem tiver o link pode responder.
     </p>

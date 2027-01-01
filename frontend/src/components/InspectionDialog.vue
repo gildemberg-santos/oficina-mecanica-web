@@ -10,7 +10,7 @@ const form = reactive(toForm(props.inspection))
 </script>
 
 <template>
-  <ModalDialog title="Vistoria de entrada" @close="emit('close')">
+  <ModalDialog title="Vistoria de entrada" help="os.inspection.form" @close="emit('close')">
     <form class="space-y-4 text-sm" @submit.prevent="emit('save', fromForm(form))">
       <label class="block"
         >Combustível

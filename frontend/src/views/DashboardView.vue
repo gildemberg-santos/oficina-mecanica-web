@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import BarList from '@/components/BarList.vue'
@@ -66,13 +67,17 @@ onMounted(() => {
 <template>
   <div>
     <PageHeader title="Dashboard">
+      <HelpPopover class="self-center" topic="dash.customize" />
       <button type="button" class="btn" @click="configuring = true"><AppIcon name="settings" />Personalizar</button>
     </PageHeader>
     <p v-if="store.error" class="link-danger" role="alert">{{ store.error }}</p>
     <p v-else-if="!store.summary" class="muted">Carregando...</p>
     <template v-else>
       <section v-for="section in sections" :key="section" class="mb-6">
-        <h3 v-if="visible(section).length" class="mb-3 font-semibold">{{ SECTION_LABEL[section] }}</h3>
+        <div v-if="visible(section).length" class="mb-3 flex items-center gap-1">
+          <h3 class="font-semibold">{{ SECTION_LABEL[section] }}</h3>
+          <HelpPopover :topic="`dash.${section}`" />
+        </div>
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <RouterLink
             v-for="c in visible(section)"
@@ -106,13 +111,19 @@ onMounted(() => {
       </section>
       <div v-if="charts.some((c) => shown(c.key))" class="mb-6 grid gap-3 lg:grid-cols-2">
         <section v-if="shown('chartWorkshop')" class="card min-w-0" aria-labelledby="chart-workshop">
-          <h3 id="chart-workshop" class="mb-3 font-semibold">Ordens de serviço no pátio</h3>
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 id="chart-workshop" class="font-semibold">Ordens de serviço no pátio</h3>
+            <HelpPopover topic="dash.workshop" />
+          </div>
           <BarList v-if="inWorkshop" :items="workshop" />
           <p v-else class="muted text-sm">Nenhuma OS no pátio.</p>
         </section>
         <section v-if="shown('chartReceivables')" class="card min-w-0" aria-labelledby="chart-receivables">
           <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-            <h3 id="chart-receivables" class="font-semibold">A receber por vencimento</h3>
+            <div class="flex items-center gap-1">
+              <h3 id="chart-receivables" class="font-semibold">A receber por vencimento</h3>
+              <HelpPopover topic="dash.receivables" />
+            </div>
             <RouterLink v-if="store.charts" to="/receivables" class="link">
               Total: {{ formatMoney(store.charts.receivablesByDue.totalCents) }}
             </RouterLink>
@@ -122,13 +133,19 @@ onMounted(() => {
           <p v-else class="muted text-sm">Nada a receber.</p>
         </section>
         <section v-if="shown('chartMonths')" class="card min-w-0" aria-labelledby="chart-months">
-          <h3 id="chart-months" class="mb-3 font-semibold">Faturamento e despesas por mês</h3>
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 id="chart-months" class="font-semibold">Faturamento e despesas por mês</h3>
+            <HelpPopover topic="dash.months" />
+          </div>
           <ChartState v-if="!store.charts" />
           <ColumnChart v-else-if="hasMonths" :series="series" :items="monthColumns(store.charts)" />
           <p v-else class="muted text-sm">Nenhum movimento nos últimos 6 meses.</p>
         </section>
         <section v-if="shown('chartMix')" class="card min-w-0" aria-labelledby="chart-mix">
-          <h3 id="chart-mix" class="mb-3 font-semibold">Peças e serviços nas OS entregues no mês</h3>
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 id="chart-mix" class="font-semibold">Peças e serviços nas OS entregues no mês</h3>
+            <HelpPopover topic="dash.mix" />
+          </div>
           <ChartState v-if="!store.charts" />
           <template v-else-if="mix.some((p) => p.value)">
             <div aria-hidden="true" class="mb-3 flex h-3 gap-0.5 overflow-hidden rounded-md">
@@ -150,7 +167,7 @@ onMounted(() => {
         </section>
       </div>
     </template>
-    <ModalDialog v-if="configuring" title="Personalizar dashboard" @close="configuring = false">
+    <ModalDialog v-if="configuring" title="Personalizar dashboard" help="dash.customize" @close="configuring = false">
       <label v-for="c in charts" :key="c.key" class="flex min-h-11 items-center gap-2 py-1 text-sm md:min-h-10">
         <input type="checkbox" :checked="!layout.hidden.includes(c.key)" @change="toggle(c.key)" />
         {{ c.label }} <span class="muted">· Gráfico</span>

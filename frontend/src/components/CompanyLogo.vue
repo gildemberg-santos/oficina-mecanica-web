@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from './HelpPopover.vue'
 import { ref } from 'vue'
 import { useAction } from '@/composables/useAction'
 import { useAuthStore } from '@/stores/auth'
@@ -17,7 +18,11 @@ async function send() {
   if (input.value) input.value.value = ''
 }
 async function remove() {
-  const ok = await ui.confirm({ title: 'Remover logo', message: 'A impressão da OS voltará a sair sem logo.' })
+  const ok = await ui.confirm({
+    title: 'Remover logo',
+    message: 'A impressão da OS voltará a sair sem logo.',
+    help: 'settings.logo',
+  })
   if (ok) await run(auth.removeLogo, 'Logo removida')
 }
 </script>
@@ -25,7 +30,10 @@ async function remove() {
 <template>
   <div class="card flex flex-wrap items-center justify-between gap-3 text-sm">
     <div>
-      <h3 class="font-semibold">Logo da empresa</h3>
+      <div class="flex items-center gap-1">
+        <h3 class="font-semibold">Logo da empresa</h3>
+        <HelpPopover topic="settings.logo" />
+      </div>
       <!-- Fundo branco: é como a logo sai no papel, mesmo no modo escuro. -->
       <img
         v-if="auth.logoUrl"

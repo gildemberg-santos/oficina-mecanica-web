@@ -11,7 +11,7 @@ const fields: Field[] = [
   { key: 'document', label: 'CPF/CNPJ' },
   { key: 'email', label: 'E-mail', type: 'email' },
   { key: 'phone', label: 'Telefone', type: 'tel' },
-  { key: 'whatsapp', label: 'WhatsApp', type: 'tel' },
+  { key: 'whatsapp', label: 'WhatsApp', type: 'tel', help: 'clients.whatsapp' },
   { key: 'address', label: 'Endereço', type: 'textarea', wide: true },
 ]
 const columns = [
@@ -34,6 +34,7 @@ const toForm = (c?: Client) => ({
     title="Clientes"
     singular="cliente"
     :store="store"
+    :help="{ page: 'clients.page', list: 'clients.list' }"
     :columns="columns"
     :fields="fields"
     :schema="clientSchema"

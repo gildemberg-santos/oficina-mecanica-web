@@ -19,6 +19,7 @@
   ([ADR 0011](adr/0011-vistoria-de-entrada.md)).
 - Aprovação online do orçamento pelo cliente, total ou por item, por link
   ([ADR 0012](adr/0012-aprovacao-online.md)).
+- Ajuda em cada tela: botão "?" junto ao que precisa de explicação e "Como usar esta tela".
 - Build, lint, testes unitários, ponta a ponta, Docker Compose e CI.
 
 ## Pendente

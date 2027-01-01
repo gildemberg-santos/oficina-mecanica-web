@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
@@ -55,7 +56,11 @@ async function deliver(settlement: SettlementInput) {
 const approve = (approvedItems: number[], note: string) =>
   run(() => store.approve(id, { approvedItems, note, updatedAt: order.value!.updatedAt }), 'Orçamento aprovado')
 async function refuse(note: string) {
-  const ok = await ui.confirm({ title: 'Recusar orçamento', message: 'O orçamento será encerrado como cancelado.' })
+  const ok = await ui.confirm({
+    title: 'Recusar orçamento',
+    message: 'O orçamento será encerrado como cancelado.',
+    help: 'os.budget',
+  })
   if (ok) await run(() => store.refuse(id, note), 'Orçamento recusado')
 }
 // A mensagem que dá para enviar agora; o servidor confere de novo.
@@ -82,6 +87,7 @@ const createLink = () =>
 async function revokeLink() {
   const ok = await ui.confirm({
     title: 'Cancelar link',
+    help: 'os.link',
     message: 'Os links já enviados ao cliente deixam de abrir o orçamento.',
   })
   if (ok && (await run(() => store.revokeApprovalLink(id), 'Link cancelado'))) approvalUrl.value = ''
@@ -98,11 +104,12 @@ async function cancel() {
   const message = paid
     ? `O cliente já pagou ${formatMoney(paid)}. O valor fica no caixa; use "Devolver" se for devolvê-lo.`
     : 'Tem certeza que deseja cancelar esta ordem de serviço?'
-  if (await ui.confirm({ title: 'Cancelar OS', message })) await change('cancelado')
+  if (await ui.confirm({ title: 'Cancelar OS', message, help: 'os.cancel' })) await change('cancelado')
 }
 async function remove() {
   const ok = await ui.confirm({
     title: 'Excluir OS',
+    help: 'os.cancel',
     message: 'A OS sai das listagens. Lançamentos já feitos no caixa são mantidos.',
   })
   if (ok && (await run(() => store.remove(id), 'OS excluída'))) await router.push('/work-orders')
@@ -143,7 +150,10 @@ async function print() {
         <p class="muted text-sm print:hidden">{{ TYPE_LABEL[order.type] }}</p>
         <p class="muted hidden text-xs print:block">{{ STATUS_LABEL[order.status] }}</p>
       </div>
-      <StatusBadge class="no-print" :status="order.status" />
+      <div class="no-print flex items-center gap-1">
+        <StatusBadge :status="order.status" />
+        <HelpPopover topic="os.status" />
+      </div>
     </header>
 
     <div class="no-print grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
@@ -165,6 +175,7 @@ async function print() {
         <AppIcon name="message" />{{ messageKind === 'orcamento' ? 'Enviar por WhatsApp' : 'Avisar por WhatsApp' }}
       </button>
       <button type="button" class="btn" @click="print"><AppIcon name="print" />Imprimir</button>
+      <HelpPopover class="self-center" topic="os.actions" label="O que fazem" />
     </div>
 
     <!--
@@ -174,6 +185,9 @@ async function print() {
     <div class="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start print:gap-3">
       <div class="contents xl:block xl:space-y-4">
         <div class="card order-2 overflow-x-auto !p-0 print:overflow-visible print:border-0">
+          <div class="no-print flex justify-end px-2 pt-2">
+            <HelpPopover topic="os.items" label="Itens e total" />
+          </div>
           <table class="table print-items">
             <thead>
               <tr>
@@ -241,6 +255,9 @@ async function print() {
         <div
           class="card order-1 space-y-1.5 text-sm print:space-y-0 print:columns-2 print:border-0 print:p-0 print:text-xs"
         >
+          <div class="no-print flex justify-end">
+            <HelpPopover topic="os.info" label="Dados da OS" />
+          </div>
           <p><strong>Cliente:</strong> {{ order.clientName || 'Cliente não encontrado' }}</p>
           <p>
             <strong>Veículo:</strong>
@@ -282,6 +299,11 @@ async function print() {
         Cancelar OS
       </button>
       <button v-if="auth.isOwner" type="button" class="btn btn-danger" @click="remove">Excluir</button>
+      <HelpPopover
+        v-if="auth.isOwner || (!isFinal(order.status) && !pendingBudget)"
+        class="self-center"
+        topic="os.cancel"
+      />
     </div>
     <p class="muted hidden text-center text-xs print:block">Desenvolvido por NextCore · nextcore.dev.br</p>
   </article>

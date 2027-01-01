@@ -1,11 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import type { TopicKey } from '@/help/topics'
 
 export interface Confirmation {
   title: string
   message: string
   /** Quando definido, o usuário precisa digitar este texto para confirmar. */
   phrase?: string
+  help?: TopicKey
 }
 
 export const useUiStore = defineStore('ui', () => {

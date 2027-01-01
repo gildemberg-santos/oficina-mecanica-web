@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import DataState from '@/components/DataState.vue'
@@ -41,7 +42,7 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
 
 <template>
   <div>
-    <PageHeader title="Contas a receber" />
+    <PageHeader title="Contas a receber" help="receivables.filters" />
     <div class="card mb-4 grid grid-cols-2 items-end gap-3 md:grid-cols-4">
       <label class="text-sm"
         >Situação
@@ -59,6 +60,9 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
           formatMoney(store.meta.balanceCents ?? 0)
         }}</strong>
       </p>
+    </div>
+    <div class="mb-2 flex justify-end">
+      <HelpPopover topic="receivables.list" label="Situações e botões" />
     </div>
     <DataState :loading="store.loading" :error="store.error" :empty="!store.items.length" emptyText="Nenhuma parcela.">
       <div class="card overflow-x-auto !p-0">
@@ -108,6 +112,7 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
       :initial="{ amountCents: centsToInput(receiving.balanceCents), paymentMethod: 'dinheiro' }"
       :submit="(v) => store.receive(receiving!.id, v as PaymentInput)"
       submitLabel="Receber"
+      help="os.payments.form"
       @close="receiving = null"
     />
     <FormModal
@@ -115,6 +120,7 @@ const reschedule = (value: unknown) => store.reschedule(moving.value!.id, (value
       title="Mudar vencimento"
       :fields="dueFields"
       :schema="dueDateSchema"
+      help="receivables.list"
       :initial="{ dueDate: moving.dueDate }"
       :submit="reschedule"
       @close="moving = null"
