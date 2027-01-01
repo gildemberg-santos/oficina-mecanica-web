@@ -318,6 +318,20 @@ export interface CashDetail {
     byMethod: MethodSummary[]
   }
 }
+export interface DashboardCharts {
+  today: string
+  receivablesByDue: {
+    overdueCents: number
+    next7DaysCents: number
+    days8To30Cents: number
+    after30DaysCents: number
+    totalCents: number
+  }
+  /** Os últimos 6 meses, do mais antigo ao atual. */
+  months: { month: string; revenueCents: number; expensesCents: number }[]
+  previousPeriod: { from: string; to: string; revenueCents: number }
+  deliveredMix: { partsCents: number; servicesCents: number }
+}
 export interface Dashboard {
   today: string
   openWorkOrders: number
@@ -332,6 +346,7 @@ export interface Dashboard {
   revenueWeekCents: number
   revenueMonthCents: number
   expensesMonthCents: number
+  resultMonthCents: number
   averageTicketCents: number
   receivableCents: number
   overdueCents: number
