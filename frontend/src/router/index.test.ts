@@ -32,3 +32,13 @@ describe('acesso por perfil', () => {
     expect(await visit(role, from)).toBe(to)
   })
 })
+
+it.each([
+  // Sem manifesto, o atalho guarda o próprio link do orçamento, e não o início do painel, que pede login.
+  ['/orcamento#abc', null],
+  ['/login', '/manifest.webmanifest'],
+])('em %s o manifesto é %s', async (path, href) => {
+  document.head.innerHTML = '<link rel="manifest" href="/manifest.webmanifest" />'
+  await visit(null, path)
+  expect(document.querySelector('link[rel="manifest"]')?.getAttribute('href')).toBe(href)
+})

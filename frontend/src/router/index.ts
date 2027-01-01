@@ -46,4 +46,12 @@ router.beforeEach(async (to) => {
   return true
 })
 
+// A página do orçamento fica sem manifesto: o atalho do cliente guarda o link dele, e não o início do painel,
+// que pede login.
+router.afterEach((to) => {
+  const link = document.querySelector('link[rel="manifest"]')
+  if (to.meta.public) link?.removeAttribute('href')
+  else link?.setAttribute('href', '/manifest.webmanifest')
+})
+
 export default router
