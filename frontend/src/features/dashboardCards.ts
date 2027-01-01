@@ -60,7 +60,13 @@ export const CARDS: Card[] = [
     section: 'os',
     to: (d) => `/work-orders?status=entregue&from=${d}&to=${d}`,
   },
-  { key: 'cancelledWorkOrders', icon: 'close', label: 'Canceladas', section: 'os', to: orders('status=cancelado') },
+  {
+    key: 'cancelledWorkOrders',
+    icon: 'close',
+    label: 'Canceladas no mês',
+    section: 'os',
+    to: (d) => `/work-orders?status=cancelado&from=${d.slice(0, 8)}01`,
+  },
   {
     key: 'staleWorkOrders',
     icon: 'clock',

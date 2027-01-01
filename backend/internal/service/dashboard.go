@@ -45,7 +45,13 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 	day, week, month := periods(s.now())
 	d := Dashboard{Today: day.Format(time.DateOnly)}
 
-	orders, err := s.store.Orders.Find(ctx, repository.Filter{"deletedAt": nil}, "")
+	// Só as OS que entram em algum número: as não finalizadas, as fechadas no mês e as
+	// criadas hoje. O histórico não é carregado.
+	orders, err := s.store.Orders.Find(ctx, repository.Filter{"deletedAt": nil, "$or": []repository.Filter{
+		{"status": repository.Filter{"$in": []string{domain.StatusOpen, domain.StatusInProgress, domain.StatusWaiting, domain.StatusReady}}},
+		{"closedAt": repository.Filter{"$gte": month}},
+		{"createdAt": repository.Filter{"$gte": day}},
+	}}, "")
 	if err != nil {
 		return d, err
 	}
@@ -67,7 +73,9 @@ func (s *Service) Dashboard(ctx context.Context) (Dashboard, error) {
 		case domain.StatusReady:
 			d.ReadyWorkOrders++
 		case domain.StatusCancelled:
-			d.CancelledWorkOrders++
+			if o.ClosedAt != nil && !o.ClosedAt.Before(month) {
+				d.CancelledWorkOrders++
+			}
 		}
 		if !domain.IsFinal(o.Status) && o.Status != domain.StatusReady && o.CreatedAt.Before(s.staleLimit()) {
 			d.StaleWorkOrders++
