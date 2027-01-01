@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ItemSearch from '@/components/ItemSearch.vue'
@@ -76,13 +77,16 @@ async function submit() {
     <p v-if="!ready" class="muted">{{ store.error || 'Carregando...' }}</p>
     <form v-else class="space-y-4" @submit.prevent="submit">
       <div class="card grid gap-4 sm:grid-cols-2">
-        <label class="text-sm font-medium"
-          >Cliente *
-          <select v-model="form.clientId" name="clientId" class="input" @change="form.vehicleId = ''">
-            <option value="">Selecione um cliente</option>
-            <option v-for="c in clients.items" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-        </label>
+        <div class="with-help">
+          <label class="text-sm font-medium"
+            >Cliente *
+            <select v-model="form.clientId" name="clientId" class="input" @change="form.vehicleId = ''">
+              <option value="">Selecione um cliente</option>
+              <option v-for="c in clients.items" :key="c.id" :value="c.id">{{ c.name }}</option>
+            </select>
+          </label>
+          <HelpPopover topic="os.form.client" />
+        </div>
         <label class="text-sm font-medium"
           >Veículo
           <select v-model="form.vehicleId" name="vehicleId" class="input">
@@ -92,23 +96,35 @@ async function submit() {
             </option>
           </select>
         </label>
-        <label class="text-sm font-medium"
-          >Tipo
-          <select v-model="form.type" name="type" class="input" :disabled="typeLocked">
-            <option value="servico">Serviço</option>
-            <option value="orcamento">Orçamento</option>
-          </select>
-        </label>
-        <label class="text-sm font-medium"
-          >Quilometragem<input v-model="form.mileage" inputmode="numeric" class="input"
-        /></label>
-        <label v-if="form.type === 'orcamento' && budgetOpen" class="text-sm font-medium"
-          >Válido até
-          <input v-model="form.validUntil" name="validUntil" type="date" :min="todayISO()" class="input" />
-        </label>
-        <label class="text-sm font-medium sm:col-span-2"
-          >Observações<textarea v-model="form.notes" class="input" rows="3" />
-        </label>
+        <div class="with-help">
+          <label class="text-sm font-medium"
+            >Tipo
+            <select v-model="form.type" name="type" class="input" :disabled="typeLocked">
+              <option value="servico">Serviço</option>
+              <option value="orcamento">Orçamento</option>
+            </select>
+          </label>
+          <HelpPopover topic="os.form.type" />
+        </div>
+        <div class="with-help">
+          <label class="text-sm font-medium"
+            >Quilometragem<input v-model="form.mileage" inputmode="numeric" class="input"
+          /></label>
+          <HelpPopover topic="os.form.mileage" />
+        </div>
+        <div v-if="form.type === 'orcamento' && budgetOpen" class="with-help">
+          <label class="text-sm font-medium"
+            >Válido até
+            <input v-model="form.validUntil" name="validUntil" type="date" :min="todayISO()" class="input" />
+          </label>
+          <HelpPopover topic="os.form.validity" />
+        </div>
+        <div class="with-help sm:col-span-2">
+          <label class="block text-sm font-medium"
+            >Observações<textarea v-model="form.notes" class="input" rows="3" />
+          </label>
+          <HelpPopover topic="os.form.notes" />
+        </div>
       </div>
 
       <div class="card space-y-3">
@@ -146,6 +162,7 @@ async function submit() {
         <div class="mr-auto text-sm max-sm:w-full">
           Total previsto: <strong class="text-lg tabular-nums">{{ formatMoney(previewTotal(items)) }}</strong>
         </div>
+        <HelpPopover topic="os.form.save" />
         <button type="button" class="btn max-sm:flex-1" @click="router.back()">Cancelar</button>
         <button class="btn btn-primary max-sm:flex-1" :disabled="busy">Salvar OS</button>
       </div>

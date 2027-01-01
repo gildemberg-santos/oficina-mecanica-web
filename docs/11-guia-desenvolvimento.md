@@ -44,6 +44,13 @@ Regras na [ADR 0013](adr/0013-funcionalidades-por-empresa.md). Para criar uma:
 3. No site, acrescente a chave a `FeatureKey` e esconda com `auth.hasFeature`; em tela própria, `meta: { feature }` na rota.
 4. Teste desligada em `toggle_modules_test.go` e descreva o efeito na ADR.
 
+## Ajuda nas telas
+
+Os textos ficam em `frontend/src/help`: `public.ts` (cliente, sem login), `panel.ts` (área interna) e `screens.ts`
+("Como usar esta tela", um passo a passo por rota). Use `<HelpPopover topic="..." />` junto ao que precisa de
+explicação; cada frase pode ser limitada por perfil (`roles`) ou funcionalidade (`feature`, `without`). Ao mudar uma
+tela, atualize o texto dela. O teste `help.test.ts` falha se uma rota ficar sem passo a passo.
+
 ## Deploy no Render
 
 O `render.yaml` cria um serviço só: o `Dockerfile` da raiz gera a imagem com o site e a API, e o

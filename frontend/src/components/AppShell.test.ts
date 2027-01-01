@@ -36,7 +36,7 @@ it('mostra ao administrador da plataforma só empresas e configurações', async
 
 it('abre o menu, fecha com Esc devolvendo o foco e fecha ao navegar', async () => {
   const { router, wrapper } = await render('owner')
-  const button = wrapper.get('button[aria-expanded]')
+  const button = wrapper.get('nav[aria-label="Atalhos"] button')
   const menu = wrapper.get('aside')
   await button.trigger('click')
   await nextTick()

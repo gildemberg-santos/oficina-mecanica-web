@@ -20,7 +20,7 @@ const fields = computed<Field[]>(() => [
     wide: true,
     options: clients.items.map((c) => ({ value: c.id, label: c.name })),
   },
-  { key: 'plate', label: 'Placa' },
+  { key: 'plate', label: 'Placa', help: 'vehicles.plate' },
   { key: 'brand', label: 'Marca' },
   { key: 'model', label: 'Modelo' },
   { key: 'year', label: 'Ano', inputmode: 'numeric' },
@@ -49,6 +49,7 @@ const toForm = (v?: Vehicle) => ({
     title="Veículos"
     singular="veículo"
     :store="store"
+    :help="{ page: 'vehicles.page', list: 'vehicles.list' }"
     :columns="columns"
     :fields="fields"
     :schema="vehicleSchema"

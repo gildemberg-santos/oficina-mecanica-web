@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from './HelpPopover.vue'
 import { computed, ref } from 'vue'
 import { isFinal, PAYMENT_LABEL, PAYMENT_OPTIONS, RECEIVABLE_LABEL } from '@/features/labels'
 import { paymentSchema } from '@/features/schemas'
@@ -36,7 +37,10 @@ const submit = (value: unknown) => store[form.value!](props.order.id, value as P
 
 <template>
   <section v-if="visible" class="card space-y-2 text-sm print:break-inside-avoid" aria-labelledby="payments-title">
-    <h3 id="payments-title" class="font-semibold">Pagamentos</h3>
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="payments-title" class="font-semibold">Pagamentos</h3>
+      <HelpPopover topic="os.payments" />
+    </div>
     <p class="print:text-base">
       Pago: <strong>{{ formatMoney(order.paidCents) }}</strong>
       <template v-if="order.status !== 'cancelado'">
@@ -75,6 +79,7 @@ const submit = (value: unknown) => store[form.value!](props.order.id, value as P
       :initial="{ amountCents: form === 'pay' ? '' : centsToInput(order.paidCents), paymentMethod: 'dinheiro' }"
       :submit="submit"
       :submitLabel="form === 'pay' ? 'Registrar' : 'Devolver'"
+      help="os.payments.form"
       @close="form = null"
     />
   </section>

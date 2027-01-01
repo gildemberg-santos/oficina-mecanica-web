@@ -1,8 +1,10 @@
 <script setup lang="ts" generic="T extends { id: string }">
+import HelpPopover from './HelpPopover.vue'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { ZodType, ZodTypeDef } from 'zod'
 import { useAction } from '@/composables/useAction'
+import type { TopicKey } from '@/help/topics'
 import { firstPage } from '@/stores/pagedList'
 import { useUiStore } from '@/stores/useUiStore'
 import AppIcon from './AppIcon.vue'
@@ -15,6 +17,8 @@ import type { Field } from './fields'
 const props = defineProps<{
   title: string
   singular: string
+  /** Assuntos do "?" da tela, da lista e do formulário. */
+  help: { page: TopicKey; list: TopicKey; form?: TopicKey }
   store: {
     items: T[]
     meta: { total: number }
@@ -75,14 +79,20 @@ watch(() => [filters.toggled, filters.choice], load)
 onMounted(load)
 
 async function remove(item: T) {
-  if (await ui.confirm({ title: `Excluir ${props.singular}`, message: 'Esta ação não pode ser desfeita.' }))
+  if (
+    await ui.confirm({
+      title: `Excluir ${props.singular}`,
+      message: 'Esta ação não pode ser desfeita.',
+      help: 'record.delete',
+    })
+  )
     await run(() => props.store.remove(item.id), 'Excluído')
 }
 </script>
 
 <template>
   <div>
-    <PageHeader :title="title">
+    <PageHeader :title="title" :help="help.page">
       <button type="button" class="btn btn-primary" @click="editing = { id: null, initial: toForm() }">
         <AppIcon name="plus" />
         Adicionar {{ singular }}
@@ -100,6 +110,9 @@ async function remove(item: T) {
       <label v-if="toggle" class="flex min-h-11 items-center gap-2 whitespace-nowrap text-sm md:min-h-10">
         <input v-model="filters.toggled" type="checkbox" /> {{ toggle.label }}
       </label>
+    </div>
+    <div class="mb-2 flex justify-end">
+      <HelpPopover :topic="help.list" label="Colunas e botões" />
     </div>
     <DataState
       :loading="store.loading"
@@ -144,6 +157,7 @@ async function remove(item: T) {
       :title="`${editing.id ? 'Editar' : 'Adicionar'} ${singular}`"
       :fields="editing.id ? fields.filter((f) => !f.createOnly) : fields"
       :schema="schema"
+      :help="help.form ?? help.page"
       :initial="editing.initial"
       :submit="(v) => store.save(editing!.id, v)"
       @close="editing = null"

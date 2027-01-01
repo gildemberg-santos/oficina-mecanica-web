@@ -13,7 +13,7 @@ watch(
 </script>
 
 <template>
-  <ModalDialog v-if="ui.pending" :title="ui.pending.title" @close="ui.answer(false)">
+  <ModalDialog v-if="ui.pending" :title="ui.pending.title" :help="ui.pending.help" @close="ui.answer(false)">
     <p class="mb-3 text-sm">{{ ui.pending.message }}</p>
     <label v-if="ui.pending.phrase" class="mb-3 block text-sm">
       Digite <strong>{{ ui.pending.phrase }}</strong> para confirmar

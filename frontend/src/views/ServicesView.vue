@@ -26,6 +26,7 @@ const toForm = (s?: ServiceItem) => ({
     title="Serviços"
     singular="serviço"
     :store="store"
+    :help="{ page: 'services.page', list: 'services.list' }"
     :columns="columns"
     :fields="fields"
     :schema="serviceSchema"

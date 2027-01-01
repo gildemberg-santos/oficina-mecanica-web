@@ -1,3 +1,5 @@
+import type { TopicKey } from '@/help/topics'
+
 export interface Field {
   key: string
   label: string
@@ -11,4 +13,6 @@ export interface Field {
   wide?: boolean
   /** Exibido só ao adicionar. */
   createOnly?: boolean
+  /** Assunto do "?" ao lado do campo. */
+  help?: TopicKey
 }

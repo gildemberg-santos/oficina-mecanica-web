@@ -50,7 +50,11 @@ async function save() {
 </script>
 
 <template>
-  <ModalDialog :title="company ? `Funcionalidades: ${company.name}` : 'Funcionalidades'" @close="emit('close')">
+  <ModalDialog
+    :title="company ? `Funcionalidades: ${company.name}` : 'Funcionalidades'"
+    help="companies.features"
+    @close="emit('close')"
+  >
     <form class="space-y-4 text-sm" novalidate @submit.prevent="save">
       <p v-if="company">A escolha desta empresa vale mais que a chave geral.</p>
       <p v-else>Vale para todas as empresas, menos as que têm uma escolha própria.</p>

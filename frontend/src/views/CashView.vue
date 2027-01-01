@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import FormModal from '@/components/FormModal.vue'
@@ -45,6 +46,7 @@ const fields: Field[] = [
   {
     key: 'category',
     label: 'Categoria',
+    help: 'cash.movement.category',
     type: 'select',
     options: CASH_CATEGORIES.map((c) => ({ value: c, label: c })),
   },
@@ -93,6 +95,7 @@ async function removeRegister(id: string) {
     title: 'Excluir caixa',
     message: 'O caixa e todos os seus movimentos serão apagados. Os valores ficam apenas na auditoria.',
     phrase: 'EXCLUIR',
+    help: 'cash.delete',
   })
   if (ok && (await run(() => store.remove(id), 'Caixa excluído'))) store.selected = null
 }
@@ -100,6 +103,7 @@ async function removeMovement(id: string) {
   if (
     await ui.confirm({
       title: 'Excluir movimento',
+      help: 'cash.movements',
       message: 'Se for pagamento de OS, o valor volta a ficar em aberto. Esta ação não pode ser desfeita.',
     })
   )
@@ -117,7 +121,7 @@ async function launch(registerId: string) {
 
 <template>
   <div>
-    <PageHeader title="Caixa">
+    <PageHeader title="Caixa" help="cash.tabs">
       <div class="segmented" role="tablist">
         <button type="button" role="tab" :aria-selected="tab === 'current'" @click="tab = 'current'">
           Caixa atual
@@ -130,13 +134,19 @@ async function launch(registerId: string) {
 
     <template v-else-if="tab === 'current'">
       <form v-if="!store.current" class="card max-w-md space-y-3" @submit.prevent="openCash">
-        <h3 class="font-semibold">Caixa fechado</h3>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-semibold">Caixa fechado</h3>
+          <HelpPopover topic="cash.open" />
+        </div>
         <label class="block text-sm"
           >Saldo inicial (R$)<input v-model="opening" name="opening" inputmode="decimal" class="input"
         /></label>
         <button class="btn btn-primary w-full" :disabled="busy">Abrir caixa</button>
       </form>
       <div v-else class="space-y-4">
+        <div class="flex justify-end">
+          <HelpPopover topic="cash.summary" label="Resumo do caixa" />
+        </div>
         <div class="card grid grid-cols-2 gap-4 tabular-nums lg:grid-cols-4">
           <div class="max-lg:col-span-2 lg:order-last lg:text-right">
             <div class="muted text-sm">Saldo atual</div>
@@ -171,6 +181,7 @@ async function launch(registerId: string) {
           </button>
           <button type="button" class="btn" @click="openPending">OS finalizadas</button>
           <button type="button" class="btn btn-danger" @click="closing = store.current">Fechar caixa</button>
+          <HelpPopover class="self-center" topic="cash.actions" label="O que fazem" />
           <select
             v-model="filter"
             class="input max-sm:col-span-2 sm:ml-auto sm:!w-auto"
@@ -180,6 +191,9 @@ async function launch(registerId: string) {
             <option value="entrada">Entradas</option>
             <option value="saida">Saídas</option>
           </select>
+        </div>
+        <div class="flex justify-end">
+          <HelpPopover topic="cash.movements" label="Movimentos" />
         </div>
         <MovementTable
           :movements="movements"
@@ -191,6 +205,9 @@ async function launch(registerId: string) {
     </template>
 
     <template v-else>
+      <div class="mb-2 flex justify-end">
+        <HelpPopover topic="cash.history" label="Caixas fechados" />
+      </div>
       <p v-if="!store.closed.length" class="card muted !py-8 text-center text-sm">Nenhum caixa fechado.</p>
       <div v-else class="card overflow-x-auto !p-0">
         <table class="table">
@@ -229,7 +246,13 @@ async function launch(registerId: string) {
         :loading="store.closedLoading"
         @go="store.goToClosed"
       />
-      <ModalDialog v-if="store.selected" title="Movimentos do caixa" wide @close="store.selected = null">
+      <ModalDialog
+        v-if="store.selected"
+        title="Movimentos do caixa"
+        help="cash.movements"
+        wide
+        @close="store.selected = null"
+      >
         <CashByMethod class="mb-3" :summary="store.selected.summary" />
         <MovementTable :movements="store.selected.movements" :editable="false" />
       </ModalDialog>
@@ -240,6 +263,7 @@ async function launch(registerId: string) {
       :title="editing.movement ? 'Editar movimento' : 'Novo movimento'"
       :fields="fields"
       :schema="movementSchema"
+      help="cash.movement"
       :initial="initial"
       :submit="(v) => store.saveMovement(store.current!.register.id, editing!.movement?.id ?? null, v as MovementInput)"
       @close="editing = null"
@@ -253,10 +277,16 @@ async function launch(registerId: string) {
       :initial="{ countedCashCents: '' }"
       :submit="closeCash"
       submitLabel="Fechar caixa"
+      help="cash.close"
       @close="closing = null"
     />
 
-    <ModalDialog v-if="picking && store.current" title="OS entregues com valor sem lançamento" @close="picking = false">
+    <ModalDialog
+      v-if="picking && store.current"
+      title="OS entregues com valor sem lançamento"
+      help="cash.pending"
+      @close="picking = false"
+    >
       <p v-if="!store.pending.length" class="muted">Nenhuma OS finalizada pendente.</p>
       <template v-else>
         <label v-for="o in store.pending" :key="o.id" class="flex min-h-11 items-center gap-3 text-sm md:min-h-9">

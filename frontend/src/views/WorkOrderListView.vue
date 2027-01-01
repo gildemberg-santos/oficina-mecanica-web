@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
@@ -37,7 +38,7 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader title="Ordens de Serviço">
+    <PageHeader title="Ordens de Serviço" help="os.list">
       <button
         type="button"
         class="btn md:hidden"
@@ -76,6 +77,10 @@ onMounted(load)
       <label class="flex min-h-11 items-center gap-2 self-end text-sm md:min-h-10">
         <input v-model="filters.stale" type="checkbox" /> Há 7+ dias
       </label>
+    </div>
+    <div class="mb-2 flex flex-wrap justify-end gap-x-4">
+      <HelpPopover topic="os.filters" label="Filtros" />
+      <HelpPopover topic="os.status" label="Situações e tipos" />
     </div>
     <DataState :loading="store.loading" :error="store.error" :empty="!store.items.length" emptyText="Nenhuma OS.">
       <div class="card overflow-x-auto !p-0">

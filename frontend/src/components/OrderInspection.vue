@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from './HelpPopover.vue'
 import { computed, ref } from 'vue'
 import { useAction } from '@/composables/useAction'
 import { INSPECTION_ITEMS, itemLabel, MAX_PHOTOS, summary } from '@/features/inspection'
@@ -52,7 +53,11 @@ async function send() {
   await run(sendAll, files.length > 1 ? 'Fotos salvas' : 'Foto salva')
 }
 async function remove(photo: InspectionPhoto) {
-  const ok = await ui.confirm({ title: 'Remover foto', message: 'A foto será apagada e não poderá ser recuperada.' })
+  const ok = await ui.confirm({
+    title: 'Remover foto',
+    message: 'A foto será apagada e não poderá ser recuperada.',
+    help: 'os.inspection',
+  })
   if (ok && (await run(() => store.removePhoto(props.order.id, photo.id), 'Foto removida'))) viewing.value = null
 }
 </script>
@@ -64,7 +69,10 @@ async function remove(photo: InspectionPhoto) {
     :class="{ 'no-print': !lines.length }"
     aria-labelledby="inspection-title"
   >
-    <h3 id="inspection-title" class="font-semibold">Vistoria de entrada</h3>
+    <div class="flex items-center justify-between gap-2">
+      <h3 id="inspection-title" class="font-semibold">Vistoria de entrada</h3>
+      <HelpPopover topic="os.inspection" />
+    </div>
     <div v-if="lines.length" class="space-y-1">
       <p v-for="line in lines" :key="line.label" class="whitespace-pre-line break-words">
         <strong :class="{ 'link-danger': line.alert }">{{ line.label }}:</strong> {{ line.text }}
@@ -125,7 +133,7 @@ async function remove(photo: InspectionPhoto) {
     </div>
 
     <InspectionDialog v-if="editing" :inspection="inspection" :busy="busy" @save="save" @close="editing = false" />
-    <ModalDialog v-if="viewing" :title="itemLabel(viewing.item)" wide @close="viewing = null">
+    <ModalDialog v-if="viewing" :title="itemLabel(viewing.item)" help="os.inspection" wide @close="viewing = null">
       <img :src="url(viewing)" :alt="itemLabel(viewing.item)" class="mx-auto max-h-[70dvh] rounded-lg" />
       <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p class="muted text-sm">Enviada em {{ formatDate(viewing.createdAt) }}</p>

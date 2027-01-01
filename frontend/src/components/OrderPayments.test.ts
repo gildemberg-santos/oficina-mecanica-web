@@ -12,7 +12,7 @@ const render = (order: Partial<WorkOrder>) =>
   })
 const buttons = (order: Partial<WorkOrder>) =>
   render(order)
-    .findAll('button')
+    .findAll('button:not(.help-button)')
     .map((b) => b.text())
 
 describe('OrderPayments', () => {

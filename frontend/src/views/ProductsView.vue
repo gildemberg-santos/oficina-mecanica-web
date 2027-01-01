@@ -20,6 +20,7 @@ const fields = computed<Field[]>(() => [
   {
     key: 'groupId',
     label: 'Grupo',
+    help: 'products.group',
     type: 'select',
     required: true,
     wide: true,
@@ -30,10 +31,10 @@ const fields = computed<Field[]>(() => [
     hint: 'Define o código interno, como FIL-OLE-0001. Trocar o grupo gera outro código.',
   },
   { key: 'code', label: 'Código do fabricante', hint: 'Ou o código de barras.' },
-  { key: 'salePriceCents', label: 'Preço de venda (R$)', inputmode: 'decimal', required: true },
+  { key: 'salePriceCents', label: 'Preço de venda (R$)', help: 'products.cost', inputmode: 'decimal', required: true },
   { key: 'costCents', label: 'Preço de custo (R$)', inputmode: 'decimal' },
-  { key: 'stockQty', label: 'Estoque inicial', inputmode: 'decimal', createOnly: true },
-  { key: 'minStockQty', label: 'Estoque mínimo', inputmode: 'decimal' },
+  { key: 'stockQty', label: 'Estoque inicial', help: 'products.stock', inputmode: 'decimal', createOnly: true },
+  { key: 'minStockQty', label: 'Estoque mínimo', help: 'products.stock', inputmode: 'decimal' },
 ])
 const low = (p: Product) => p.minStockQty > 0 && p.stockQty <= p.minStockQty
 const columns = [
@@ -88,6 +89,7 @@ async function move(value: unknown) {
     title="Produtos / Estoque"
     singular="peça"
     :store="store"
+    :help="{ page: 'products.page', list: 'products.list' }"
     :columns="columns"
     :fields="fields"
     :schema="productSchema"
@@ -104,6 +106,7 @@ async function move(value: unknown) {
     :title="`Movimentar estoque: ${moving.description}`"
     :fields="moveFields"
     :schema="moveSchema"
+    help="products.move"
     :initial="{ type: 'entrada', quantity: '', reason: '' }"
     :submit="move"
     @close="moving = null"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { onMounted, ref } from 'vue'
 import CompanyLogo from '@/components/CompanyLogo.vue'
 import FormModal from '@/components/FormModal.vue'
@@ -84,6 +85,9 @@ onMounted(() => {
   <div class="max-w-4xl space-y-4">
     <h2 class="page-title">Configurações</h2>
     <div class="card text-sm">
+      <div class="flex justify-end">
+        <HelpPopover topic="settings.account" label="Sua conta" />
+      </div>
       <p>
         <strong>{{ auth.user?.name }}</strong> ({{ auth.user?.email }})
       </p>
@@ -100,7 +104,10 @@ onMounted(() => {
       <CompanyLogo v-if="auth.user?.company" />
       <div v-if="auth.user?.company" class="card flex flex-wrap items-center justify-between gap-3 text-sm">
         <div>
-          <h3 class="font-semibold">Taxas de cartão</h3>
+          <div class="flex items-center gap-1">
+            <h3 class="font-semibold">Taxas de cartão</h3>
+            <HelpPopover topic="settings.fees" />
+          </div>
           <p>Crédito: {{ feesText().creditBps }}% · Débito: {{ feesText().debitBps }}%</p>
           <p class="muted">Lançadas como saída no caixa a cada recebimento de OS no cartão.</p>
         </div>
@@ -108,7 +115,10 @@ onMounted(() => {
       </div>
       <div class="card !p-0">
         <div class="flex flex-wrap gap-3 p-4 items-center justify-between">
-          <h3 class="font-semibold">Usuários</h3>
+          <div class="flex items-center gap-1">
+            <h3 class="font-semibold">Usuários</h3>
+            <HelpPopover topic="settings.users" />
+          </div>
           <button type="button" class="btn btn-primary" @click="editing = { user: null }">Adicionar usuário</button>
         </div>
         <p v-if="users.error" class="link-danger px-4 pb-4">{{ users.error }}</p>
@@ -142,6 +152,9 @@ onMounted(() => {
         </div>
       </div>
 
+      <div class="flex justify-end">
+        <HelpPopover topic="settings.audit" label="Sobre a auditoria" />
+      </div>
       <details class="card !p-0">
         <summary class="cursor-pointer p-4 font-semibold">Auditoria (últimos registros)</summary>
         <div class="max-h-96 overflow-auto">
@@ -178,6 +191,7 @@ onMounted(() => {
       title="Alterar minha senha"
       :fields="passwordFields"
       :schema="changePasswordSchema"
+      help="settings.password"
       :initial="{ currentPassword: '', newPassword: '', confirmation: '' }"
       :submit="(v) => auth.changePassword(v as PasswordChange)"
       @close="changingPassword = false"
@@ -187,6 +201,7 @@ onMounted(() => {
       title="Taxas de cartão"
       :fields="feeFields"
       :schema="cardFeesSchema"
+      help="settings.fees"
       :initial="feesText()"
       :submit="(v) => auth.setCardFees(v as CardFees)"
       @close="editingFees = false"
@@ -201,6 +216,7 @@ onMounted(() => {
           : userSchema.refine((v) => v.password, { message: 'Informe a senha', path: ['password'] })
       "
       :initial="initial(editing.user)"
+      help="settings.user.form"
       :submit="save"
       @close="editing = null"
     />

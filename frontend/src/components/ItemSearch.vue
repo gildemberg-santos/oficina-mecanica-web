@@ -5,6 +5,7 @@ import { ITEM_LABEL } from '@/features/labels'
 import { directMatch } from '@/features/orderItems'
 import type { CatalogItem } from '@/types/models'
 import { formatMoney, formatQuantity } from '@/utils/format'
+import HelpPopover from './HelpPopover.vue'
 
 const emit = defineEmits<{ select: [item: CatalogItem] }>()
 const { results, loading, error, search, clear } = useItemSearch()
@@ -64,7 +65,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <div class="relative">
-    <label class="mb-1 block text-sm font-medium" :for="id">Adicionar peça ou serviço</label>
+    <div class="mb-1 flex items-center justify-between gap-2">
+      <label class="block text-sm font-medium" :for="id">Adicionar peça ou serviço</label>
+      <HelpPopover topic="os.form.items" />
+    </div>
     <input
       :id="id"
       v-model="text"

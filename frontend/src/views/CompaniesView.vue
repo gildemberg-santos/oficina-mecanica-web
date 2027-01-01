@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpPopover from '@/components/HelpPopover.vue'
 import { computed, onMounted, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import DataState from '@/components/DataState.vue'
@@ -83,7 +84,7 @@ onMounted(() => store.fetch({}))
 
 <template>
   <div>
-    <PageHeader title="Empresas">
+    <PageHeader title="Empresas" help="companies.page">
       <button type="button" class="btn" @click="switching = {}">Funcionalidades</button>
       <button type="button" class="btn btn-primary" @click="creating = true">
         <AppIcon name="plus" />Adicionar empresa
@@ -106,6 +107,9 @@ onMounted(() => store.fetch({}))
         <option value="inactive">Inativas</option>
       </select>
       <p class="muted text-sm">{{ activeCount }} ativas de {{ store.items.length }}</p>
+    </div>
+    <div class="mb-2 flex justify-end">
+      <HelpPopover topic="companies.list" label="Colunas e botões" />
     </div>
     <DataState
       :loading="store.loading"
@@ -171,6 +175,7 @@ onMounted(() => store.fetch({}))
       title="Adicionar empresa"
       :fields="newFields"
       :schema="newCompanySchema"
+      help="companies.new"
       :initial="empty"
       :submit="(v) => store.save(null, v)"
       @close="creating = false"
@@ -180,6 +185,7 @@ onMounted(() => store.fetch({}))
       title="Editar empresa"
       :fields="editFields"
       :schema="companySchema"
+      help="companies.edit"
       :initial="toForm(editing)"
       :submit="(v) => store.save(editing!.id, v)"
       @close="editing = null"
@@ -189,12 +195,18 @@ onMounted(() => store.fetch({}))
       :title="`Redefinir senha: ${resetting.name}`"
       :fields="resetFields"
       :schema="resetPasswordSchema"
+      help="companies.reset"
       :initial="{ email: resetting.ownerEmail, password: '' }"
       :submit="(v) => companiesApi.resetPassword(resetting!.id, v)"
       @close="resetting = null"
     />
     <FeatureDialog v-if="switching" :company="switching.company" @saved="switched" @close="switching = null" />
-    <ModalDialog v-if="accessing" :title="`Acessar ${accessing.name}`" @close="accessing = null">
+    <ModalDialog
+      v-if="accessing"
+      :title="`Acessar ${accessing.name}`"
+      help="companies.access"
+      @close="accessing = null"
+    >
       <p class="text-sm">
         Você vai entrar na conta da empresa com as permissões do dono, por até 2 horas. Tudo o que fizer fica registrado
         na auditoria da empresa. Para voltar, use <strong>Voltar para Empresas</strong> no topo da tela.

@@ -136,6 +136,41 @@ body {
     content: '';
     background: var(--tone);
   }
+  /* Ajuda: o alvo de toque é maior que o círculo desenhado. */
+  .help-anchor {
+    @apply inline-flex shrink-0 align-middle;
+  }
+  .help-button {
+    @apply inline-flex h-7 min-w-9 items-center justify-center gap-1.5 rounded-md text-xs font-medium;
+    color: var(--link);
+  }
+  .help-mark {
+    @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs font-bold;
+    border-color: currentColor;
+  }
+  .help-popover {
+    @apply fixed z-50 overflow-y-auto text-left shadow-2xl;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  /* "?" no canto de um campo: fora do <label>, para não entrar no nome dele. */
+  .with-help {
+    @apply relative min-w-0;
+  }
+  .with-help > .help-anchor {
+    @apply absolute right-0 top-0;
+  }
+  .with-help .input {
+    margin-top: 0.5rem;
+  }
+  .screen-help {
+    color: var(--link);
+  }
+  /* No cabeçalho do celular, em duas linhas para o nome da oficina continuar legível. */
+  .screen-help-compact .screen-help {
+    @apply max-w-36 px-2 text-left text-xs leading-tight;
+  }
   .segmented {
     @apply inline-flex w-full rounded-lg p-1 sm:w-auto;
     background: var(--color-surface-2);
