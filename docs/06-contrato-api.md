@@ -181,10 +181,15 @@ As escritas devolvem a empresa. `company.logoId` muda a cada envio e fica vazio 
 ## Dashboard e administração
 
 - `GET /dashboard/summary` — faturamento e despesas ignoram as categorias Aporte e Retirada;
-  `pendingBudgets` conta os orçamentos pendentes, que não entram em `openWorkOrders`
-- `GET /dashboard/charts` (owner) — dados dos gráficos do painel: `{today, receivablesByDue}`.
+  `pendingBudgets` conta os orçamentos pendentes, que não entram em `openWorkOrders`;
+  `resultMonthCents` é o faturamento menos as despesas do mês
+- `GET /dashboard/charts` (owner) — dados dos gráficos do painel: `{today, receivablesByDue, months, previousPeriod, deliveredMix}`.
   `receivablesByDue` soma o saldo das parcelas em aberto por vencimento, no fuso da operação:
   `overdueCents` (até ontem), `next7DaysCents` (de hoje a 7 dias à frente), `days8To30Cents`,
-  `after30DaysCents` (31 dias ou mais) e `totalCents`, igual a `receivableCents` do resumo
+  `after30DaysCents` (31 dias ou mais) e `totalCents`, igual a `receivableCents` do resumo.
+  `months` traz os últimos 6 meses, contando o atual (`{month, revenueCents, expensesCents}`),
+  com o mesmo critério do resumo; `previousPeriod` (`{from, to, revenueCents}`) é o faturamento do
+  mês anterior até o mesmo dia; `deliveredMix` (`{partsCents, servicesCents}`) soma os itens das OS
+  entregues no mês, inclusive o que ainda não foi pago
 - `GET|POST /users`, `PUT /users/{id}` — `{name, email, password, role, active}` (owner; e-mail não muda)
 - `GET /audit-logs?entity=` — últimos 500 (owner)
