@@ -182,5 +182,9 @@ As escritas devolvem a empresa. `company.logoId` muda a cada envio e fica vazio 
 
 - `GET /dashboard/summary` — faturamento e despesas ignoram as categorias Aporte e Retirada;
   `pendingBudgets` conta os orçamentos pendentes, que não entram em `openWorkOrders`
+- `GET /dashboard/charts` (owner) — dados dos gráficos do painel: `{today, receivablesByDue}`.
+  `receivablesByDue` soma o saldo das parcelas em aberto por vencimento, no fuso da operação:
+  `overdueCents` (até ontem), `next7DaysCents` (de hoje a 7 dias à frente), `days8To30Cents`,
+  `after30DaysCents` (31 dias ou mais) e `totalCents`, igual a `receivableCents` do resumo
 - `GET|POST /users`, `PUT /users/{id}` — `{name, email, password, role, active}` (owner; e-mail não muda)
 - `GET /audit-logs?entity=` — últimos 500 (owner)

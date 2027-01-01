@@ -6,7 +6,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 
 | App | Web | API |
 |---|---|---|
-| Dashboard com cartões configuráveis | `/dashboard` | `GET /dashboard/summary` |
+| Dashboard com cartões configuráveis | `/dashboard` | `GET /dashboard/summary`, `GET /dashboard/charts` (dono) |
 | Clientes: busca por nome, telefone, CPF/CNPJ; filtro "com OS" | `/clients` | `/clients` |
 | Veículos: busca por placa, modelo, marca; "na oficina" | `/vehicles` | `/vehicles` |
 | Peças: busca, estoque baixo | `/products` | `/products` |
@@ -49,6 +49,7 @@ Fonte: repositório `oficina-mecanica` (React Native + SQLite).
 | Fechamento sem conferência | Pede o dinheiro contado e registra a diferença; o saldo final não muda | Conferir a gaveta, que não inclui Pix, cartão e boleto |
 | Toda entrada é faturamento e toda saída é despesa | Aporte e Retirada ficam fora do resultado | Dinheiro do dono não é receita nem despesa |
 | Personalização do dashboard no aparelho | No navegador (`localStorage`) | Preferência de interface |
+| Dashboard só com números | Gráficos de OS no pátio (dono e operador) e a receber por vencimento (só o dono), no lugar dos cartões equivalentes | Comparar de relance |
 | Sem mensagem ao cliente | Orçamento e aviso de veículo pronto por WhatsApp ([ADR 0010](adr/0010-mensagens-por-whatsapp.md)) | Avisar sem digitar |
 | — | O cliente responde ao orçamento por link, sem login ([ADR 0012](adr/0012-aprovacao-online.md)) | Autorização dada por ele mesmo |
 | Impressão por HTML próprio | Impressão do navegador na tela da OS | Mesmo conteúdo |
