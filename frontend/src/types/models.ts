@@ -318,6 +318,16 @@ export interface CashDetail {
     byMethod: MethodSummary[]
   }
 }
+export interface DashboardCharts {
+  today: string
+  receivablesByDue: {
+    overdueCents: number
+    next7DaysCents: number
+    days8To30Cents: number
+    after30DaysCents: number
+    totalCents: number
+  }
+}
 export interface Dashboard {
   today: string
   openWorkOrders: number

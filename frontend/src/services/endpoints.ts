@@ -10,6 +10,7 @@ import type {
   Company,
   CompanyOverview,
   Dashboard,
+  DashboardCharts,
   FeatureStatus,
   InspectionInput,
   MessageKind,
@@ -122,7 +123,11 @@ export const receivablesApi = {
   reschedule: (id: string, dueDate: string) => api<Receivable>(`/receivables/${id}`, 'PUT', { dueDate }),
 }
 
-export const dashboardApi = { summary: () => api<Dashboard>('/dashboard/summary') }
+export const dashboardApi = {
+  summary: () => api<Dashboard>('/dashboard/summary'),
+  /** Só o dono. */
+  charts: () => api<DashboardCharts>('/dashboard/charts'),
+}
 export const usersApi = crudApi<User>('/users')
 export const auditApi = { list: () => api<AuditLog[]>('/audit-logs') }
 /** Chaves das funcionalidades, só do administrador. */
